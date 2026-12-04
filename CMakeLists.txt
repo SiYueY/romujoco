@@ -70,7 +70,8 @@ install(TARGETS romujoco EXPORT romujocoTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(EXPORT romujocoTargets NAMESPACE romujoco::
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
-install(FILES include/romujoco/simulation.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/romujoco)
+install(FILES include/romujoco/simulation.hpp include/romujoco/view.hpp
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/romujoco)
 get_target_property(romujoco_engine_definitions mujoco INTERFACE_COMPILE_DEFINITIONS)
 if(NOT romujoco_engine_definitions)
   set(romujoco_engine_definitions "")
@@ -112,6 +113,10 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(view_test tests/view_test.cpp)
+  target_include_directories(view_test PRIVATE include)
+  target_compile_options(view_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME view COMMAND view_test)
   add_executable(native_smoke tests/native_smoke.cpp)
   target_link_libraries(native_smoke PRIVATE mujoco)
   target_compile_options(native_smoke PRIVATE -Wall -Wextra -Werror)
