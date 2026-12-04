@@ -17,6 +17,15 @@ int main(int argc, char** argv) {
   simulation->forward();
   std::cout << "time=" << simulation->time() << " nq=" << simulation->model().nq
             << " contacts=" << simulation->data().ncon << '\n';
+  if (simulation->model().nsensor > 0) {
+    const auto sensor = simulation->model_info().sensor(0);
+    std::vector<mjtNum> sample(sensor.dim());
+    const auto* values = mj_readSensor(&simulation->model(), &simulation->data(),
+        sensor.id(), simulation->time(), sample.data(), -1);
+    if (!values) values = sample.data();  // Native interpolation writes the caller buffer.
+    if (!sample.empty()) std::cout << "sensor[0]=" << values[0] << '\n';
+    // Consume before another native history/data mutation; delay remains native.
+  }
   mj_setState(&simulation->model(), &simulation->data(), initial.data(), mjSTATE_INTEGRATION);
   simulation->forward();
   // After time changes an application also resynchronizes its controller/timing.

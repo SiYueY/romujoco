@@ -100,6 +100,10 @@ int main() {
         info.joint("joint").qpos(simulation->data())[0] == 0, "Independent data rebind");
 #ifndef NDEBUG
   asserts_in_child([&] { info.joint("joint").qpos(*other); });
+  asserts_in_child([&] { info.actuator("actuator").ctrl(*other); });
+  asserts_in_child([&] { info.body("body").xpos(*other); });
+  asserts_in_child([&] { info.site("site").xpos(*other); });
+  asserts_in_child([&] { info.camera("camera").xpos(*other); });
   asserts_in_child([&] { info.joint(-1); });
 #endif
   const auto sensors = [](int dimension) {
