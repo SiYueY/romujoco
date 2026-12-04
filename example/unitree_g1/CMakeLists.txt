@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(romujoco_g1_examples LANGUAGES CXX)
+find_package(romujoco CONFIG REQUIRED)
+add_executable(g1_simulation simulation.cpp controller.cpp)
+target_compile_features(g1_simulation PRIVATE cxx_std_17)
+set_target_properties(g1_simulation PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(g1_simulation PRIVATE romujoco::romujoco)

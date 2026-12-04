@@ -94,4 +94,29 @@ cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
 
 `OUTPUT_ROOT` must not already exist. This initial qualification covers Linux
 amd64 Core; the complete V1 release and feature matrix remain in progress.
+
+Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
+upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only
+Python tooling can reuse verified local assets or download the pinned files;
+Python is not a build or runtime SDK dependency:
+
+```sh
+python3 tests/fetch_menagerie.py --output build/fixtures/menagerie
+cmake -S . -B build/core-release \
+  -DROMUJOCO_MENAGERIE_DIRECTORY="$PWD/build/fixtures/menagerie" \
+  -DROMUJOCO_BUILD_EXAMPLES=ON
+cmake --build build/core-release --parallel 4
+ctest --test-dir build/core-release --output-on-failure
+build/core-release/g1_simulation build/fixtures/menagerie/unitree_g1/scene.xml
+```
+
+The fixture tool preserves differing existing files. `--cache /path/to/menagerie`
+reuses only files matching both manifest hashes. The two robot tests compare
+native and SDK step states and record short raw/access timing observations;
+they set no arbitrary timing threshold. Synthetic tests cover contact found
+versus active force, native contact-frame force, COM wrench and generalized
+applied force. Counts, solver/warning/timer and memory diagnostics remain native
+fields; arena high-water is not RSS, and native timers need an available timing
+callback. Core does not install that callback. See `example/unitree_g1` for the
+shared position controller and independent installed-SDK build.
 RoMuJoCo
