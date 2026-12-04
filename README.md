@@ -144,4 +144,8 @@ control or fresh post-step sampling boundary. It fires once initially and after
 Time reversal requires explicit reset; invalid periods throw. A next phase
 that cannot be represented blocks further triggers until reset. Presentation
 cadence stays on application wall clock, separate from this simulation trigger.
+`build/core-release/realtime tests/fixtures/slide.xml` demonstrates paused
+single-step followed by 200 actual steps, pre-step decimation and bounded sleep.
+The G1 `simulation` entry point uses the same policy with its concrete shared
+controller; `--paced` enables pacing, while the default runs unpaced.
 RoMuJoCo
