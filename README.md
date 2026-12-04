@@ -126,6 +126,16 @@ returns true, then call `advance()` once. It defaults to paced 100% real time;
 pending bit. Speed is finite/clamped to 0.1–100%; measured speed is a separate
 observation. Reset/state/time changes require `resync()` and application
 controller bookkeeping; it preserves pause/speed and clears a pending step.
-No thread, sleep or global timing callback is installed by Stepper. Deadline,
-overload and numerical recovery qualification continues in subsequent packages.
+No thread, sleep or global timing callback is installed by Stepper. Use
+`sleep_until(min(next_step_deadline(sim), now + polling_interval))` in the
+application so pause and UI events remain responsive. Pacing uses absolute
+steady-clock deadlines; overload reanchors wall time while performing one
+physics step per call. Numerical recovery qualification continues separately.
+
+`PeriodicTrigger(period)` observes simulation time at a caller-selected pre-step
+control or fresh post-step sampling boundary. It fires once initially and after
+`reset(now)`, coalesces missed periods, and never repeats at the same time.
+Time reversal requires explicit reset; invalid periods throw. A next phase
+that cannot be represented blocks further triggers until reset. Presentation
+cadence stays on application wall clock, separate from this simulation trigger.
 RoMuJoCo
