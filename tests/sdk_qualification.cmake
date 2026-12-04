@@ -34,9 +34,25 @@ run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/reuse"
   "-DCMAKE_PREFIX_PATH=${prefix}" "-DREUSE_ENGINE=${prefix}")
 run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/reuse" --parallel 2)
 run("${OUTPUT_ROOT}/reuse/downstream" "${OUTPUT_ROOT}/consumer/slide.xml")
-reject(missing_viewer "romujoco_FOUND.*FALSE|NOT FOUND"
-  "${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/missing-viewer"
-  "-DCMAKE_PREFIX_PATH=${prefix}" -DREQUIRE_VIEWER=ON)
+if(EXPECT_VIEWER)
+  run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/required-viewer"
+    "-DCMAKE_PREFIX_PATH=${prefix}" -DREQUIRE_VIEWER=ON)
+  run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/required-viewer" --parallel 2)
+  run("${OUTPUT_ROOT}/required-viewer/downstream" "${OUTPUT_ROOT}/consumer/slide.xml")
+  file(MAKE_DIRECTORY "${OUTPUT_ROOT}/viewer-consumer")
+  file(COPY "${source}/tests/native_test.cpp" DESTINATION "${OUTPUT_ROOT}/viewer-consumer")
+  file(WRITE "${OUTPUT_ROOT}/viewer-consumer/CMakeLists.txt"
+    "cmake_minimum_required(VERSION 3.22)\nproject(viewer_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(viewer_consumer native_test.cpp)\ntarget_compile_features(viewer_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(viewer_consumer PRIVATE romujoco::viewer)\n")
+  run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/viewer-consumer" -B "${OUTPUT_ROOT}/viewer-build"
+    "-DCMAKE_PREFIX_PATH=${prefix}")
+  run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/viewer-build" --parallel 2)
+  find_program(xvfb_run xvfb-run REQUIRED)
+  run("${xvfb_run}" -a "${OUTPUT_ROOT}/viewer-build/viewer_consumer" "${OUTPUT_ROOT}/consumer/slide.xml" normal)
+else()
+  reject(missing_viewer "romujoco_FOUND.*FALSE|NOT FOUND"
+    "${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/missing-viewer"
+    "-DCMAKE_PREFIX_PATH=${prefix}" -DREQUIRE_VIEWER=ON)
+endif()
 reject(engine_conflict "different engine"
   "${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/conflict"
   "-DCMAKE_PREFIX_PATH=${prefix}" -DENGINE_CONFLICT=/incompatible/libmujoco.so.3.16.0)
@@ -56,6 +72,14 @@ foreach(library libromujoco.so libmujoco.so.3.17.0)
     message(FATAL_ERROR "Unexpected SDK runtime dependencies or RUNPATH: ${elf}")
   endif()
 endforeach()
+if(EXPECT_VIEWER)
+  execute_process(COMMAND "${readelf}" -d "${prefix}/lib/libromujoco_viewer.so" OUTPUT_VARIABLE elf
+    COMMAND_ERROR_IS_FATAL ANY)
+  file(APPEND "${log}" "libromujoco_viewer.so\n${elf}\n")
+  if(NOT elf MATCHES "RUNPATH.*\\[\\$ORIGIN\\]" OR elf MATCHES "NEEDED.*(libssl|libuv|libpython|libyaml)")
+    message(FATAL_ERROR "Unexpected Native Viewer dependencies/RUNPATH: ${elf}")
+  endif()
+endif()
 file(GLOB_RECURSE configs "${prefix}/lib/cmake/*.cmake")
 foreach(config IN LISTS configs)
   file(READ "${config}" contents)
@@ -64,7 +88,7 @@ foreach(config IN LISTS configs)
     message(FATAL_ERROR "Absolute source/build path leaked into ${config}")
   endif()
 endforeach()
-if(EXISTS "${prefix}/include/romujoco/viewer" OR EXISTS "${prefix}/lib/libromujoco_viewer.so")
+if(NOT EXPECT_VIEWER AND (EXISTS "${prefix}/include/romujoco/viewer" OR EXISTS "${prefix}/lib/libromujoco_viewer.so"))
   message(FATAL_ERROR "Core prefix contains unimplemented Viewer")
 endif()
 message(STATUS "SDK install/relocation/downstream/engine isolation/negative checks PASS: ${log}")

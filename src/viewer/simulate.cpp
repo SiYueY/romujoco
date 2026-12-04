@@ -1,0 +1,141 @@
+#include <romujoco/viewer/simulate.hpp>
+
+#include <GLFW/glfw3.h>
+#include <glfw_adapter.h>
+#include <simulate.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cassert>
+#include <cstring>
+#include <mutex>
+#include <thread>
+
+namespace romujoco::viewer {
+namespace {
+std::atomic_bool native_active{false};
+}
+
+struct Simulate::Impl {
+  Simulation* simulation = nullptr;
+  std::thread::id ui_thread = std::this_thread::get_id();
+  mjfTime old_timer = nullptr;
+  mjvCamera camera{};
+  mjvOption option{};
+  mjvPerturb perturb{};
+  std::unique_ptr<mujoco::Simulate> native;
+  std::atomic_bool running{false};
+  bool started = false;
+  bool active = false;
+
+  ~Impl() {
+    if (!active) return;
+    assert(std::this_thread::get_id() == ui_thread);
+    assert(!running.load());
+    native.reset();
+    // Caller guarantees global MuJoCo quiescence here, including other owners.
+    mjcb_time = old_timer;
+    native_active.store(false);
+  }
+};
+
+Simulate::Simulate() = default;
+Simulate::~Simulate() = default;
+
+std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_view display_name,
+                                         std::string& error) {
+  error.clear();
+  if (display_name.find('\0') != std::string_view::npos ||
+      display_name.size() >= mujoco::Simulate::kMaxFilenameLength) {
+    error = "Native display name contains NUL or exceeds official filename capacity";
+    return nullptr;
+  }
+  auto impl = std::make_unique<Impl>();
+  bool expected = false;
+  if (!native_active.compare_exchange_strong(expected, true)) {
+    error = "Only one active Native Viewer is supported per process";
+    return nullptr;
+  }
+  impl->active = true;
+  impl->simulation = &simulation;
+  impl->old_timer = mjcb_time;
+  // Recoverable preflight before the official adapter's fatal-only constructor.
+  if (!glfwInit() || !glfwGetPrimaryMonitor() || !glfwGetVideoMode(glfwGetPrimaryMonitor())) {
+    const char* description = nullptr;
+    glfwGetError(&description);
+    error = std::string("GLFW initialization failed: ") + (description ? description : "no primary monitor");
+    return nullptr;
+  }
+  mjv_defaultCamera(&impl->camera);
+  mjv_defaultOption(&impl->option);
+  mjv_defaultPerturb(&impl->perturb);
+  impl->native = std::make_unique<mujoco::Simulate>(std::make_unique<mujoco::GlfwAdapter>(),
+      &impl->camera, &impl->option, &impl->perturb, true);
+  {
+    const std::lock_guard<std::recursive_mutex> lock(impl->native->mtx);
+    impl->native->mnew_ = &simulation.model();
+    impl->native->dnew_ = &simulation.data();
+    std::copy(display_name.begin(), display_name.end(), impl->native->filename);
+    impl->native->filename[display_name.size()] = '\0';
+    impl->native->loadrequest = 2;
+  }
+  auto viewer = std::unique_ptr<Simulate>(new Simulate);
+  viewer->impl_ = std::move(impl);
+  return viewer;
+}
+
+void Simulate::render_loop() {
+  assert(std::this_thread::get_id() == impl_->ui_thread);
+  assert(!impl_->started);
+  impl_->started = true;
+  impl_->running.store(true);
+  try {
+    impl_->native->RenderLoop();
+  } catch (...) {
+    impl_->running.store(false);
+    throw;
+  }
+  impl_->running.store(false);
+}
+bool Simulate::is_ready() const noexcept {
+  if (!impl_->running.load() || impl_->native->exitrequest.load()) return false;
+  const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
+  return impl_->running.load() && !impl_->native->exitrequest.load() &&
+      impl_->native->loadrequest == 0 && impl_->native->m_ != nullptr;
+}
+bool Simulate::is_running() const noexcept { return impl_->running.load(); }
+void Simulate::request_close() noexcept { impl_->native->exitrequest.store(1); }
+
+Simulate::SyncResult Simulate::sync(bool state_only) {
+  auto& native = *impl_->native;
+  const std::lock_guard<std::recursive_mutex> lock(native.mtx);
+  if (!impl_->running.load() || native.exitrequest.load() || native.loadrequest != 0 || !native.m_) {
+    return {false, false, false};
+  }
+  bool unsupported = false;
+  if (native.pending_.save_xml) { native.pending_.save_xml.reset(); unsupported = true; }
+  if (native.pending_.load_from_history) { native.pending_.load_from_history = false; unsupported = true; }
+  if (native.pending_.update_threadpool) { native.pending_.update_threadpool = false; unsupported = true; }
+  unsupported |= native.uiloadrequest.exchange(0) != 0;
+  unsupported |= native.droploadrequest.exchange(0) != 0;
+  if (unsupported) mju_warning("RoMuJoCo Native: Save XML, model reload/load, history scrub and UI threadpool changes are unsupported");
+  auto& model = impl_->simulation->model();
+  const auto before_time = impl_->simulation->time();
+  const auto before_timestep = model.opt.timestep;
+  const bool reset_requested = native.pending_.reset || native.pending_.load_key;
+  const bool key_saved = native.pending_.save_key;
+  std::array<unsigned char, sizeof(mjOption)> option{};
+  std::array<unsigned char, sizeof(mjVisual)> visual{};
+  std::array<unsigned char, sizeof(mjStatistic)> statistic{};
+  std::memcpy(option.data(), &model.opt, option.size());
+  std::memcpy(visual.data(), &model.vis, visual.size());
+  std::memcpy(statistic.data(), &model.stat, statistic.size());
+  native.Sync(state_only);
+  const bool model_changed = key_saved || std::memcmp(option.data(), &model.opt, option.size()) ||
+      std::memcmp(visual.data(), &model.vis, visual.size()) ||
+      std::memcmp(statistic.data(), &model.stat, statistic.size());
+  return {reset_requested || before_time != impl_->simulation->time() || before_timestep != model.opt.timestep,
+          model_changed, true};
+}
+}  // namespace romujoco::viewer

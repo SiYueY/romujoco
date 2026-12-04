@@ -26,9 +26,9 @@ class __attribute__((visibility("default"))) Stepper {
 
  private:
   using Clock = std::chrono::steady_clock;
-  bool basis_changed(const Simulation& simulation) const noexcept;
-  bool due(const Simulation& simulation, Clock::time_point now) const noexcept;
-  void invalidate_anchor() noexcept;
+  __attribute__((visibility("hidden"))) bool basis_changed(const Simulation& simulation) const noexcept;
+  __attribute__((visibility("hidden"))) bool due(const Simulation& simulation, Clock::time_point now) const noexcept;
+  __attribute__((visibility("hidden"))) void invalidate_anchor() noexcept;
 
   bool paced_ = true;
   bool paused_ = false;

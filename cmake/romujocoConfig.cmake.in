@@ -1,6 +1,6 @@
 @PACKAGE_INIT@
 
-set(romujoco_viewer_FOUND FALSE)
+set(romujoco_viewer_FOUND @ROMUJOCO_BUILD_NATIVE_VIEWER@)
 foreach(component IN LISTS romujoco_FIND_COMPONENTS)
   if(NOT component STREQUAL "viewer")
     set(romujoco_${component}_FOUND FALSE)

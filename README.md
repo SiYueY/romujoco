@@ -21,8 +21,9 @@ ctest --test-dir build/core-debug --output-on-failure
 The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
 MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
 forward. ModelInfo is added in subsequent work packages.
-Viewer and model tools are not available yet; enabling their options fails
-explicitly. Native engine smoke testing checks header/runtime version 3017000
+Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`. Web, Camera
+and Model Tools remain unavailable; enabling their options fails explicitly.
+Native engine smoke testing checks header/runtime version 3017000
 and actually compiles and steps a model. MuJoCo itself uses its upstream C++20
 build settings; RoMuJoCo and downstream applications remain C++17.
 
@@ -94,6 +95,23 @@ cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
 
 `OUTPUT_ROOT` must not already exist. This initial qualification covers Linux
 amd64 Core; the complete V1 release and feature matrix remain in progress.
+
+Native builds additionally require system GLFW 3.3 or newer development files;
+the verified system is GLFW 3.3.6. Tests use Xvfb. The optional
+`romujoco::viewer` shared library privately integrates official passive simulate
+and PUBLIC-links Core; it does not install a Viewer program or upstream static
+library. Core-only consumers of the same prefix do not load graphics libraries.
+
+Attach, `render_loop()` and destruction use the same UI/main thread. The
+application owns its physics writer and waits for `is_ready()` with an explicit
+timeout/exit check before physics. `attach()` queues initial loading without
+blocking on official `Load()`. `sync()` belongs only to that writer at a safe
+boundary. Close does not destroy Simulation. After render returns, stop/join all
+writers/consumers, destroy Viewer on the UI thread, then continue physics. The
+official global `mjcb_time` change is restored at destruction, requiring global
+MuJoCo quiescence at attach/teardown, including other Simulations. One Native
+Viewer may be active per process. Save XML/reload/history scrub/threadpool UI
+requests are unsupported and explicitly rejected by sync.
 
 Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
 upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only
