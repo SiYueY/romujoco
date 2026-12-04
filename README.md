@@ -119,4 +119,13 @@ applied force. Counts, solver/warning/timer and memory diagnostics remain native
 fields; arena high-water is not RSS, and native timers need an available timing
 callback. Core does not install that callback. See `example/unitree_g1` for the
 shared position controller and independent installed-SDK build.
+
+`Stepper` is a caller-thread policy: update controls only after `step_due()`
+returns true, then call `advance()` once. It defaults to paced 100% real time;
+`set_paced(false)` enables manual throughput. Paused single-step has one local
+pending bit. Speed is finite/clamped to 0.1–100%; measured speed is a separate
+observation. Reset/state/time changes require `resync()` and application
+controller bookkeeping; it preserves pause/speed and clears a pending step.
+No thread, sleep or global timing callback is installed by Stepper. Deadline,
+overload and numerical recovery qualification continues in subsequent packages.
 RoMuJoCo

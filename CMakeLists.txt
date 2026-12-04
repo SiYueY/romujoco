@@ -44,7 +44,7 @@ set(MUJOCO_USE_FILAMENT OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WITH_USD OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/mujoco EXCLUDE_FROM_ALL)
 
-add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp src/actuator.cpp)
+add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp src/actuator.cpp src/stepper.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -72,6 +72,7 @@ install(TARGETS romujoco EXPORT romujocoTargets
 install(EXPORT romujocoTargets NAMESPACE romujoco::
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
 install(FILES include/romujoco/simulation.hpp include/romujoco/view.hpp
+  include/romujoco/stepper.hpp
   include/romujoco/model.hpp include/romujoco/joint.hpp include/romujoco/actuator.hpp
   include/romujoco/sensor.hpp include/romujoco/body.hpp include/romujoco/site.hpp include/romujoco/camera.hpp
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/romujoco)
@@ -161,6 +162,10 @@ if(BUILD_TESTING)
   target_link_libraries(contact_test PRIVATE romujoco::romujoco)
   target_compile_options(contact_test PRIVATE -Wall -Wextra -Werror)
   add_test(NAME contact COMMAND contact_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/contact.xml")
+  add_executable(stepper_test tests/stepper_test.cpp)
+  target_link_libraries(stepper_test PRIVATE romujoco::romujoco)
+  target_compile_options(stepper_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME stepper COMMAND stepper_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
   add_executable(robot_test tests/robot_test.cpp)
   target_link_libraries(robot_test PRIVATE romujoco::romujoco)
   target_compile_options(robot_test PRIVATE -Wall -Wextra -Werror)
@@ -177,7 +182,7 @@ if(BUILD_TESTING)
   else()
     message(STATUS "Robot qualification NOT configured: set ROMUJOCO_MENAGERIE_DIRECTORY after fixture verification")
   endif()
-  foreach(header simulation model view joint actuator sensor body site camera)
+  foreach(header simulation model view joint actuator sensor body site camera stepper)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp"
       "#include <romujoco/${header}.hpp>\nint main() {}\n")
     add_executable(header_${header} "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp")
