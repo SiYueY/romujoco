@@ -1,0 +1,82 @@
+#include <romujoco/simulation.hpp>
+
+namespace romujoco {
+
+void ModelDeleter::operator()(mjModel* model) const noexcept { mj_deleteModel(model); }
+void Simulation::DataDeleter::operator()(mjData* data) const noexcept { mj_deleteData(data); }
+Simulation::~Simulation() = default;
+
+std::unique_ptr<Simulation> Simulation::from_model(mjModelPtr& model, std::string& error) {
+  error.clear();
+  if (!model) {
+    error = "from_model requires a non-null model owner";
+    return nullptr;
+  }
+  if (mj_version() != mjVERSION_HEADER || mj_version() != 3017000) {
+    error = "RoMuJoCo requires MuJoCo header/runtime 3.17.0";
+    return nullptr;
+  }
+  auto simulation = std::unique_ptr<Simulation>(new Simulation);
+  simulation->data_.reset(mj_makeData(model.get()));
+  if (!simulation->data_) {
+    error = "MuJoCo could not create model data";
+    return nullptr;
+  }
+  mj_forward(model.get(), simulation->data_.get());
+  simulation->model_ = std::move(model);
+  return simulation;
+}
+
+std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::string& error) {
+  error.clear();
+  if (filename.empty() || filename.find('\0') != std::string_view::npos) {
+    error = "Model path must be nonempty and contain no NUL bytes";
+    return nullptr;
+  }
+  const std::string path(filename);
+  mjModelPtr model;
+  if (filename.size() >= 4 && filename.substr(filename.size() - 4) == ".mjb") {
+    model.reset(mj_loadModel(path.c_str(), nullptr));
+    if (!model) error = "MuJoCo could not load MJB: " + path;
+  } else {
+    char diagnostic[2048]{};
+    std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(
+        mj_parse(path.c_str(), nullptr, nullptr, diagnostic, sizeof(diagnostic)), mj_deleteSpec);
+    if (!spec) {
+      error = diagnostic;
+      return nullptr;
+    }
+    model.reset(mj_compile(spec.get(), nullptr));
+    if (!model) error = mjs_getError(spec.get());
+    for (int i = 0; i < mjs_numWarnings(spec.get()); ++i) {
+      mju_warning("%s", mjs_getWarning(spec.get(), i));
+    }
+  }
+  if (!model) return nullptr;
+  return from_model(model, error);
+}
+
+void Simulation::reset() {
+  mj_resetData(model_.get(), data_.get());
+  forward();
+}
+bool Simulation::reset(int keyframe_id) {
+  if (keyframe_id < 0 || keyframe_id >= model_->nkey) return false;
+  mj_resetDataKeyframe(model_.get(), data_.get(), keyframe_id);
+  forward();
+  return true;
+}
+bool Simulation::reset(std::string_view keyframe_name) {
+  if (keyframe_name.empty() || keyframe_name.find('\0') != std::string_view::npos) return false;
+  const std::string name(keyframe_name);
+  return reset(mj_name2id(model_.get(), mjOBJ_KEY, name.c_str()));
+}
+void Simulation::step() { mj_step(model_.get(), data_.get()); }
+void Simulation::forward() { mj_forward(model_.get(), data_.get()); }
+mjModel& Simulation::model() noexcept { return *model_; }
+const mjModel& Simulation::model() const noexcept { return *model_; }
+mjData& Simulation::data() noexcept { return *data_; }
+const mjData& Simulation::data() const noexcept { return *data_; }
+mjtNum Simulation::time() const noexcept { return data_->time; }
+
+}  // namespace romujoco

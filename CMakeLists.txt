@@ -40,10 +40,36 @@ set(MUJOCO_USE_FILAMENT OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WITH_USD OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/mujoco EXCLUDE_FROM_ALL)
 
+add_library(romujoco SHARED src/simulation.cpp)
+add_library(romujoco::romujoco ALIAS romujoco)
+target_include_directories(romujoco PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(romujoco PUBLIC mujoco)
+target_compile_options(romujoco PRIVATE -Wall -Wextra -Werror)
+
+if(ROMUJOCO_BUILD_EXAMPLES)
+  add_executable(minimal example/minimal.cpp)
+  target_link_libraries(minimal PRIVATE romujoco::romujoco)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
   add_executable(native_smoke tests/native_smoke.cpp)
   target_link_libraries(native_smoke PRIVATE mujoco)
   target_compile_options(native_smoke PRIVATE -Wall -Wextra -Werror)
   add_test(NAME native_smoke COMMAND native_smoke)
+  add_executable(simulation_test tests/simulation_test.cpp)
+  target_link_libraries(simulation_test PRIVATE romujoco::romujoco)
+  target_compile_options(simulation_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME simulation COMMAND simulation_test
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
+    "${CMAKE_CURRENT_BINARY_DIR}/simulation-test.mjb")
+  add_executable(ownership_failure_test tests/ownership_failure_test.cpp)
+  target_link_libraries(ownership_failure_test PRIVATE romujoco::romujoco)
+  target_compile_options(ownership_failure_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME ownership_failure COMMAND ownership_failure_test)
+  if(ROMUJOCO_BUILD_EXAMPLES)
+    add_test(NAME minimal COMMAND minimal "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
+  endif()
 endif()

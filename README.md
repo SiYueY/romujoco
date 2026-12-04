@@ -18,9 +18,28 @@ cmake --build build/core-debug --parallel 4
 ctest --test-dir build/core-debug --output-on-failure
 ```
 
+The current Core provides stable Simulation ownership, XML/MJB loading,
+reset/keyframe reset, one-step physics and explicit forward. ModelInfo and
+complete resource/format qualification are added in subsequent work packages.
 Viewer and model tools are not available yet; enabling their options fails
-explicitly. No empty SDK libraries are generated. Native engine smoke testing
-checks header/runtime version 3017000 and actually compiles and steps a model.
+explicitly. Native engine smoke testing checks header/runtime version 3017000
+and actually compiles and steps a model. MuJoCo itself uses its upstream C++20
+build settings; RoMuJoCo and downstream applications remain C++17.
+
+```sh
+cmake -S . -B build/core-debug -DROMUJOCO_BUILD_EXAMPLES=ON
+cmake --build build/core-debug --parallel 4
+ctest --test-dir build/core-debug --output-on-failure
+build/core-debug/minimal tests/fixtures/slide.xml
+```
+
+Simulation does not create threads or synchronize native references. Use one
+physics writer and destroy borrowed consumers before the owner. Do not delete,
+recompile or directly step/reset its native resources. `step()` leaves derived
+fields with native MuJoCo freshness; call `forward()` when current poses or
+other derived state are needed. This may invoke native callbacks and sensors.
+`from_model()` transfers ownership only on success; external by-reference
+resources of a caller-supplied model remain the caller's responsibility.
 
 Third-party source remains in pinned, unmodified submodules. MuJoCo,
 uWebSockets and paired uSockets carry Apache-2.0 licenses in their source
