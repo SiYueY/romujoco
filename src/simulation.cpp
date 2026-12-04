@@ -106,5 +106,6 @@ const mjModel& Simulation::model() const noexcept { return *model_; }
 mjData& Simulation::data() noexcept { return *data_; }
 const mjData& Simulation::data() const noexcept { return *data_; }
 mjtNum Simulation::time() const noexcept { return data_->time; }
+ModelInfo Simulation::model_info() const noexcept { return ModelInfo(*model_, *data_); }
 
 }  // namespace romujoco

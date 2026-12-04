@@ -1,6 +1,7 @@
 #pragma once
 
 #include <mujoco/mujoco.h>
+#include <romujoco/model.hpp>
 
 #include <memory>
 #include <string>
@@ -40,6 +41,7 @@ class __attribute__((visibility("default"))) Simulation {
   mjData& data() noexcept;
   const mjData& data() const noexcept;
   mjtNum time() const noexcept;
+  ModelInfo model_info() const noexcept;
 
  private:
   Simulation() = default;

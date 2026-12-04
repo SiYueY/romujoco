@@ -43,7 +43,7 @@ set(MUJOCO_USE_FILAMENT OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WITH_USD OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/mujoco EXCLUDE_FROM_ALL)
 
-add_library(romujoco SHARED src/simulation.cpp)
+add_library(romujoco SHARED src/simulation.cpp src/model.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -71,6 +71,8 @@ install(TARGETS romujoco EXPORT romujocoTargets
 install(EXPORT romujocoTargets NAMESPACE romujoco::
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
 install(FILES include/romujoco/simulation.hpp include/romujoco/view.hpp
+  include/romujoco/model.hpp include/romujoco/joint.hpp include/romujoco/actuator.hpp
+  include/romujoco/sensor.hpp include/romujoco/body.hpp include/romujoco/site.hpp include/romujoco/camera.hpp
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/romujoco)
 get_target_property(romujoco_engine_definitions mujoco INTERFACE_COMPILE_DEFINITIONS)
 if(NOT romujoco_engine_definitions)
@@ -139,6 +141,17 @@ if(BUILD_TESTING)
   target_link_libraries(state_test PRIVATE romujoco::romujoco)
   target_compile_options(state_test PRIVATE -Wall -Wextra -Werror)
   add_test(NAME state COMMAND state_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
+  add_executable(model_test tests/model_test.cpp)
+  target_link_libraries(model_test PRIVATE romujoco::romujoco)
+  target_compile_options(model_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME model COMMAND model_test)
+  foreach(header simulation model view joint actuator sensor body site camera)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp"
+      "#include <romujoco/${header}.hpp>\nint main() {}\n")
+    add_executable(header_${header} "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp")
+    target_link_libraries(header_${header} PRIVATE romujoco::romujoco)
+    target_compile_options(header_${header} PRIVATE -Wall -Wextra -Werror)
+  endforeach()
   if(ROMUJOCO_BUILD_EXAMPLES)
     add_test(NAME minimal COMMAND minimal "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
   endif()

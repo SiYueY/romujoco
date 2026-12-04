@@ -13,6 +13,9 @@ int main(int argc, char** argv) {
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   if (!simulation) { std::cerr << error << '\n'; return 1; }
+  const auto info = simulation->model_info();
+  const int joint_id = info.joint_id("slide");
+  if (joint_id < 0 || info.joint(joint_id).qpos(simulation->data()).size() != 1) return 1;
   for (int i = 0; i < 1000; ++i) simulation->step();
   if (std::abs(simulation->time() - 1000 * simulation->model().opt.timestep) > 1e-10) return 1;
   Dl_info engine{};
