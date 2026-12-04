@@ -43,7 +43,7 @@ set(MUJOCO_USE_FILAMENT OFF CACHE BOOL "" FORCE)
 set(MUJOCO_WITH_USD OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/mujoco EXCLUDE_FROM_ALL)
 
-add_library(romujoco SHARED src/simulation.cpp src/model.cpp)
+add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp src/actuator.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -145,6 +145,10 @@ if(BUILD_TESTING)
   target_link_libraries(model_test PRIVATE romujoco::romujoco)
   target_compile_options(model_test PRIVATE -Wall -Wextra -Werror)
   add_test(NAME model COMMAND model_test)
+  add_executable(access_test tests/access_test.cpp)
+  target_link_libraries(access_test PRIVATE romujoco::romujoco)
+  target_compile_options(access_test PRIVATE -Wall -Wextra -Werror)
+  add_test(NAME access COMMAND access_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/joint_actuator.xml")
   foreach(header simulation model view joint actuator sensor body site camera)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_${header}.cpp"
       "#include <romujoco/${header}.hpp>\nint main() {}\n")

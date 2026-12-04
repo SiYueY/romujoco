@@ -64,5 +64,10 @@ class Actuator {
   int ctrl_adr_, ctrl_count_, act_adr_, act_count_, out_adr_, out_count_;
 };
 
+// Validates all lengths and duplicate nonempty targets before any writes.
+// Input must not alias native destination blocks.
+__attribute__((visibility("default")))
+bool scatter_ctrl(ArrayView<const Actuator> actuators, ArrayView<const mjtNum> input, mjData& data);
+
 }  // namespace romujoco
 

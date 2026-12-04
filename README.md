@@ -45,6 +45,22 @@ texture embedding, returning a model with embedded by-reference textures.
 Missing assets fail with diagnostics; compiler warnings use MuJoCo logging.
 No resource registry, automatic plugin discovery or network download is added.
 
+Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
+and related lookups (`-1` on failure); known-name convenience such as
+`info.joint("knee")` throws `std::invalid_argument` if unavailable. Borrowed
+Joint/Actuator/Sensor/Body/Site/Camera values bind to the exact `mjData` used by
+ModelInfo. For independent data create a new `ModelInfo(model, data)`; native
+model signature alone does not establish layout or data identity.
+
+Joint views use native qpos/DOF dimensions (including ball and free joints).
+Actuators have independent control, activation and force-output blocks; a
+control is not necessarily a joint torque. Native range/transmission metadata
+remains available through `model()`. Caller-ordered `gather_qpos`/`gather_qvel`
+and `scatter_ctrl` accept lvalue arrays/vectors through `ArrayView`. Buffer
+lengths must match block totals; scatter rejects repeated nonempty targets.
+Validation failures leave outputs unchanged. These operations allocate no SDK
+heap storage; input/output buffers must not alias their native blocks.
+
 Third-party source remains in pinned, unmodified submodules. MuJoCo,
 uWebSockets and paired uSockets carry Apache-2.0 licenses in their source
 roots. Core builds do not configure the Web transport or browser assets.

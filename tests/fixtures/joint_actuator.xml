@@ -1,0 +1,20 @@
+<mujoco>
+  <option gravity="0 0 0"><flag contact="disable"/></option>
+  <worldbody>
+    <body><freejoint name="free"/><geom size=".1"/>
+      <body pos="0 0 .3"><joint name="ball" type="ball"/><geom size=".1"/>
+        <body pos="0 0 .3"><joint name="hinge"/><geom size=".1"/>
+          <body pos="0 0 .3"><joint name="slide" type="slide"/><geom size=".1"/></body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <dcmotor name="passive" joint="hinge" motorconst=".05" resistance="2"
+      input="none" lugre="100 1 .5 .7 10"/>
+    <general name="filter" joint="slide" dyntype="filter" dynprm=".1"/>
+    <orientation name="orientation" joint="ball" kp="1"/>
+    <motor name="motor" joint="hinge"/>
+    <pid name="pid" joint="slide" kp="1" kv="1" input="pos vel ff"/>
+  </actuator>
+</mujoco>

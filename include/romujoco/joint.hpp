@@ -77,5 +77,11 @@ class Joint {
   int qpos_adr_, dof_adr_, qpos_count_, dof_count_;
 };
 
+// Output is caller-ordered and must not alias native source blocks.
+__attribute__((visibility("default")))
+bool gather_qpos(ArrayView<const Joint> joints, const mjData& data, ArrayView<mjtNum> output);
+__attribute__((visibility("default")))
+bool gather_qvel(ArrayView<const Joint> joints, const mjData& data, ArrayView<mjtNum> output);
+
 }  // namespace romujoco
 
