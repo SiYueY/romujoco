@@ -112,6 +112,14 @@ official global `mjcb_time` change is restored at destruction, requiring global
 MuJoCo quiescence at attach/teardown, including other Simulations. One Native
 Viewer may be active per process. Save XML/reload/history scrub/threadpool UI
 requests are unsupported and explicitly rejected by sync.
+The passive Native editing gate keeps Joint sliders available. Its official
+`PAUSE` overlay is viewer-local and does not pause the application's Stepper;
+the Native Run/Pause/SingleStep controls remain disabled. Actual UI qpos/mocap
+or other input edits require an explicit post-sync `forward()` when derived
+state is needed. `sync(true)` still applies UI edits and is not read-only.
+Passive sync clears the entire native applied-wrench array; reapply persistent
+application wrench after sync and before each actual step. A changed model
+requires other consumers (such as Web/Camera) to rebuild their model resources.
 
 Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
 upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only

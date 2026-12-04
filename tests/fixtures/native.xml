@@ -1,0 +1,11 @@
+<mujoco>
+  <option gravity="0 0 0" timestep=".002"/>
+  <worldbody>
+    <body name="moving"><joint name="slide" type="slide" axis="1 0 0" limited="true" range="-1 1"/>
+      <geom size=".1"/><site name="site"/>
+    </body>
+    <body name="mocap" mocap="true" pos="0 .3 0"><geom size=".03"/></body>
+  </worldbody>
+  <actuator><motor name="motor" joint="slide" ctrllimited="true" ctrlrange="-1 1"/></actuator>
+  <keyframe><key name="same_time" qpos=".5"/><key name="later" time=".5" qpos="-.5"/></keyframe>
+</mujoco>

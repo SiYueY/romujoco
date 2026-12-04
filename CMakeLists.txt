@@ -157,6 +157,14 @@ if(BUILD_TESTING)
     endforeach()
     add_test(NAME native_failure COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
       $<TARGET_FILE:native_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml" failure)
+    find_package(X11 REQUIRED)
+    add_executable(native_ui_test tests/native_ui_test.cpp)
+    target_link_libraries(native_ui_test PRIVATE romujoco::viewer glfw X11::X11 lodepng)
+    target_compile_options(native_ui_test PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME native_ui COMMAND "${XVFB_RUN}" -a -s "-screen 0 1024x768x24"
+      $<TARGET_FILE:native_ui_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native.xml"
+      "${CMAKE_CURRENT_BINARY_DIR}/native-ui.png")
+    set_tests_properties(native_ui PROPERTIES TIMEOUT 30)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_simulate.cpp"
       "#include <romujoco/viewer/simulate.hpp>\nint main() {}\n")
     add_executable(header_simulate "${CMAKE_CURRENT_BINARY_DIR}/header_simulate.cpp")

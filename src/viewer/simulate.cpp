@@ -72,6 +72,10 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   mjv_defaultPerturb(&impl->perturb);
   impl->native = std::make_unique<mujoco::Simulate>(std::make_unique<mujoco::GlfwAdapter>(),
       &impl->camera, &impl->option, &impl->perturb, true);
+  // Official passive run controls are disabled. Keep its UI editing gate open;
+  // passive Sync still uses its is_passive_ perturbation branch, and only the
+  // application/Stepper advances authoritative physics.
+  impl->native->run = 0;
   {
     const std::lock_guard<std::recursive_mutex> lock(impl->native->mtx);
     impl->native->mnew_ = &simulation.model();
@@ -94,6 +98,15 @@ void Simulate::render_loop() {
     impl_->native->RenderLoop();
   } catch (...) {
     impl_->running.store(false);
+    impl_->native->exitrequest.store(1);
+    // Official RenderLoop frees these raw passive resources only on its normal
+    // return path. Preserve RAII if a standard allocation exception escapes.
+    const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
+    mjv_freeScene(&impl_->native->scn);
+    mj_deleteData(impl_->native->d_passive_);
+    impl_->native->d_passive_ = nullptr;
+    mj_deleteModel(impl_->native->m_passive_);
+    impl_->native->m_passive_ = nullptr;
     throw;
   }
   impl_->running.store(false);
