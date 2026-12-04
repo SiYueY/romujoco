@@ -18,9 +18,9 @@ cmake --build build/core-debug --parallel 4
 ctest --test-dir build/core-debug --output-on-failure
 ```
 
-The current Core provides stable Simulation ownership, XML/MJB loading,
-reset/keyframe reset, one-step physics and explicit forward. ModelInfo and
-complete resource/format qualification are added in subsequent work packages.
+The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
+MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
+forward. ModelInfo is added in subsequent work packages.
 Viewer and model tools are not available yet; enabling their options fails
 explicitly. Native engine smoke testing checks header/runtime version 3017000
 and actually compiles and steps a model. MuJoCo itself uses its upstream C++20
@@ -40,6 +40,10 @@ fields with native MuJoCo freshness; call `forward()` when current poses or
 other derived state are needed. This may invoke native callbacks and sensors.
 `from_model()` transfers ownership only on success; external by-reference
 resources of a caller-supplied model remain the caller's responsibility.
+`load()` retains native VFS resources through parsing, compilation and required
+texture embedding, returning a model with embedded by-reference textures.
+Missing assets fail with diagnostics; compiler warnings use MuJoCo logging.
+No resource registry, automatic plugin discovery or network download is added.
 
 Third-party source remains in pinned, unmodified submodules. MuJoCo,
 uWebSockets and paired uSockets carry Apache-2.0 licenses in their source

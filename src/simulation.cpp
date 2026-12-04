@@ -4,6 +4,16 @@ namespace romujoco {
 
 static_assert(mjVERSION_HEADER == 3017000, "RoMuJoCo requires MuJoCo 3.17.0 headers");
 
+namespace {
+struct Vfs {
+  Vfs() { mj_defaultVFS(&value); }
+  ~Vfs() { mj_deleteVFS(&value); }
+  Vfs(const Vfs&) = delete;
+  Vfs& operator=(const Vfs&) = delete;
+  mjVFS value;
+};
+}  // namespace
+
 void ModelDeleter::operator()(mjModel* model) const noexcept { mj_deleteModel(model); }
 void Simulation::DataDeleter::operator()(mjData* data) const noexcept { mj_deleteData(data); }
 Simulation::~Simulation() = default;
@@ -40,25 +50,37 @@ std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::str
     return nullptr;
   }
   const std::string path(filename);
+  Vfs vfs;
+  char diagnostic[2048]{};
   mjModelPtr model;
+  std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(nullptr, mj_deleteSpec);
   if (filename.size() >= 4 && filename.substr(filename.size() - 4) == ".mjb") {
-    model.reset(mj_loadModel(path.c_str(), nullptr));
+    model.reset(mj_loadModel(path.c_str(), &vfs.value));
     if (!model) error = "MuJoCo could not load MJB: " + path;
   } else {
-    char diagnostic[2048]{};
-    std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(
-        mj_parse(path.c_str(), nullptr, nullptr, diagnostic, sizeof(diagnostic)), mj_deleteSpec);
+    spec.reset(mj_parse(path.c_str(), nullptr, &vfs.value, diagnostic, sizeof(diagnostic)));
     if (!spec) {
       error = diagnostic;
       return nullptr;
     }
-    model.reset(mj_compile(spec.get(), nullptr));
+    model.reset(mj_compile(spec.get(), &vfs.value));
     if (!model) error = mjs_getError(spec.get());
     for (int i = 0; i < mjs_numWarnings(spec.get()); ++i) {
       mju_warning("%s", mjs_getWarning(spec.get(), i));
     }
   }
   if (!model) return nullptr;
+  for (int i = 0; i < model->ntex; ++i) {
+    if (model->tex_adr[i] < 0) {
+      mjModelPtr embedded(mj_embedAssets(model.get(), diagnostic, sizeof(diagnostic)));
+      if (!embedded) {
+        error = diagnostic;
+        return nullptr;
+      }
+      model = std::move(embedded);
+      break;
+    }
+  }
   return from_model(model, error);
 }
 
