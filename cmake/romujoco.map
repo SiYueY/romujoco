@@ -1,0 +1,4 @@
+{
+  global: _ZN8romujoco*; _ZNK8romujoco*;
+  local: *;
+};

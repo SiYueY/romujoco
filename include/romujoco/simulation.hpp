@@ -8,7 +8,7 @@
 
 namespace romujoco {
 
-struct ModelDeleter {
+struct __attribute__((visibility("default"))) ModelDeleter {
   void operator()(mjModel* model) const noexcept;
 };
 using mjModelPtr = std::unique_ptr<mjModel, ModelDeleter>;
@@ -16,7 +16,7 @@ using mjModelPtr = std::unique_ptr<mjModel, ModelDeleter>;
 // One authoritative model/data pair. All native references are borrowed.
 // Use one writer; end consumers before destroying or replacing this owner.
 // Native step/reset/delete/recompile on owned resources is unsupported.
-class Simulation {
+class __attribute__((visibility("default"))) Simulation {
  public:
   static std::unique_ptr<Simulation> load(std::string_view filename, std::string& error);
   // Transfer only after data creation and initial forward have succeeded.
@@ -43,7 +43,7 @@ class Simulation {
 
  private:
   Simulation() = default;
-  struct DataDeleter {
+  struct __attribute__((visibility("hidden"))) DataDeleter {
     void operator()(mjData* data) const noexcept;
   };
   mjModelPtr model_;

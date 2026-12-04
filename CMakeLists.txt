@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
 project(romujoco VERSION 1.0.0 LANGUAGES C CXX)
 
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
@@ -45,8 +48,62 @@ add_library(romujoco::romujoco ALIAS romujoco)
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_link_libraries(romujoco PUBLIC mujoco)
+target_link_libraries(romujoco PUBLIC $<BUILD_INTERFACE:mujoco> $<INSTALL_INTERFACE:mujoco::mujoco>)
 target_compile_options(romujoco PRIVATE -Wall -Wextra -Werror)
+set_target_properties(romujoco PROPERTIES
+  CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES
+  INSTALL_RPATH "$ORIGIN")
+target_link_options(romujoco PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/romujoco.map")
+set_property(TARGET romujoco APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/romujoco.map")
+set_target_properties(mujoco PROPERTIES INSTALL_RPATH "$ORIGIN")
+
+# The upstream install config requires OpenGL even for headless consumers.
+# Install the same engine and declare its imported metadata in our config.
+# Resolve upstream's relative header list at its source directory.
+get_target_property(mujoco_headers mujoco PUBLIC_HEADER)
+list(TRANSFORM mujoco_headers PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mujoco/")
+set_target_properties(mujoco PROPERTIES PUBLIC_HEADER "${mujoco_headers}")
+install(TARGETS mujoco
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  PUBLIC_HEADER DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/mujoco)
+install(TARGETS romujoco EXPORT romujocoTargets
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(EXPORT romujocoTargets NAMESPACE romujoco::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
+install(FILES include/romujoco/simulation.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/romujoco)
+get_target_property(romujoco_engine_definitions mujoco INTERFACE_COMPILE_DEFINITIONS)
+if(NOT romujoco_engine_definitions)
+  set(romujoco_engine_definitions "")
+endif()
+configure_package_config_file(cmake/romujocoConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfig.cmake"
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco
+  PATH_VARS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR)
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/romujocoConfigVersion.cmake"
+  VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfigVersion.cmake"
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/romujoco/licenses RENAME romujoco-LICENSE)
+install(FILES third_party/mujoco/LICENSE
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/romujoco/licenses RENAME mujoco-LICENSE)
+include(FetchContent)
+foreach(dependency lodepng tinyxml2 tinyobjloader ccd qhull miniz marchingcubecpp)
+  FetchContent_GetProperties(${dependency} SOURCE_DIR dependency_source)
+  if(dependency STREQUAL "tinyxml2")
+    set(license_file LICENSE.txt)
+  elseif(dependency STREQUAL "ccd")
+    set(license_file BSD-LICENSE)
+  elseif(dependency STREQUAL "qhull")
+    set(license_file COPYING.txt)
+  elseif(dependency STREQUAL "marchingcubecpp")
+    set(license_file README.md)
+  else()
+    set(license_file LICENSE)
+  endif()
+  install(FILES "${dependency_source}/${license_file}"
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/romujoco/licenses RENAME "${dependency}-LICENSE")
+endforeach()
 
 if(ROMUJOCO_BUILD_EXAMPLES)
   add_executable(minimal example/minimal.cpp)

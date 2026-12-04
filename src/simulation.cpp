@@ -2,6 +2,8 @@
 
 namespace romujoco {
 
+static_assert(mjVERSION_HEADER == 3017000, "RoMuJoCo requires MuJoCo 3.17.0 headers");
+
 void ModelDeleter::operator()(mjModel* model) const noexcept { mj_deleteModel(model); }
 void Simulation::DataDeleter::operator()(mjData* data) const noexcept { mj_deleteData(data); }
 Simulation::~Simulation() = default;
@@ -29,6 +31,10 @@ std::unique_ptr<Simulation> Simulation::from_model(mjModelPtr& model, std::strin
 
 std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::string& error) {
   error.clear();
+  if (mj_version() != mjVERSION_HEADER) {
+    error = "RoMuJoCo requires MuJoCo header/runtime 3.17.0";
+    return nullptr;
+  }
   if (filename.empty() || filename.find('\0') != std::string_view::npos) {
     error = "Model path must be nonempty and contain no NUL bytes";
     return nullptr;

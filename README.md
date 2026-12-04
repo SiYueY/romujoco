@@ -44,4 +44,34 @@ resources of a caller-supplied model remain the caller's responsibility.
 Third-party source remains in pinned, unmodified submodules. MuJoCo,
 uWebSockets and paired uSockets carry Apache-2.0 licenses in their source
 roots. Core builds do not configure the Web transport or browser assets.
+
+Install into a new staging prefix, then move that prefix freely:
+
+```sh
+cmake --install build/core-release --prefix "$PWD/build/stage/core-release"
+cmake -S tests/downstream -B build/downstream \
+  -DCMAKE_PREFIX_PATH="$PWD/build/stage/core-release"
+cmake --build build/downstream --parallel 2
+build/downstream/downstream tests/fixtures/slide.xml
+```
+
+Consumers use `find_package(romujoco CONFIG REQUIRED)` and link
+`romujoco::romujoco`. The SDK includes the same MuJoCo shared runtime and public
+headers; an existing `mujoco::mujoco` must identify that exact SDK engine and its
+headers. A missing required `viewer` component fails configuration. Core has no
+OpenGL development or Web dependency, including during package discovery.
+Linux library RUNPATH is `$ORIGIN`; licenses for the engine and its compiled
+dependencies are installed under `share/romujoco/licenses`.
+
+The reproducible SDK check installs, moves the prefix, builds and runs a copied
+external consumer, inspects loaded engine identity and ELF dependencies, and
+checks missing Viewer, conflicting engine and runtime version rejection:
+
+```sh
+cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
+  -DOUTPUT_ROOT="$PWD/build/sdk-check-new" -P tests/sdk_qualification.cmake
+```
+
+`OUTPUT_ROOT` must not already exist. This initial qualification covers Linux
+amd64 Core; the complete V1 release and feature matrix remain in progress.
 RoMuJoCo
