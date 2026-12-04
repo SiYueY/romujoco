@@ -130,7 +130,13 @@ No thread, sleep or global timing callback is installed by Stepper. Use
 `sleep_until(min(next_step_deadline(sim), now + polling_interval))` in the
 application so pause and UI events remain responsive. Pacing uses absolute
 steady-clock deadlines; overload reanchors wall time while performing one
-physics step per call. Numerical recovery qualification continues separately.
+physics step per call.
+`kAutoReset` reports only evidenced native autoreset. Numerical faults and
+ambiguous observations return `kDiverged`; both pause the policy. Native warning
+counters are neither cleared nor rewritten. A historical warning at time zero
+can be observationally ambiguous, so conservative pause may occur even when a
+particular native step was healthy. Recover valid state, reset controller and
+timing, then explicitly `resync()` and `resume()`; resync alone keeps the pause.
 
 `PeriodicTrigger(period)` observes simulation time at a caller-selected pre-step
 control or fresh post-step sampling boundary. It fires once initially and after
