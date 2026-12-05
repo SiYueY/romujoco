@@ -18,6 +18,7 @@
 #include <iomanip>
 #include <limits>
 #include <mutex>
+#include <new>
 #include <random>
 #include <sstream>
 #include <stdexcept>
@@ -293,6 +294,7 @@ bool Web::Impl::allowed(uWS::HttpRequest* request, bool origin) const {
 Web::Impl::Page* Web::Impl::page(uWS::HttpRequest* request) {
   const auto found = pages.find(std::string(request->getQuery("ticket")));
   if (found == pages.end() || request->getQuery("epoch") != std::to_string(found->second.epoch)) return nullptr;
+  if (!found->second.connected && Clock::now() >= found->second.expires) { pages.erase(found); return nullptr; }
   const std::lock_guard<std::mutex> lock(handoff);
   if (found->second.generation != generation || request->getQuery("generation") != generation) return nullptr;
   return &found->second;
@@ -574,19 +576,26 @@ Web::~Web() { stop(); }
 
 std::unique_ptr<Web> Web::start(Simulation& simulation, const Config& config, std::string& error) {
   error.clear();
-  auto web = std::unique_ptr<Web>(new Web);
-  web->impl_ = std::make_unique<Impl>();
-  auto& impl = *web->impl_; impl.simulation = &simulation; impl.config = config;
-  if (!impl.configure(error)) return nullptr;
-  impl.generation = impl.instance + "-" + std::to_string(++impl.generation_sequence);
-  if (!impl.prepare_model(error)) return nullptr;
-  impl.network_thread = std::thread([&impl] { impl.network(); });
-  {
-    std::unique_lock<std::mutex> lock(impl.handoff);
-    impl.changed.wait(lock, [&impl] { return impl.listener_ready; });
-    if (impl.current_state.load() != State::kRunning) { error = impl.diagnostic; return nullptr; }
+  try {
+    auto web = std::unique_ptr<Web>(new Web);
+    web->impl_ = std::make_unique<Impl>();
+    auto& impl = *web->impl_; impl.simulation = &simulation; impl.config = config;
+    if (!impl.configure(error)) return nullptr;
+    impl.generation = impl.instance + "-" + std::to_string(++impl.generation_sequence);
+    if (!impl.prepare_model(error)) return nullptr;
+    impl.network_thread = std::thread([&impl] { impl.network(); });
+    {
+      std::unique_lock<std::mutex> lock(impl.handoff);
+      impl.changed.wait(lock, [&impl] { return impl.listener_ready; });
+      if (impl.current_state.load() != State::kRunning) { error = impl.diagnostic; return nullptr; }
+    }
+    return web;
+  } catch (const std::bad_alloc&) {
+    throw;
+  } catch (const std::exception& exception) {
+    error = exception.what();
+    return nullptr;
   }
-  return web;
 }
 
 bool Web::publish() {

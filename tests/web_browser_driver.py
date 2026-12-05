@@ -27,7 +27,7 @@ class Chrome:
         self.process = None
         self.channel = None
         self.serial = 0
-        self.requests, self.frames, self.acks, self.exceptions, self.console = [], [], [], [], []
+        self.requests, self.responses, self.frames, self.acks, self.exceptions, self.console = [], [], [], [], [], []
 
     async def __aenter__(self):
         try:
@@ -66,6 +66,8 @@ class Chrome:
             kind, value = message.get("method"), message.get("params", {})
             if kind == "Network.requestWillBeSent":
                 self.requests.append(value["request"]["url"])
+            elif kind == "Network.responseReceived":
+                self.responses.append(value["response"])
             elif kind == "Network.webSocketFrameReceived" and value["response"]["opcode"] == 2:
                 self.frames.append({"payload": value["response"]["payloadData"], "timestamp": value["timestamp"]})
             elif kind == "Network.webSocketFrameSent" and value["response"]["payloadData"] == "state_ack":

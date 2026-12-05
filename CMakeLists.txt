@@ -289,12 +289,24 @@ if(BUILD_TESTING)
       --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
       --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-network")
     set_tests_properties(web_network PROPERTIES TIMEOUT 60)
+    add_test(NAME web_control COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_control_test.py"
+      --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/web_command.xml"
+      --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-control")
+    add_test(NAME web_ticket_expiry COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_ticket_test.py"
+      --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/web_command.xml"
+      --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-ticket-expiry")
+    add_test(NAME web_ui COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_ui_test.py"
+      --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/web_command.xml"
+      --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-ui")
+    set_tests_properties(web_control PROPERTIES TIMEOUT 60)
+    set_tests_properties(web_ticket_expiry PROPERTIES TIMEOUT 150)
+    set_tests_properties(web_ui PROPERTIES TIMEOUT 240)
+    find_program(WEB_CHROME google-chrome REQUIRED)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from PIL import Image" RESULT_VARIABLE web_image_status)
+    if(NOT web_image_status EQUAL 0)
+      message(FATAL_ERROR "Real Web browser tests require Python Pillow (test-only)")
+    endif()
     if(ROMUJOCO_MENAGERIE_DIRECTORY OR ROMUJOCO_BCR_DIRECTORY)
-      find_program(WEB_CHROME google-chrome REQUIRED)
-      execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from PIL import Image" RESULT_VARIABLE web_image_status)
-      if(NOT web_image_status EQUAL 0)
-        message(FATAL_ERROR "Real Web browser tests require Python Pillow (test-only)")
-      endif()
       if(ROMUJOCO_MENAGERIE_DIRECTORY)
         add_test(NAME web_browsers_g1 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_browser_test.py"
           --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"

@@ -45,7 +45,16 @@ deadline as well as the upstream idle timeout. These are implementation bounds,
 not public tuning options. Real G1/BCR Chrome tests cover two renderers, identical
 fanout, ACK and isolated reload; protocol/resource tests exercise rejected input,
 capacity, progressing slow downloads and stop with idle connections.
-Control/example/combination qualification continues in V1-05-04 through 05-06.
+The four official-page buttons submit fixed same-origin intents. The application
+calls `poll_control()` once per writer boundary, applies the latest Run/Pause,
+and consumes at most one queued SingleStep/Reset. A single step pauses and steps
+once; reset preserves run state. Disconnection cancels only unclaimed requests
+from that connection; restart/stop cancel all old requests. HTTP 202 means queued.
+Formal S05 and actual Chrome mouse-click tests validate the real Stepper/physics
+ordering, readiness, stale/security rejection and unused-page expiry (120s).
+Web tests use Python with websockets/Pillow and Chrome; installed SDK runtime
+uses neither Python nor Node. G1 example/combination qualification continues in
+V1-05-05 through 05-06.
 
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
