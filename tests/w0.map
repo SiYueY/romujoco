@@ -1,0 +1,4 @@
+{
+  global: romujoco_w0_run;
+  local: *;
+};

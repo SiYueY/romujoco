@@ -24,6 +24,34 @@ forward, typed model access and explicit timing utilities.
 Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`, and EGL
 Camera with `ROMUJOCO_BUILD_CAMERA_CAPTURE=ON`. Web remains unavailable;
 enabling its option fails explicitly.
+Web's W0 engineering probes are separate from the production SDK. On Linux,
+`BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
+and executable using the fixed uWebSockets/uSockets native epoll/PIC sources,
+without SSL or WebSocket compression. These targets are never installed.
+`ROMUJOCO_WEB_WHEEL=/path/to/fixed.whl` uses a SHA256-checked local cache;
+otherwise the exact official 3.17.0 wheel is downloaded. CMake extracts only
+official browser assets/notices to the build directory; no Python/Node runtime
+is needed by the SDK or asset preparation. Browser tests use test-only Python
+`websockets`, Pillow and actual Google Chrome.
+
+```sh
+cmake -S . -B build/w0 -DROMUJOCO_BUILD_W0_TESTS=ON \
+  -DROMUJOCO_MENAGERIE_DIRECTORY=/path/to/fixed/menagerie \
+  -DROMUJOCO_BCR_DIRECTORY=/path/to/fixed/bcr
+cmake --build build/w0 --target w0_host --parallel 4
+ctest --test-dir build/w0 -R '^w0_' --output-on-failure
+```
+
+The original official page was first verified without changes in real Chrome
+with G1's 80,078,263-byte MJB (two chunks), BCR, ACK and the original single-fetch
+fallback. `web/index.html` now directly retains that page and adds only inline
+readiness/four fixed same-origin controls, session identity and disabled model
+drop. Official JS/WASM/material/font assets remain byte-for-byte unchanged.
+The canvas-native Request control remains visible as spectator UI; the page
+explicitly explains that the four HTML buttons are the SDK control entry.
+Current W0 controls exercise actual writer Stepper boundaries (step/step/reset,
+run/pause), rather than introducing a second simulation authority. Full
+backpressure/security/lifecycle and release qualification are separate gates.
 Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
