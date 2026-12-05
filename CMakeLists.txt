@@ -163,6 +163,9 @@ if(BUILD_TESTING)
     add_test(NAME model_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_cli_test.py"
       $<TARGET_FILE:romujoco-model> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" $<TARGET_FILE:loader_test>)
     set_tests_properties(model_cli PROPERTIES TIMEOUT 40)
+    add_test(NAME model_convert COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_convert_test.py"
+      $<TARGET_FILE:romujoco-model> $<TARGET_FILE:loader_test>)
+    set_tests_properties(model_convert PROPERTIES TIMEOUT 40)
     if(ROMUJOCO_MENAGERIE_DIRECTORY)
       add_test(NAME model_cli_robot COMMAND romujoco-model inspect "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml")
     endif()

@@ -7,6 +7,8 @@ requires no Viewer or graphics dependency.
 ```sh
 romujoco-model inspect robot.xml
 romujoco-model validate robot.urdf
+romujoco-model convert robot.urdf robot.xml
+romujoco-model convert robot.xml robot.mjb
 ```
 
 `inspect` reports compiled native counts, body parent IDs, joint qpos/DOF
@@ -38,4 +40,18 @@ and `error: unresolved package:// resource; prepare native-resolvable assets
 before invoking this tool`. Prepare assets and native-resolvable references
 before invoking the CLI; it does not resolve ROS packages or download models.
 
-Conversion is implemented in the following work package.
+`convert INPUT OUTPUT` supports native MJCF/XML and URDF to MJCF (`.xml`) or
+embedded MJB (`.mjb`), and MJZ/ZIP to embedded MJB. Archive to MJCF succeeds
+only when its external resources actually resolve in the output directory;
+the CLI does not extract archives or rewrite resource references. MJB supports
+conversion to embedded MJB; it cannot be converted back to MJCF without a spec.
+
+MJCF conversion uses native `mj_saveXML` and reports external mesh/texture/hfield
+references. A successful XML output can still depend on these external files.
+MJB uses native `mj_embedAssets` and `mj_saveModel` to retain asset contents.
+Every conversion writes a unique temporary file beside the requested output
+and reloads it there before publication. An atomic hard-link operation then
+creates the requested output without replacing any existing file or symlink,
+even if another writer creates one during conversion. Failures clean up the
+temporary file. The destination directory must exist and support hard links.
+There is no overwrite flag. Failed output reload leaves no published file.

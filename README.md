@@ -23,7 +23,7 @@ MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
 forward, typed model access and explicit timing utilities.
 Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`. Web and Camera
 remain unavailable; enabling their options fails explicitly.
-Independent model inspection/validation is available with
+Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
 and actually compiles and steps a model. MuJoCo itself uses its upstream C++20

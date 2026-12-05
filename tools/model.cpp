@@ -1,12 +1,18 @@
 #include <mujoco/mujoco.h>
 
 #include <cmath>
+#include <cerrno>
+#include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
+#include <unistd.h>
 
 namespace {
 using Model = std::unique_ptr<mjModel, decltype(&mj_deleteModel)>;
@@ -139,11 +145,87 @@ void inspect(const mjModel& m) {
     std::cout << "keyframe id=" << i << " name=" << std::quoted(name(m, mjOBJ_KEY, i)) << " time=" << m.key_time[i] << '\n';
   }
 }
+
+struct TemporaryOutput {
+  explicit TemporaryOutput(const std::filesystem::path& output) {
+    const auto pattern = output.string() + ".tmp-XXXXXX" + output.extension().string();
+    std::vector<char> writable(pattern.begin(), pattern.end());
+    writable.push_back('\0');
+    const int fd = mkstemps(writable.data(), static_cast<int>(output.extension().string().size()));
+    if (fd < 0) throw std::runtime_error("cannot create output temporary file: " + std::string(std::strerror(errno)));
+    path = writable.data();
+    if (close(fd) != 0) {
+      const int saved = errno;
+      unlink(path.c_str());
+      throw std::runtime_error("cannot close output temporary file: " + std::string(std::strerror(saved)));
+    }
+  }
+  ~TemporaryOutput() { unlink(path.c_str()); }
+  TemporaryOutput(const TemporaryOutput&) = delete;
+  TemporaryOutput& operator=(const TemporaryOutput&) = delete;
+  std::filesystem::path path;
+};
+
+bool convert(Input& input, const std::filesystem::path& destination) {
+  const auto output = std::filesystem::absolute(destination);
+  const auto extension = output.extension();
+  if (extension != ".xml" && extension != ".mjb") {
+    error("unsupported output format; use .xml (MJCF) or .mjb"); return false;
+  }
+  if (extension == ".xml" && !input.spec) {
+    error("MJB to MJCF is unsupported: binary input has no source spec"); return false;
+  }
+  // symlink_status catches dangling symlinks as existing outputs as well.
+  if (std::filesystem::symlink_status(output).type() != std::filesystem::file_type::not_found) {
+    error("output already exists; refusing to overwrite: " + output.string()); return false;
+  }
+  TemporaryOutput temporary(output);
+  char diagnostic[4096]{};
+  if (extension == ".xml") {
+    if (mj_saveXML(input.spec.get(), temporary.path.c_str(), diagnostic, sizeof(diagnostic)) != 0) {
+      error(diagnostic); return false;
+    }
+  } else {
+    Model embedded(mj_embedAssets(input.model.get(), diagnostic, sizeof(diagnostic)), mj_deleteModel);
+    if (!embedded) { error(diagnostic); return false; }
+    const auto size = mj_sizeModel(embedded.get());
+    if (size <= 0 || static_cast<unsigned long long>(size) > static_cast<unsigned long long>(std::numeric_limits<std::streamsize>::max())) {
+      error("invalid MJB serialization size"); return false;
+    }
+    std::vector<char> bytes(static_cast<std::size_t>(size));
+    mj_saveModel(embedded.get(), nullptr, bytes.data(), size);
+    std::ofstream stream(temporary.path, std::ios::binary | std::ios::trunc);
+    stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    stream.close();
+    if (!stream) { error("failed writing MJB temporary output"); return false; }
+  }
+  Input reloaded;
+  if (!load(temporary.path.string(), reloaded)) {
+    error("output reload failed in target directory; no output committed"); return false;
+  }
+  if (extension == ".xml") {
+    // The target-directory reload is the authority for resource availability.
+    std::cout << "XML external resource references (empty paths are generated/embedded assets):\n";
+    resources(*reloaded.model);
+  } else {
+    for (int i = 0; i < reloaded.model->ntex; ++i) {
+      if (reloaded.model->tex_adr[i] < 0) { error("MJB output retains a by-reference texture"); return false; }
+    }
+  }
+  // Same-directory hard-link creation is atomic and fails if ANY output exists,
+  // including one created after the initial check. Destructor removes only temp.
+  if (link(temporary.path.c_str(), output.c_str()) != 0) {
+    error("cannot commit output without overwrite: " + std::string(std::strerror(errno))); return false;
+  }
+  std::cout << "converted: " << output.string() << '\n';
+  return true;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3 || (std::string_view(argv[1]) != "inspect" && std::string_view(argv[1]) != "validate")) {
-    std::cerr << "Usage: romujoco-model inspect INPUT | validate INPUT\n";
+  const std::string_view command = argc > 1 ? argv[1] : "";
+  if (!((argc == 3 && (command == "inspect" || command == "validate")) || (argc == 4 && command == "convert"))) {
+    std::cerr << "Usage: romujoco-model inspect INPUT | validate INPUT | convert INPUT OUTPUT\n";
     return 2;
   }
   try {
@@ -152,7 +234,8 @@ int main(int argc, char** argv) {
     }
     Input input;
     if (!load(argv[2], input)) return 1;
-    if (std::string_view(argv[1]) == "inspect") inspect(*input.model);
+    if (command == "convert") return convert(input, argv[3]) ? 0 : 1;
+    if (command == "inspect") inspect(*input.model);
     else {
       if (!validate(*input.model)) return 1;
       std::cout << "valid: native parse/compile and limited scalar joint default/range checks passed\n";
