@@ -49,6 +49,7 @@ int main(int argc, char** argv) {
   const auto status = [&](bool ok) {
     std::cout << "RESULT {\"ok\":" << (ok ? "true" : "false") << ",\"state\":" << static_cast<int>(web->state())
               << ",\"time\":" << std::setprecision(17) << simulation->time()
+              << ",\"qpos0\":" << (simulation->model().nq ? simulation->data().qpos[0] : 0)
               << ",\"paused\":" << (stepper.is_paused() ? "true" : "false")
               << ",\"claimed_run\":" << static_cast<int>(claimed.run) << ",\"claimed_event\":" << static_cast<int>(claimed.event)
               << ",\"boundaries\":" << boundaries << ",\"advances\":" << advances << ",\"resets\":" << resets << ",\"pre_steps\":" << pre_steps
@@ -67,6 +68,10 @@ int main(int argc, char** argv) {
         if (!std::getline(std::cin, line) || line != "finish_boundary") throw std::runtime_error("Incomplete test boundary");
       }
       execute_boundary();
+    } else if (line == "jump") {
+      if (simulation->model().nq != 1) throw std::runtime_error("Visual jump requires scalar fixture");
+      simulation->data().qpos[0] = simulation->data().qpos[0] == 0 ? .5 : 0;
+      simulation->forward(); ok = web->publish();
     } else if (line == "step") { simulation->step(); simulation->forward(); ok = web->publish(); }
     else if (line == "publish") ok = web->publish();
     else if (line == "restart") ok = web->restart_model(error);

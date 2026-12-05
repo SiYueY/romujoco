@@ -67,7 +67,7 @@ async def exercise(args):
             # Input protocol failure isolates just one connection.
             await invalid.send(b"invalid binary input")
             try:
-                await invalid.recv()
+                await binary(invalid)
                 raise AssertionError("Invalid binary input accepted")
             except websockets.ConnectionClosed:
                 pass

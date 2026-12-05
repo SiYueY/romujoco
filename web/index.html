@@ -99,7 +99,7 @@ limitations under the License.
             super(url.href, protocols);
             if (url.pathname === "/state") {
               activeSocket = this;
-              readiness(false, "Waiting for rendered state…");
+              readiness(false, "Waiting for simulation state…");
               this.addEventListener("close", () => {
                 if (activeSocket === this) { closed = true; ready = false; readiness(false, "Disconnected; reconnecting…"); }
               });
@@ -107,7 +107,8 @@ limitations under the License.
           }
           send(message) {
             super.send(message);
-            // Official state_ack is sent after applying/rendering the payload.
+            // Official state_ack follows payload handling; it is flow control,
+            // not a GPU presentation fence.
             if (this === activeSocket && message === "state_ack" && !ready) refreshStatus();
           }
         };
@@ -137,7 +138,7 @@ limitations under the License.
             const state = await response.json();
             if (wasUnavailable && state.available) { reload(); return; }
             ready = state.ready && activeSocket && activeSocket.readyState === NativeWebSocket.OPEN;
-            readiness(ready, ready ? "Ready" : state.diagnostic || "Waiting for rendered state…");
+            readiness(ready, ready ? "Ready" : state.diagnostic || "Waiting for simulation state…");
           } catch (error) { ready = false; readiness(false, "Status connection failed"); }
           finally { statusPending = false; }
         }

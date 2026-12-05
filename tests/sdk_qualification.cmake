@@ -73,6 +73,20 @@ if(EXPECT_VIEWER)
     reject(missing_web_assets "Web asset|filesystem error"
       "${OUTPUT_ROOT}/web-build/web_consumer" "${OUTPUT_ROOT}/consumer/slide.xml" -)
     file(RENAME "${prefix}/share/romujoco/web-hidden" "${prefix}/share/romujoco/web")
+    if(G1_MODEL)
+      file(MAKE_DIRECTORY "${OUTPUT_ROOT}/web-g1-consumer")
+      file(COPY "${source}/example/unitree_g1/web.cpp" "${source}/example/unitree_g1/controller.cpp"
+        "${source}/example/unitree_g1/controller.hpp" DESTINATION "${OUTPUT_ROOT}/web-g1-consumer")
+      file(WRITE "${OUTPUT_ROOT}/web-g1-consumer/CMakeLists.txt"
+        "cmake_minimum_required(VERSION 3.22)\nproject(g1_web_sdk LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(g1_sdk_example web.cpp controller.cpp)\ntarget_compile_features(g1_sdk_example PRIVATE cxx_std_17)\ntarget_link_libraries(g1_sdk_example PRIVATE romujoco::viewer)\n")
+      run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/web-g1-consumer" -B "${OUTPUT_ROOT}/web-g1-build"
+        "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
+      run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/web-g1-build" --parallel 2)
+      find_package(Python3 COMPONENTS Interpreter REQUIRED)
+      execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import socket; s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1])"
+        OUTPUT_VARIABLE g1_port OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+      run("${OUTPUT_ROOT}/web-g1-build/g1_sdk_example" "${G1_MODEL}" --port "${g1_port}" --seconds 1)
+    endif()
     file(GLOB_RECURSE private_artifacts "${prefix}/*.a" "${prefix}/*libusockets*" "${prefix}/*App.h")
     if(private_artifacts)
       message(FATAL_ERROR "Private transport artifacts installed: ${private_artifacts}")

@@ -53,8 +53,25 @@ from that connection; restart/stop cancel all old requests. HTTP 202 means queue
 Formal S05 and actual Chrome mouse-click tests validate the real Stepper/physics
 ordering, readiness, stale/security rejection and unused-page expiry (120s).
 Web tests use Python with websockets/Pillow and Chrome; installed SDK runtime
-uses neither Python nor Node. G1 example/combination qualification continues in
-V1-05-05 through 05-06.
+uses neither Python nor Node. The optional G1 Web example uses the same 29-actuator position-hold controller
+as the Core/Native examples and starts paused:
+
+```sh
+build/web-release/g1_web build/fixtures/menagerie/unitree_g1/scene.xml --assets build/web-release/web
+# Verify the alternate publication cadence:
+build/web-release/g1_web build/fixtures/menagerie/unitree_g1/scene.xml --assets build/web-release/web --rate 60
+```
+
+Open the printed loopback URL, then use the page's four buttons. Closing the
+browser leaves physics running; Ctrl+C stops the application and joins Web.
+`--seconds N` bounds a demonstration and `--trace` records application capture
+times for qualification. A consumer built against the moved installed SDK omits
+`--assets` and uses the library-relative bundle. The example and SDK need no
+Python/Node runtime. Actual 30/60 Hz Chrome tests measure capture-to-ACK with
+clock calibration, CPU and peak RSS. The official ACK follows payload handling;
+GPU drawing runs later. A separate unchanged-WASM raster test records observed
+visual-transition upper bounds including screenshot sampling/readback.
+Native+Web combination qualification continues in V1-05-06.
 
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host

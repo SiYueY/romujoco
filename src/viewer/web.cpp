@@ -167,6 +167,7 @@ struct Web::Impl {
   us_timer_t* timer = nullptr;
   std::function<void()> close_listener;
   bool closing = false, roster_changed = false;
+  Clock::time_point next_roster{};
 
   bool configure(std::string& error);
   bool prepare_model(std::string& error);
@@ -470,8 +471,12 @@ void Web::Impl::tick() {
     { const std::lock_guard<std::mutex> lock(handoff); model.reset(); latest.reset(); invalidation_done = requested; }
     changed.notify_all();
   }
-  if (roster_changed) { roster_changed = false; send_roster(); }
   const auto now = Clock::now();
+  // The official client can receive the first roster while /ui is still
+  // connecting. Repeat it so its later closed/error state settles spectator.
+  if (roster_changed || now >= next_roster) {
+    roster_changed = false; next_roster = now + std::chrono::milliseconds(200); send_roster();
+  }
   for (auto it = transfers.begin(); it != transfers.end();) {
     auto* response = it->first; const bool expired = now >= it->second->expires; ++it;
     if (expired) response->close();
