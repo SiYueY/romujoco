@@ -1,4 +1,4 @@
-"""Fetch/verify the fixed V1 G1/FR3 fixtures; Python is test tooling only."""
+"""Fetch/verify fixed V1 robot fixtures; Python is test tooling only."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -12,8 +12,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--cache", type=pathlib.Path)
+    parser.add_argument("--manifest", type=pathlib.Path,
+                        default=pathlib.Path(__file__).parent / "fixtures/menagerie.json")
     args = parser.parse_args()
-    manifest = json.loads((pathlib.Path(__file__).parent / "fixtures/menagerie.json").read_text())
+    manifest = json.loads(args.manifest.read_text())
 
     def matches(path, record):
         if not path.is_file():
@@ -36,7 +38,7 @@ def main():
         if cached and matches(cached, record):
             shutil.copyfile(cached, destination)
         else:
-            url = ("https://raw.githubusercontent.com/google-deepmind/mujoco_menagerie/"
+            url = (manifest["repository"].replace("https://github.com/", "https://raw.githubusercontent.com/") + "/"
                    + manifest["commit"] + "/" + record["path"])
             data = urllib.request.urlopen(url, timeout=60).read()
             if hashlib.sha256(data).hexdigest() != record["sha256"]:

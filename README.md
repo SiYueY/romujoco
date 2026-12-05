@@ -63,6 +63,34 @@ Missing/out-of-range returns range and geom ID -1. Filters preserve native
 visibility/group/static/direct-body semantics; near clipping does not see
 through a closer obstruction. This module does not guarantee real-time rates.
 
+```sh
+python3 tests/fetch_menagerie.py --manifest tests/fixtures/bcr.json --output build/fixtures/bcr
+cmake -S . -B build/core-release -DROMUJOCO_BUILD_EXAMPLES=ON \
+  -DROMUJOCO_BCR_DIRECTORY="$PWD/build/fixtures/bcr"
+cmake --build build/core-release --parallel 4
+ctest --test-dir build/core-release -R '^lidar' --output-on-failure
+build/core-release/lidar build/fixtures/bcr/mjcf/small_warehouse.xml two_d_lidar_site
+```
+
+The 2D example shows environment group filtering, caller buffers, hit-point
+conversion, actual last azimuth and a complete native integration-state mirror
+to independent consumer data. A predefined native Site/Camera rangefinder is
+read as a sensor with its own native projection/exclusion semantics.
+For a partial FOV set `angle_min/angle_max`; one sample uses `angle_min`.
+The fixed BCR cache includes its license and nine verified Git blob/SHA256
+records. Test-only Python fetches these resources; the SDK has no Python runtime.
+
+Linux amd64 Release observations (software CPU scans, no Viewer) for 360 rays:
+BCR averaged 2.63 ms/scan and G1 0.84 ms/scan. Three poses matched individual
+native rays exactly; BCR's 1080-beam native rangefinder comparison differed by
+at most 5.21e-7 m due to source direction precision. All-group scans can hit
+the robot; BCR group 0 selected environment only. G1's shared controller plus
+100 physics steps took 4.48 ms; adding ten scans/forwards took 13.48 ms from
+the same initial state. BCR's corresponding figures were 264/316 ms.
+These short observations depend on scene/filter/hardware and are not rate
+guarantees. A 100-scan synthetic test observed zero SDK heap allocations;
+native scratch remains per-data (16992 bytes peak in that complete test).
+
 Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
 and related lookups (`-1` on failure); known-name convenience such as
 `info.joint("knee")` throws `std::invalid_argument` if unavailable. Borrowed
