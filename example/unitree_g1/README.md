@@ -34,4 +34,21 @@ Viewer destruction restores the global timer. Other MuJoCo calls must be
 quiescent at these global callback boundaries. `--steps` is a finite example
 run; without it the application runs until the window closes. The official
 Native PAUSE label is its editing gate, not the application's stepping policy.
-Web will share the same controller when its component is implemented.
+Web also shares this controller and starts paused. When the installed SDK
+enables Web Viewer:
+
+```sh
+build/g1-installed/g1_web /path/to/menagerie/unitree_g1/scene.xml
+build/g1-installed/g1_web /path/to/menagerie/unitree_g1/scene.xml --rate 60
+```
+
+Open the printed loopback URL and use Run, Pause, Single step and Reset. The
+application claims controls at each physics boundary and publishes at 30 Hz by
+default. Single step pauses and advances exactly once; reset preserves desired
+run state and refreshes controller targets/timing. Closing the browser leaves
+physics running; Ctrl+C/SIGTERM stops the application and joins Web. `--seconds N`
+bounds the example, and `--trace` records application capture diagnostics. The
+installed SDK finds browser assets relative to its loaded Viewer library; a
+build-tree run instead passes `--assets /path/to/build/web`. No Python/Node
+runtime or separate Web server is used by the application. The renderer's native
+Request control is unavailable; the page's four fixed buttons are the SDK path.
