@@ -121,6 +121,25 @@ display. Same-thread GLX interoperability is unsupported: Native UI and Camera
 must use separate threads. SDK display ownership cannot be reliably inferred
 from unrelated application EGL usage.
 
+`camera_capture MODEL CAMERA OUTPUT.ppm` (examples enabled) demonstrates both
+synchronous capture and caller-owned private data with a complete native
+integration-state handoff and explicit forward. Build it against the installed
+SDK with `romujoco::viewer`; it needs only the public headers. The example
+writes the actual top-left RGB image and compares private-data metric depth.
+Native/Camera coexistence is tested with UI/main GLX and two writer-thread EGL
+contexts, joined before Native destruction/global timer restoration.
+
+Camera sanitizer evidence remains partial. `tests/run_camera_sanitizers.sh`
+keeps all checks enabled and uses the native MJB serialization of
+`tests/fixtures/camera.xml` to isolate capture paths. Headless lifecycle,
+distinct external EGL restoration and the private-data example pass full-source
+ASan/UBSan/leak checks; targeted software-GL Native+Camera TSan passes.
+The XML compile still reproduces the upstream zero-DOF copy issue, and the
+combined zero-DOF physics step also triggers native `mju_copy(null,...,0)`.
+`native_empty CAMERA.mjb` reproduces the latter without RoMuJoCo. Camera's
+combined sanitizer gate and the V1 release remain BLOCKED; no suppression,
+fixture change or upstream edit closes those failures.
+
 Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
 and related lookups (`-1` on failure); known-name convenience such as
 `info.joint("knee")` throws `std::invalid_argument` if unavailable. Borrowed
