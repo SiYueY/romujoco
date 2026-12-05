@@ -108,6 +108,9 @@ with row-major world-from-optical (right, down, forward) rotation and pixel
 centers at `(u+0.5,v+0.5)`. Dimension/finite-state failures leave outputs and
 metadata untouched; context/render failures log and invalidate outputs.
 Scene capacity exhaustion is explicitly rejected.
+Native RGB/depth uses multisampling while native ID-color disables it;
+silhouette coverage can therefore differ at a boundary pixel across passes.
+The same scene/state/time is used for every requested modality.
 
 Each instance owns its private EGL context/surface and leases the SDK's
 surfaceless display. Instances restore the caller's EGL display, context,

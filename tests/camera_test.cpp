@@ -35,10 +35,13 @@ int main(int argc, char** argv) {
     std::vector<float> depth(64*64, 99);
     std::vector<int> ids(64*64, 99);
     romujoco::viewer::CameraFrameInfo info{99, {1,2,3}, {}, 1,2,3,4};
+    const auto saved_info = info;
     const auto unchanged = [&] {
       check(std::all_of(rgb.begin(),rgb.end(),[](auto x){return x==99;}) &&
             std::all_of(depth.begin(),depth.end(),[](auto x){return x==99;}) &&
-            std::all_of(ids.begin(),ids.end(),[](auto x){return x==99;}) && info.time==99 && info.fx==1 && info.world_position[0]==1, "invalid capture wrote outputs");
+            std::all_of(ids.begin(),ids.end(),[](auto x){return x==99;}) && info.time==saved_info.time &&
+            info.fx==saved_info.fx && info.fy==saved_info.fy && info.cx==saved_info.cx && info.cy==saved_info.cy &&
+            info.world_position==saved_info.world_position && info.world_from_optical==saved_info.world_from_optical, "invalid capture wrote outputs");
     };
     check(!first->capture(sim->data(), {}, {}, {}, info), "empty modalities"); unchanged();
     check(!first->capture(sim->data(), {rgb.data(),1}, depth, ids, info), "bad RGB size"); unchanged();
@@ -46,6 +49,8 @@ int main(int argc, char** argv) {
     check(!first->capture(sim->data(), rgb, depth, {ids.data(),1}, info), "bad segmentation size"); unchanged();
     sim->data().cam_xpos[3*id] = std::numeric_limits<mjtNum>::quiet_NaN();
     check(!first->capture(sim->data(), rgb, depth, ids, info), "nonfinite pose"); unchanged(); sim->forward();
+    sim->data().time = std::numeric_limits<mjtNum>::infinity();
+    check(!first->capture(sim->data(), rgb, depth, ids, info), "nonfinite time"); unchanged(); sim->data().time=0;
     bool wrong_thread = true;
     std::thread worker([&]{ wrong_thread = first->capture(sim->data(), rgb, depth, ids, info); }); worker.join();
     check(!wrong_thread, "thread precondition rejected"); unchanged();

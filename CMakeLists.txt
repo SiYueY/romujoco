@@ -195,6 +195,12 @@ if(BUILD_TESTING)
     add_test(NAME camera_context COMMAND "${XVFB_RUN}" -a $<TARGET_FILE:camera_context_test>
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/camera.xml")
     set_tests_properties(camera_headless camera_context PROPERTIES TIMEOUT 40)
+    add_executable(camera_geometry_test tests/camera_geometry_test.cpp)
+    target_link_libraries(camera_geometry_test PRIVATE romujoco::viewer lodepng)
+    target_compile_options(camera_geometry_test PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME camera_geometry COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
+      $<TARGET_FILE:camera_geometry_test> "${CMAKE_CURRENT_BINARY_DIR}/camera-geometry.png")
+    set_tests_properties(camera_geometry PROPERTIES TIMEOUT 40)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_camera_capture.cpp" "#include <romujoco/viewer/camera_capture.hpp>\nint main() {}\n")
     add_executable(header_camera_capture "${CMAKE_CURRENT_BINARY_DIR}/header_camera_capture.cpp")
     target_link_libraries(header_camera_capture PRIVATE romujoco::viewer)
