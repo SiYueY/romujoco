@@ -52,3 +52,28 @@ installed SDK finds browser assets relative to its loaded Viewer library; a
 build-tree run instead passes `--assets /path/to/build/web`. No Python/Node
 runtime or separate Web server is used by the application. The renderer's native
 Request control is unavailable; the page's four fixed buttons are the SDK path.
+
+For the combined Native/Web application, configure the parent `example`
+directory against an SDK with both components enabled and build `multi_viewer`:
+
+```sh
+cmake -S example -B build/examples-installed -DCMAKE_PREFIX_PATH=/path/to/sdk
+cmake --build build/examples-installed --target multi_viewer --parallel 2
+build/examples-installed/multi_viewer /path/to/menagerie/unitree_g1/scene.xml
+```
+
+This entry starts paused and reuses the same controller. Its sole writer applies
+Native Sync/forward/resync and any model-generation restart before polling Web
+controls, then reapplies the application wrench and steps/publishes. Native
+window closure stops/joins that writer; the main thread destroys Native at a
+MuJoCo-quiescent boundary, restores the global timer and continues the same
+Simulation/Web with no second physics writer. Browser closure leaves Native
+and physics running. Ctrl+C/SIGTERM ends the application; `--seconds N` bounds
+its lifetime. A build-tree run supplies `--assets /path/to/build/web`.
+
+On detected CPU rasterizers, the official software-rendering defaults initially
+disable shadows/reflections; their native UI options remain available. Native
+rendering and Sync share the official recursive mutex, with buffer swap outside
+the lock. A slow UI tick does not accumulate extra sync work before every
+following physics step. These presentation cadences are not hard realtime
+guarantees.

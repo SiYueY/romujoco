@@ -68,7 +68,9 @@ int main(int argc, char** argv) {
             std::copy(wrench.begin(), wrench.end(), ui_wrench.begin());
             if (change.reset_or_time_change) { stepper.resync(*simulation); controller.reset(); }
             if (change.model_changed) std::cout << "Native model changed; other model consumers must rebuild\n";
-            next_sync = now + std::chrono::milliseconds(20);
+            // Rendering/sync may overrun. Do not turn missed UI ticks into
+            // another full sync before every subsequent physics step.
+            next_sync = Clock::now() + std::chrono::milliseconds(20);
           }
           if (stepper.step_due(*simulation)) {
             // Reapply a small persistent +X world COM force, adding to this

@@ -58,7 +58,10 @@ async def exercise(args):
         assert get("/control/run", method="POST", headers={"Origin": "http://evil.example"})[0] == 403
         assert get("/drop")[0] == 404
         mappings = pathlib.Path(f"/proc/{process.pid}/maps").read_text()
-        for forbidden in ("libGL", "libEGL", "libglfw", "libssl", "libcrypto", "libuv", "libpython", "libz.so", "libuSockets"):
+        forbidden_libraries = ["libssl", "libcrypto", "libuv", "libpython", "libz.so", "libuSockets"]
+        if not args.graphics_enabled:
+            forbidden_libraries += ["libGL", "libEGL", "libglfw"]
+        for forbidden in forbidden_libraries:
             assert forbidden not in mappings, ("Web-only runtime dependency leaked", forbidden)
         (args.output / "process-maps.txt").write_text(mappings)
         async with Chrome(args.output / "browser") as browser:
@@ -162,7 +165,7 @@ async def exercise(args):
         assert summary["steps"] > 1000 and summary["resets"] == 1 and summary["rate"] == args.rate
         evidence = {"rate": args.rate, "observed_publication_hz": observed_rate, "official_ack_samples": len(latencies),
                     "capture_to_ack_ms": {"median": statistics.median(latencies), "p95": sorted(latencies)[int(.95*(len(latencies)-1))], "max": max(latencies)},
-                    "clock_calibration_uncertainty_ms": 1000*clock_uncertainty, "summary": summary, "browser_close_kept_physics": True}
+                    "clock_calibration_uncertainty_ms": 1000*clock_uncertainty, "summary": summary, "browser_close_kept_physics": True, "graphics_components_enabled": args.graphics_enabled}
         (args.output / "result.json").write_text(json.dumps(evidence, indent=2) + "\n")
         print("Actual shared-controller G1 Web example/Chrome controls/cadence/latency/close PASS", evidence)
     finally:
@@ -181,5 +184,6 @@ if __name__ == "__main__":
     for name in ("example", "model", "output"):
         parser.add_argument("--" + name, type=pathlib.Path, required=True)
     parser.add_argument("--assets", type=pathlib.Path)
+    parser.add_argument("--graphics-enabled", action="store_true")
     parser.add_argument("--rate", type=int, choices=(30, 60), default=30)
     asyncio.run(exercise(parser.parse_args()))

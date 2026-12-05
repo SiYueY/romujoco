@@ -402,3 +402,26 @@ single-step followed by 200 actual steps, pre-step decimation and bounded sleep.
 The G1 `simulation` entry point uses the same policy with its concrete shared
 controller; `--paced` enables pacing, while the default runs unpaced.
 RoMuJoCo
+
+With Native and Web enabled, `example/multi_viewer.cpp` reuses the G1 controller
+for one Simulation and one physics writer. Native sync/model restart precedes
+Web control claim, followed by pre-step wrench/controller and publication.
+Closing Native first joins the writer and restores the process timer at a
+quiescent boundary; the main thread then continues Web on the same owner.
+Closing the browser leaves Native/physics running. Build-tree invocation:
+
+```sh
+build/native-release/multi_viewer build/fixtures/menagerie/unitree_g1/scene.xml --assets build/native-release/web
+```
+
+The independent `example/CMakeLists.txt` builds this entry against an installed
+SDK. The fixed official 3.17 Render/Sync UI flag race is serialized by private
+GLFW adapter hooks using the official recursive mutex; GPU buffer-swap waiting
+is outside that lock. Detected CPU rasterizers use the official software
+rendering defaults (shadows/reflections initially off; UI toggles remain available).
+Native Sync can wait for rendering work. UI cadence does not replay missed ticks.
+Qualification
+covers real UI reset/timestep edits, Web generation invalidation/cancellation,
+wrench reapplication, both frontend close orders and same-owner continuation.
+Full-engine sanitizer runs preserve all checks; the software-renderer/driver
+configuration and observed costs are recorded with the evidence.

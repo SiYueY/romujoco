@@ -11,10 +11,51 @@
 #include <cstring>
 #include <mutex>
 #include <thread>
+#include <utility>
 
 namespace romujoco::viewer {
 namespace {
 std::atomic_bool native_active{false};
+
+// Fixed 3.17 RenderLoop releases mtx before Render(), although Render and Sync
+// both mutate pending UI flags. The official virtual entry/finalize hooks let
+// this SDK adapter extend the same recursive lock over Render without copying
+// RenderLoop or editing upstream. Release before the potentially blocking swap.
+class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
+ public:
+  void bind_mutex(std::recursive_mutex& mutex) noexcept { mutex_ = &mutex; }
+  bool IsGPUAccelerated() const override {
+    // The stock GLFW adapter always reports true. Use the official software
+    // rendering path for a detected CPU rasterizer; UI render options remain
+    // available, with upstream's software defaults for shadows/reflections.
+    using GetString = const unsigned char* (*)(unsigned int);
+    const auto get_string = reinterpret_cast<GetString>(glfwGetProcAddress("glGetString"));
+    const auto* renderer = get_string ? get_string(GL_RENDERER) : nullptr;
+    if (!renderer) return true;
+    const std::string_view name(reinterpret_cast<const char*>(renderer));
+    for (const auto software : {"llvmpipe", "softpipe", "Software Rasterizer", "SwiftShader"}) {
+      if (name.find(software) != std::string_view::npos) return false;
+    }
+    return true;
+  }
+  bool EnsureContextSize() override {
+    assert(mutex_ && !render_lock_.owns_lock());
+    render_lock_ = std::unique_lock<std::recursive_mutex>(*mutex_);
+    return mujoco::GlfwAdapter::EnsureContextSize();
+  }
+  void SwapBuffers() override {
+    release_render();
+    mujoco::GlfwAdapter::SwapBuffers();
+  }
+  void release_render() noexcept {
+    if (render_lock_.owns_lock()) render_lock_.unlock();
+    render_lock_ = {};
+  }
+
+ private:
+  std::recursive_mutex* mutex_ = nullptr;
+  std::unique_lock<std::recursive_mutex> render_lock_;
+};
 }
 
 struct Simulate::Impl {
@@ -25,6 +66,7 @@ struct Simulate::Impl {
   mjvOption option{};
   mjvPerturb perturb{};
   std::unique_ptr<mujoco::Simulate> native;
+  LockedGlfwAdapter* platform = nullptr;  // Owned by native, UI thread only.
   std::atomic_bool running{false};
   bool started = false;
   bool active = false;
@@ -70,8 +112,11 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   mjv_defaultCamera(&impl->camera);
   mjv_defaultOption(&impl->option);
   mjv_defaultPerturb(&impl->perturb);
-  impl->native = std::make_unique<mujoco::Simulate>(std::make_unique<mujoco::GlfwAdapter>(),
+  auto platform = std::make_unique<LockedGlfwAdapter>();
+  impl->platform = platform.get();
+  impl->native = std::make_unique<mujoco::Simulate>(std::move(platform),
       &impl->camera, &impl->option, &impl->perturb, true);
+  impl->platform->bind_mutex(impl->native->mtx);
   // Official passive run controls are disabled. Keep its UI editing gate open;
   // passive Sync still uses its is_passive_ perturbation branch, and only the
   // application/Stepper advances authoritative physics.
@@ -108,9 +153,11 @@ void Simulate::render_loop() {
   impl_->running.store(true);
   try {
     impl_->native->RenderLoop();
+    impl_->platform->release_render();
   } catch (...) {
     impl_->running.store(false);
     impl_->native->exitrequest.store(1);
+    impl_->platform->release_render();
     // Official RenderLoop frees these raw passive resources only on its normal
     // return path. Preserve RAII if a standard allocation exception escapes.
     const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);

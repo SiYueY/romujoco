@@ -8,14 +8,14 @@ import urllib.parse
 
 
 class WebTestHost:
-    def __init__(self, executable, model, assets, output, mode="normal"):
+    def __init__(self, executable, model, assets, output, mode="normal", environment=None):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             self.port = listener.getsockname()[1]
         self.origin = f"http://127.0.0.1:{self.port}"
         self.log = (output / "host.log").open("w")
         self.process = subprocess.Popen([str(executable.resolve()), str(model.resolve()), str(assets.resolve()), str(self.port), mode],
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, bufsize=1)
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, bufsize=1, env=environment, cwd=output)
         try:
             self.initial = self.result()
         except BaseException:
