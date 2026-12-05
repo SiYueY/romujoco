@@ -35,6 +35,7 @@ constexpr std::size_t kModelLimit = 256 * 1024 * 1024;
 constexpr std::size_t kFrameLimit = 1024 * 1024;
 constexpr std::size_t kTransferLimit = 24;
 constexpr std::size_t kClientLimit = 4;
+constexpr std::size_t kConnectionLimit = 32;
 constexpr std::size_t kTicketLimit = 24;
 constexpr std::size_t kQueueLimit = 32;
 constexpr std::string_view kPageMarker = "window.romujocoSession = null;";
@@ -158,12 +159,13 @@ struct Web::Impl {
 
   // The following fields belong exclusively to the network thread.
   std::unordered_set<Socket*> clients;
+  std::unordered_set<Response*> http_connections;
   std::unordered_map<std::string, Page> pages;
   std::unordered_map<Response*, std::shared_ptr<Transfer>> transfers;
   std::uint64_t next_epoch = 0;
   us_timer_t* timer = nullptr;
   std::function<void()> close_listener;
-  bool closing = false;
+  bool closing = false, roster_changed = false;
 
   bool configure(std::string& error);
   bool prepare_model(std::string& error);
@@ -174,6 +176,7 @@ struct Web::Impl {
   void cancel_epoch(std::uint64_t epoch);
   void invalidate_clients();
   void send_frame(Socket* socket);
+  void send_roster();
   void respond(Response* response, Bytes bytes, std::size_t offset, std::size_t length, const char* type);
   void route(Response* response, uWS::HttpRequest* request);
   bool allowed(uWS::HttpRequest* request, bool origin) const;
@@ -307,6 +310,14 @@ void Web::Impl::invalidate_clients() {
   pages.clear();
 }
 
+void Web::Impl::send_roster() {
+  const auto roster = "viewers=" + std::to_string(clients.size()) + ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4";
+  for (auto it = clients.begin(); it != clients.end();) {
+    auto* socket = *it++;
+    if (socket->send(roster, uWS::OpCode::TEXT) == Socket::DROPPED) socket->close();
+  }
+}
+
 void Web::Impl::send_frame(Socket* socket) {
   auto& client = *socket->getUserData();
   if (client.in_flight || current_state.load() != State::kRunning) return;
@@ -392,8 +403,8 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
     auto query = request->getQuery();
     while (!query.empty()) {
       const auto end = query.find('&'); const auto field = query.substr(0, end);
-      if (field == "total_bytes") total = true;
       const auto key = field.substr(0, field.find('='));
+      if (key == "total_bytes") total = true;
       if (key == "offset_bytes" || key == "size_bytes") chunk = true;
       if (end == std::string_view::npos) break;
       query.remove_prefix(end + 1);
@@ -457,6 +468,7 @@ void Web::Impl::tick() {
     { const std::lock_guard<std::mutex> lock(handoff); model.reset(); latest.reset(); invalidation_done = requested; }
     changed.notify_all();
   }
+  if (roster_changed) { roster_changed = false; send_roster(); }
   const auto now = Clock::now();
   for (auto it = transfers.begin(); it != transfers.end();) {
     auto* response = it->first; const bool expired = now >= it->second->expires; ++it;
@@ -479,6 +491,11 @@ void Web::Impl::network() noexcept {
     uWS::App app;
     { const std::lock_guard<std::mutex> lock(handoff); loop = uWS::Loop::get(); }
     close_listener = [&app] { app.close(); };
+    app.filter([this](Response* response, int event) {
+      if (event < 0) { http_connections.erase(response); return; }
+      if (http_connections.size() + clients.size() >= kConnectionLimit) { response->close(); return; }
+      http_connections.insert(response);
+    });
     uWS::App::WebSocketBehavior<Client> behavior;
     behavior.compression = uWS::DISABLED; behavior.maxPayloadLength = 1024;
     behavior.maxBackpressure = 2 * kFrameLimit; behavior.closeOnBackpressureLimit = true;
@@ -494,12 +511,15 @@ void Web::Impl::network() noexcept {
       if (clients.size() >= kClientLimit) { response->writeStatus("503 Service Unavailable")->end("Viewer limit"); return; }
       bound->connected = true; bound->sid = std::string(sid);
       Client client; client.ticket = std::string(request->getQuery("ticket")); client.epoch = bound->epoch;
+      // uSockets adoption changes the socket/context and does not emit an
+      // HTTP close callback. Remove before upgrade; open accounts for WS.
+      http_connections.erase(response);
       response->template upgrade<Client>(std::move(client), request->getHeader("sec-websocket-key"), request->getHeader("sec-websocket-protocol"), request->getHeader("sec-websocket-extensions"), context);
     };
     behavior.open = [this](Socket* socket) {
       clients.insert(socket);
-      socket->send("viewers=" + std::to_string(clients.size()) + ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4", uWS::OpCode::TEXT);
-      send_frame(socket);
+      send_roster();
+      if (clients.count(socket)) send_frame(socket);
     };
     behavior.message = [this](Socket* socket, std::string_view message, uWS::OpCode opcode) {
       auto& client = *socket->getUserData();
@@ -515,6 +535,7 @@ void Web::Impl::network() noexcept {
     };
     behavior.close = [this](Socket* socket, int, std::string_view) {
       const auto& client = *socket->getUserData(); clients.erase(socket); pages.erase(client.ticket); cancel_epoch(client.epoch);
+      roster_changed = true;
     };
     behavior.drain = [this](Socket* socket) { send_frame(socket); };
     app.ws<Client>("/state", std::move(behavior));

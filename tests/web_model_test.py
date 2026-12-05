@@ -3,15 +3,11 @@ import argparse
 import asyncio
 import concurrent.futures
 import hashlib
-import http.client
 import json
 import pathlib
-import re
 import socket
 import struct
-import subprocess
 import tempfile
-import urllib.parse
 import zlib
 
 import websockets
@@ -32,45 +28,16 @@ async def exercise(args):
         png = b"\x89PNG\r\n\x1a\n" + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0))
         png += png_chunk(b"IDAT", zlib.compress((b"\0" + b"\xff\x80\0" * 4) * 4)) + png_chunk(b"IEND", b"")
         (args.output / "texture.png").write_bytes(png)
-    with socket.socket() as listener:
-        listener.bind(("127.0.0.1", 0))
-        port = listener.getsockname()[1]
-    origin = f"http://127.0.0.1:{port}"
-    log = (args.output / "host.log").open("w")
-    host = subprocess.Popen([str(args.host.resolve()), str(args.model.resolve()), str(args.assets.resolve()), str(port), args.mode],
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, bufsize=1)
-    def result():
-        line = host.stdout.readline()
-        assert line.startswith("RESULT "), (line, host.poll())
-        value = json.loads(line[7:])
-        log.write(line)
-        log.flush()
-        return value
-    def command(text):
-        host.stdin.write(text + "\n")
-        host.stdin.flush()
-        return result()
-    def get(path):
-        client = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
-        try:
-            client.request("GET", path)
-            response = client.getresponse()
-            return response.status, response.read()
-        finally:
-            client.close()
-    def page():
-        code, html = get("/")
-        assert code == 200
-        match = re.search(rb'window.romujocoSession = \{generation:"([^"]+)",epoch:(\d+),ticket:"([^"]+)"\}', html)
-        assert match
-        return {"generation": match[1].decode(), "epoch": match[2].decode(), "ticket": match[3].decode()}
-    def query(identity):
-        return urllib.parse.urlencode(identity)
+    from web_test_driver import WebTestHost
+    driver = WebTestHost(args.host, args.model, args.assets, args.output, args.mode)
+    host, port, origin = driver.process, driver.port, driver.origin
+    command, get, page, query = driver.command, driver.get, driver.page, driver.query
     def download(identity):
         suffix = query(identity)
         code, body = get("/model?total_bytes&" + suffix)
         assert code == 200
         length = json.loads(body)["total_bytes"]
+        assert get("/model?total_bytes=&" + suffix) == (code, body), "URLSearchParams empty flag form differs"
         parts = [(offset, min(64 * 1024 * 1024, length - offset)) for offset in range(0, length, 64 * 1024 * 1024)]
         def chunk(part):
             offset, size = part
@@ -117,7 +84,7 @@ async def exercise(args):
         return len(data)
     evidence = {}
     try:
-        initial = result()
+        initial = driver.initial
         assert initial["ok"] and initial["state"] == 0 and not initial["has_error"]
         identity = page()
         model = download(identity)
@@ -199,14 +166,7 @@ async def exercise(args):
         (args.output / "result.json").write_text(json.dumps(evidence, indent=2) + "\n")
         print("Formal SDK model/chunks/fallback/abort/payload/generation/failure/retry PASS", evidence)
     finally:
-        if host.poll() is None:
-            host.stdin.close()
-            try:
-                host.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                host.kill()
-                host.wait(timeout=10)
-        log.close()
+        driver.close()
 
 
 if __name__ == "__main__":

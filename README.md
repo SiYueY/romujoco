@@ -36,7 +36,16 @@ link native simulation plugin libraries. `Web::start`/`restart_model` reject
 models with simulation plugins with a diagnostic; local physics remains usable.
 Formal model distribution is tested with G1/BCR MJB, official payload CRC,
 by-reference texture embedding, chunks/fallback/aborts and failed rebuild/retry.
-Browser/control/combination qualification continues in V1-05-03 through 05-06.
+Web uses one private network thread, a shared immutable model/latest frame and
+one ACK-bound in-flight frame per viewer. Private limits are four viewers,
+32 total TCP connections, 24 pending HTTP transfers/page tickets, 32 queued
+control events, 1 MiB state payloads and 256 MiB MJB. Missing ACKs close only
+the affected viewer after 5 seconds; HTTP responses have a 30-second absolute
+deadline as well as the upstream idle timeout. These are implementation bounds,
+not public tuning options. Real G1/BCR Chrome tests cover two renderers, identical
+fanout, ACK and isolated reload; protocol/resource tests exercise rejected input,
+capacity, progressing slow downloads and stop with idle connections.
+Control/example/combination qualification continues in V1-05-04 through 05-06.
 
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host

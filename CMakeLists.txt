@@ -285,6 +285,33 @@ if(BUILD_TESTING)
       set_tests_properties(web_model_bcr PROPERTIES TIMEOUT 180)
     endif()
     set_tests_properties(web_model_reference PROPERTIES TIMEOUT 60)
+    add_test(NAME web_network COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_network_test.py"
+      --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
+      --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-network")
+    set_tests_properties(web_network PROPERTIES TIMEOUT 60)
+    if(ROMUJOCO_MENAGERIE_DIRECTORY OR ROMUJOCO_BCR_DIRECTORY)
+      find_program(WEB_CHROME google-chrome REQUIRED)
+      execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from PIL import Image" RESULT_VARIABLE web_image_status)
+      if(NOT web_image_status EQUAL 0)
+        message(FATAL_ERROR "Real Web browser tests require Python Pillow (test-only)")
+      endif()
+      if(ROMUJOCO_MENAGERIE_DIRECTORY)
+        add_test(NAME web_browsers_g1 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_browser_test.py"
+          --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"
+          --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-browsers-g1")
+        add_test(NAME web_resources_g1 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_resources_test.py"
+          --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"
+          --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-resources-g1")
+        set_tests_properties(web_browsers_g1 PROPERTIES TIMEOUT 360)
+        set_tests_properties(web_resources_g1 PROPERTIES TIMEOUT 70)
+      endif()
+      if(ROMUJOCO_BCR_DIRECTORY)
+        add_test(NAME web_browsers_bcr COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_browser_test.py"
+          --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_BCR_DIRECTORY}/mjcf/small_warehouse.xml"
+          --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-browsers-bcr")
+        set_tests_properties(web_browsers_bcr PROPERTIES TIMEOUT 360)
+      endif()
+    endif()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp" "#include <romujoco/viewer/web.hpp>\nint main() {}\n")
     add_executable(header_web "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp")
     target_link_libraries(header_web PRIVATE romujoco::viewer)
