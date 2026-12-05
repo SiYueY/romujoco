@@ -225,9 +225,10 @@ distinct external EGL restoration and the private-data example pass full-source
 ASan/UBSan/leak checks; targeted software-GL Native+Camera TSan passes.
 The XML compile still reproduces the upstream zero-DOF copy issue, and the
 combined zero-DOF physics step also triggers native `mju_copy(null,...,0)`.
-`native_empty CAMERA.mjb` reproduces the latter without RoMuJoCo. Camera's
-combined sanitizer gate and the V1 release remain BLOCKED; no suppression,
-fixture change or upstream edit closes those failures.
+`native_empty CAMERA.mjb` reproduces the latter without RoMuJoCo. These independently reproduced upstream diagnostics remain failures of the
+full-engine sanitizer run, but are not RoMuJoCo qualification blockers under
+the dependency qualification policy below. No suppression, fixture change
+or upstream edit is used.
 
 Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
 and related lookups (`-1` on failure); known-name convenience such as
@@ -279,8 +280,8 @@ cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
 `OUTPUT_ROOT` must not already exist. For a Viewer-enabled build also supply
 `-DEXPECT_VIEWER=ON`. The check compiles every installed public header alone
 and together as strict C++17, runs moved-prefix external consumers, and checks
-engine identity, component diagnostics and ELF isolation. Full V1 release
-qualification remains blocked by the native sanitizer defects described below.
+engine identity, component diagnostics and ELF isolation. Full V1 release qualification requires the remaining SDK and integration
+checks; the independently reproduced upstream diagnostics below are non-gating.
 
 Native builds additionally require system GLFW 3.3 or newer development files;
 the verified system is GLFW 3.3.6. Tests use Xvfb. The optional
@@ -323,12 +324,19 @@ Targeted TSan uses `setarch x86_64 -R`, `LIBGL_ALWAYS_SOFTWARE=1` and
 These checks qualify the exercised configurations; they do not establish
 thread-safety of every driver/worker configuration.
 
-Full-engine UBSan qualification remains BLOCKED: the unmodified MuJoCo 3.17.0
-zero-DOF compile path passes null storage to a zero-length `mju_copyInt` copy.
-`native_empty` reproduces it without RoMuJoCo. Ordinary builds and SDK-targeted
-checks do not close that upstream qualification issue; V1 release remains gated.
-The native zero-state elasticity plugin also reproduces a null zero-length
-copy in `_resetData`; `native_empty PLUGIN.so cable.xml` isolates that path.
+Dependency qualification policy: RoMuJoCo does not patch or maintain the
+pinned official MuJoCo source. The three independently reproduced MuJoCo 3.17.0
+UBSan diagnostics are known upstream limitations, not SDK release gates:
+zero-DOF compilation in `mju_copyInt`, zero-DOF Euler integration in
+`mju_copy`, and zero-state elasticity plugin reset in `_resetData`.
+The standalone `native_empty`, `native_empty CAMERA.mjb` and
+`native_empty PLUGIN.so cable.xml` reproduce these failures without RoMuJoCo.
+Keep their original failing results; do not suppress sanitizers, change
+fixtures or mark failed upstream checks as passed. RoMuJoCo-owned code and
+integration checks, including applicable sanitizer and concurrency checks,
+remain mandatory. New failures require attribution; actual SDK defects or
+unsupported required functionality must not be hidden by the upstream policy.
+Final release qualification is assessed separately from the build matrix.
 
 Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
 upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only

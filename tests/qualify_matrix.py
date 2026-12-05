@@ -24,7 +24,11 @@ def main():
     wheel = args.wheel.resolve()
     environment = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
     results = {"source_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip(),
-               "release_gate": "BLOCKED: unchanged upstream MuJoCo full-source UBSan defects",
+               "release_gate": "NOT_EVALUATED: matrix results are evidence, not final release qualification",
+               "upstream_diagnostics": {
+                   "policy": "Known independently reproduced MuJoCo defects are non-gating; retain original FAIL evidence",
+                   "known_issues": ["U-01", "U-02", "U-03"],
+               },
                "configurations": {}}
 
     def save():
