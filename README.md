@@ -22,8 +22,17 @@ The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
 MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
 forward, typed model access and explicit timing utilities.
 Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`, and EGL
-Camera with `ROMUJOCO_BUILD_CAMERA_CAPTURE=ON`. Web remains unavailable;
-enabling its option fails explicitly.
+Camera with `ROMUJOCO_BUILD_CAMERA_CAPTURE=ON`. The Web SDK is available with
+`ROMUJOCO_BUILD_WEB_VIEWER=ON` on Linux, using the same optional Viewer library.
+`romujoco/viewer/web.hpp` provides a non-owning `Web` factory, immutable state
+publishing, control polling, explicit model restart and synchronous stop/join.
+The application owns physics and publication cadence. Set `Config.assets_directory`
+to the build tree’s `web` directory when running before installation; installed
+SDKs find `../share/romujoco/web` relative to the loaded Viewer library, including
+after relocation. A listener can run without a browser. Startup rejects invalid
+configuration, missing/version-mismatched assets and occupied ports with a diagnostic.
+Formal model/browser/control qualification continues in V1-05-02 through 05-06.
+
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
 and executable using the fixed uWebSockets/uSockets native epoll/PIC sources,
