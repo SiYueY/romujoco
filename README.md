@@ -18,6 +18,27 @@ cmake --build build/core-debug --parallel 4
 ctest --test-dir build/core-debug --output-on-failure
 ```
 
+For all SDK modules and the model CLI, use a separate build tree:
+
+```sh
+git submodule update --init third_party/mujoco third_party/uWebSockets
+git -C third_party/uWebSockets submodule update --init uSockets
+cmake -S . -B build/full-release -DCMAKE_BUILD_TYPE=Release \
+  -DBUILD_TESTING=ON -DROMUJOCO_BUILD_NATIVE_VIEWER=ON \
+  -DROMUJOCO_BUILD_WEB_VIEWER=ON -DROMUJOCO_BUILD_CAMERA_CAPTURE=ON \
+  -DROMUJOCO_BUILD_LIDAR=ON -DROMUJOCO_BUILD_MODEL_TOOLS=ON \
+  -DROMUJOCO_BUILD_EXAMPLES=ON
+cmake --build build/full-release --parallel 4
+ctest --test-dir build/full-release --output-on-failure
+```
+
+Native needs system GLFW development files; Camera needs EGL/OpenGL development
+files. Web/CLI tests use Python 3 with websockets/Pillow as applicable; actual
+browser tests need Google Chrome, and Native tests use Xvfb. Disable
+`BUILD_TESTING` to build/install the SDK without test tooling. Real model tests
+add the verified fixture directories described below. Use separate clean build
+and install directories for each feature configuration.
+
 The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
 MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
 forward, typed model access and explicit timing utilities.
@@ -76,71 +97,22 @@ Native+Web uses one Simulation and one application physics writer. The complete
 restart and quiescent writer handoff when the Native window closes. Real G1
 tests cover both frontend close orders, renderer reload, and continued physics.
 
-Web's W0 engineering probes are separate from the production SDK. On Linux,
-`BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
-and executable using the fixed uWebSockets/uSockets native epoll/PIC sources,
-without SSL or WebSocket compression. These targets are never installed.
-`ROMUJOCO_WEB_WHEEL=/path/to/fixed.whl` uses a SHA256-checked local cache;
-otherwise the exact official 3.17.0 wheel is downloaded. CMake extracts only
-official browser assets/notices to the build directory; no Python/Node runtime
-is needed by the SDK or asset preparation. Browser tests use test-only Python
-`websockets`, Pillow and actual Google Chrome.
+Web build assets come from the SHA256-pinned official MuJoCo 3.17.0 wheel.
+The pinned uWebSockets and its paired uSockets are integrated privately into
+the single Viewer shared library, using Linux epoll without SSL/compression.
+No separate network headers, archive or shared library is installed.
+`ROMUJOCO_WEB_WHEEL=/path/to/fixed.whl` supplies a local cache; otherwise CMake
+downloads that fixed wheel. Only official assets/notices are extracted to the
+build directory and installed. `web/index.html` directly retains the official
+page with minimal inline readiness/four controls/session identity/model-drop
+changes. Official JS/WASM/material/font assets remain unchanged. The original
+page was verified first with actual G1/BCR browsers. Its canvas Request control
+stays spectator UI; the four HTML buttons are the SDK control entry.
 
-```sh
-cmake -S . -B build/w0 -DROMUJOCO_BUILD_W0_TESTS=ON \
-  -DROMUJOCO_MENAGERIE_DIRECTORY=/path/to/fixed/menagerie \
-  -DROMUJOCO_BCR_DIRECTORY=/path/to/fixed/bcr
-cmake --build build/w0 --target w0_host --parallel 4
-ctest --test-dir build/w0 -R '^w0_' --output-on-failure
-```
-
-The original official page was first verified without changes in real Chrome
-with G1's 80,078,263-byte MJB (two chunks), BCR, ACK and the original single-fetch
-fallback. `web/index.html` now directly retains that page and adds only inline
-readiness/four fixed same-origin controls, session identity and disabled model
-drop. Official JS/WASM/material/font assets remain byte-for-byte unchanged.
-The canvas-native Request control remains visible as spectator UI; the page
-explicitly explains that the four HTML buttons are the SDK control entry.
-Current W0 controls exercise actual writer Stepper boundaries (step/step/reset,
-run/pause), rather than introducing a second simulation authority. Full
-backpressure/security/lifecycle and release qualification are separate gates.
-
-W0 mechanics now include one real Chrome plus a healthy protocol client and
-slow/invalid clients, same-CRC/new-generation rebuild, a real native asset
-embedding failure on a private model copy, retry, old HTTP/WS cancellation,
-FIFO/claim ownership and exclusive-listener failure/close/join. A failed model
-rebuild publishes no stale bootstrap; local physics continues. Tests validate
-Host/Origin/SID/epoch, fixed spectator semantics, malformed controls/messages,
-oversized messages and numeric chunk overflow. Browser readiness uses the
-same-origin fixed `/status` response. CTest `w0_mechanics` runs at 30 Hz while
-the basic real-browser tests exercise 60 Hz; test tools were verified with
-Python 3.10, websockets 16, Pillow and Google Chrome 154.
-
-Initial private W0 limits: 4 active viewers, 24 HTTP transfers, 24 page tickets
-(120-second unused-ticket lifetime), 32 discrete events, 128-byte SID,
-1024-byte incoming WS messages, 64 KiB WS backpressure, 256 MiB MJB,
-5-second ACK deadline and 30-second total HTTP transfer deadline. The fixed
-uWS HTTP idle timeout is also 10 seconds, with a four-second timer sweep.
-The compiler's default HTTP header bound is 4096 bytes. These values are
-private implementation limits; the SDK does not expose tuning options.
-
-Short Linux amd64 Release observations: 29.98 captures/s at the requested
-30 Hz; a controlled 250 ms loop stall coalesced seven captures into one wake;
-24 simultaneous nonreading 80 MB model transfers held RSS at 450,670,592 bytes
-before/after rather than copying each model. The progressing 1 MiB/s reader
-was closed at 30.01 seconds after receiving 30,974,042 bytes; both healthy
-clients continued. Capture/serialization/handoff averaged about 9 microseconds
-in that run. Source Clang14 ASan/UBSan/leak checks also passed the entire W0
-real-browser mechanics run with all checks enabled and no suppressions
-(`setarch x86_64 -R`, `MUJOCO_ENABLE_LTO=OFF`). This qualifies the current
-probe mechanisms, not the production Web API or complete V1 release.
-The engineering baseline additionally runs a clean Core-only source build,
-all its enabled tests, moved-prefix independent consumers and
-`tests/engineering_qualification.cmake`. This checks that optional Viewer,
-W0 hosts, network archives and browser assets do not leak into Core artifacts,
-and that installed public headers match those compiled in standalone units.
-W0 completes only this engineering entry gate; formal Web SDK packages and
-the full V1 release must still pass their own implementation/acceptance gates.
+Optional W0 engineering targets (`ROMUJOCO_BUILD_W0_TESTS=ON`) are private,
+never installed, and remain separate from formal SDK tests and release gates.
+`tests/engineering_qualification.cmake` checks a clean Core-only build/prefix;
+`tests/sdk_qualification.cmake` checks the actual enabled installed SDK.
 Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
@@ -304,8 +276,11 @@ cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
   -DOUTPUT_ROOT="$PWD/build/sdk-check-new" -P tests/sdk_qualification.cmake
 ```
 
-`OUTPUT_ROOT` must not already exist. This initial qualification covers Linux
-amd64 Core and Native; the complete V1 release and feature matrix remain in progress.
+`OUTPUT_ROOT` must not already exist. For a Viewer-enabled build also supply
+`-DEXPECT_VIEWER=ON`. The check compiles every installed public header alone
+and together as strict C++17, runs moved-prefix external consumers, and checks
+engine identity, component diagnostics and ELF isolation. Full V1 release
+qualification remains blocked by the native sanitizer defects described below.
 
 Native builds additionally require system GLFW 3.3 or newer development files;
 the verified system is GLFW 3.3.6. Tests use Xvfb. The optional
@@ -344,17 +319,21 @@ GL; keeping the driver loaded avoids its unloaded display-list process caches
 being orphaned during leak checking. `tests/glfw_baseline.cpp` reproduces the
 112-byte Mesa diagnostic without either SDK. No sanitizer suppression is used.
 Targeted TSan uses `setarch x86_64 -R`, `LIBGL_ALWAYS_SOFTWARE=1` and
-`GALLIUM_DRIVER=softpipe` on this host.
+`GALLIUM_DRIVER=softpipe`, or llvmpipe with `LP_NUM_THREADS=0`, on this host.
+These checks qualify the exercised configurations; they do not establish
+thread-safety of every driver/worker configuration.
 
-Full-engine UBSan qualification remains open: the unmodified MuJoCo 3.17
+Full-engine UBSan qualification remains BLOCKED: the unmodified MuJoCo 3.17.0
 zero-DOF compile path passes null storage to a zero-length `mju_copyInt` copy.
 `native_empty` reproduces it without RoMuJoCo. Ordinary builds and SDK-targeted
 checks do not close that upstream qualification issue; V1 release remains gated.
+The native zero-state elasticity plugin also reproduces a null zero-length
+copy in `_resetData`; `native_empty PLUGIN.so cable.xml` isolates that path.
 
 Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
 upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only
 Python tooling can reuse verified local assets or download the pinned files;
-Python is not a build or runtime SDK dependency:
+Python is test/fetch tooling; installed SDK consumers need no Python runtime:
 
 ```sh
 python3 tests/fetch_menagerie.py --output build/fixtures/menagerie
