@@ -17,6 +17,11 @@ namespace romujoco::viewer {
 namespace {
 std::atomic_bool native_active{false};
 
+struct GlfwPreflight {
+  bool owns_initialization = false;
+  ~GlfwPreflight() { if (owns_initialization) glfwTerminate(); }
+};
+
 // Fixed 3.17 RenderLoop releases mtx before Render(), although Render and Sync
 // both mutate pending UI flags. The official virtual entry/finalize hooks let
 // this SDK adapter extend the same recursive lock over Render without copying
@@ -103,7 +108,9 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   impl->simulation = &simulation;
   impl->old_timer = mjcb_time;
   // Recoverable preflight before the official adapter's fatal-only constructor.
-  if (!glfwInit() || !glfwGetPrimaryMonitor() || !glfwGetVideoMode(glfwGetPrimaryMonitor())) {
+  GlfwPreflight preflight;
+  preflight.owns_initialization = glfwInit();
+  if (!preflight.owns_initialization || !glfwGetPrimaryMonitor() || !glfwGetVideoMode(glfwGetPrimaryMonitor())) {
     const char* description = nullptr;
     glfwGetError(&description);
     error = std::string("GLFW initialization failed: ") + (description ? description : "no primary monitor");
@@ -113,6 +120,7 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   mjv_defaultOption(&impl->option);
   mjv_defaultPerturb(&impl->perturb);
   auto platform = std::make_unique<LockedGlfwAdapter>();
+  preflight.owns_initialization = false;  // Official adapter now owns termination.
   impl->platform = platform.get();
   impl->native = std::make_unique<mujoco::Simulate>(std::move(platform),
       &impl->camera, &impl->option, &impl->perturb, true);

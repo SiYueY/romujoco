@@ -429,6 +429,12 @@ if(BUILD_TESTING)
     target_link_libraries(native_benchmark PRIVATE romujoco::viewer)
     target_compile_options(native_benchmark PRIVATE -Wall -Wextra -Werror)
     find_program(XVFB_RUN xvfb-run REQUIRED)
+    add_executable(native_allocation_test tests/native_allocation_test.cpp)
+    target_link_libraries(native_allocation_test PRIVATE romujoco::viewer glfw)
+    target_compile_options(native_allocation_test PRIVATE -Wall -Wextra -Werror)
+    add_test(NAME native_allocation COMMAND "${XVFB_RUN}" -a
+      $<TARGET_FILE:native_allocation_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native.xml")
+    set_tests_properties(native_allocation PROPERTIES TIMEOUT 30)
     foreach(mode normal early timeout)
       add_test(NAME native_${mode} COMMAND "${XVFB_RUN}" -a -s "-screen 0 1024x768x24"
         $<TARGET_FILE:native_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml" ${mode})
