@@ -9,6 +9,9 @@ cmake -S example/unitree_g1 -B build/g1-installed -DCMAKE_PREFIX_PATH=/path/to/s
 cmake --build build/g1-installed --parallel 2
 build/g1-installed/g1_simulation /path/to/menagerie/unitree_g1/scene.xml
 build/g1-installed/g1_simulation /path/to/menagerie/unitree_g1/scene.xml --paced
+# When the installed SDK enables Native Viewer:
+build/g1-installed/g1_simulate /path/to/menagerie/unitree_g1/scene.xml
+build/g1-installed/g1_simulate /path/to/menagerie/unitree_g1/scene.xml --steps 200
 ```
 
 The shared controller validates all 29 scalar position actuator transmissions,
@@ -19,5 +22,16 @@ writer. The default is unpaced; `--paced` uses Stepper at 100% real time with
 bounded application sleep and stops on numerical fault. It is an access/control
 example, not a balance or walking algorithm.
 Controller reset updates its targets from current qpos; application reset/state
-restore must also reset timing when timing utilities are in use. Native/Web
-entry points will be added with their components and share this controller.
+restore must also reset timing when timing utilities are in use.
+
+Native uses the UI/main thread for attach/render/destruction and an explicit
+application writer for controller/Stepper work. It waits for readiness with a
+15-second bound, synchronizes at 50 Hz, forwards after UI edits, and reapplies
+a 1 N +X world COM force on pelvis before every actual step, adding to the UI
+force without accumulating its own input. UI ctrl may be overwritten by the
+controller at the next pre-step boundary. The writer is stopped/joined before
+Viewer destruction restores the global timer. Other MuJoCo calls must be
+quiescent at these global callback boundaries. `--steps` is a finite example
+run; without it the application runs until the window closes. The official
+Native PAUSE label is its editing gate, not the application's stepping policy.
+Web will share the same controller when its component is implemented.

@@ -94,7 +94,7 @@ cmake -DROMUJOCO_BUILD="$PWD/build/core-release" \
 ```
 
 `OUTPUT_ROOT` must not already exist. This initial qualification covers Linux
-amd64 Core; the complete V1 release and feature matrix remain in progress.
+amd64 Core and Native; the complete V1 release and feature matrix remain in progress.
 
 Native builds additionally require system GLFW 3.3 or newer development files;
 the verified system is GLFW 3.3.6. Tests use Xvfb. The optional
@@ -120,6 +120,25 @@ state is needed. `sync(true)` still applies UI edits and is not read-only.
 Passive sync clears the entire native applied-wrench array; reapply persistent
 application wrench after sync and before each actual step. A changed model
 requires other consumers (such as Web/Camera) to rebuild their model resources.
+The installed package exposes `romujoco_NATIVE_VIEWER_ENABLED` for optional
+example builds. See `example/unitree_g1` for the complete Native application.
+
+Sanitizer builds use Clang 14: GCC 11's sanitizer headers do not supply the
+`__sanitizer_return_address` interface used by upstream MuJoCo. Configure with
+C/C++ `-fsanitize=address,undefined -fno-omit-frame-pointer` and
+`MUJOCO_ENABLE_LTO=OFF`. `bash tests/run_native_sanitizers.sh BUILD G1_SCENE`
+runs actual Native lifecycle/UI/G1 with all ASan/UBSan/leak checks enabled.
+The test environment uses a stable per-process address layout and Mesa software
+GL; keeping the driver loaded avoids its unloaded display-list process caches
+being orphaned during leak checking. `tests/glfw_baseline.cpp` reproduces the
+112-byte Mesa diagnostic without either SDK. No sanitizer suppression is used.
+Targeted TSan uses `setarch x86_64 -R`, `LIBGL_ALWAYS_SOFTWARE=1` and
+`GALLIUM_DRIVER=softpipe` on this host.
+
+Full-engine UBSan qualification remains open: the unmodified MuJoCo 3.17
+zero-DOF compile path passes null storage to a zero-length `mju_copyInt` copy.
+`native_empty` reproduces it without RoMuJoCo. Ordinary builds and SDK-targeted
+checks do not close that upstream qualification issue; V1 release remains gated.
 
 Fixed G1/FR3 integration fixtures (including per-file Git blob/SHA256 and
 upstream licenses) are described by `tests/fixtures/menagerie.json`. Test-only

@@ -101,6 +101,12 @@ int main(int argc, char** argv) {
   }
   native.reset();  // All MuJoCo calls are globally quiescent, including independent.
   check(mjcb_time == sentinel_timer, "Native destructor restores original callback after join");
+  auto reopened = Native::attach(*simulation, "Reopened Native lifecycle", error);
+  check(reopened && error.empty(), "Sequential Native owner can attach again");
+  reopened->request_close();
+  reopened->render_loop();
+  reopened.reset();
+  check(mjcb_time == sentinel_timer, "Repeated lifecycle restores timer and active slot");
   simulation->step();
   independent->step();
   check(simulation->time() > 0 && independent->time() > 0, "Simulation survives viewer close");

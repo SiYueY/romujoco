@@ -76,6 +76,18 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   // passive Sync still uses its is_passive_ perturbation branch, and only the
   // application/Stepper advances authoritative physics.
   impl->native->run = 0;
+  // Fixed 3.17 calls memcpy even for empty UI blocks. Give those private
+  // vectors valid backing storage without adding elements or changing any
+  // model/data layout; this also keeps its empty user-geom copy well-defined.
+  if (simulation.model().njnt == 0) {
+    impl->native->jnt_type_.reserve(1);
+    impl->native->jnt_group_.reserve(1);
+    impl->native->jnt_qposadr_.reserve(1);
+  }
+  if (simulation.model().nq == 0) impl->native->qpos_.reserve(1);
+  if (simulation.model().nu == 0) impl->native->ctrl_.reserve(1);
+  if (simulation.model().neq == 0) impl->native->eq_active_.reserve(1);
+  impl->native->user_scn_geoms_.reserve(1);
   {
     const std::lock_guard<std::recursive_mutex> lock(impl->native->mtx);
     impl->native->mnew_ = &simulation.model();
