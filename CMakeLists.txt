@@ -252,6 +252,39 @@ if(BUILD_TESTING)
     add_test(NAME web_lifecycle COMMAND web_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
       "${CMAKE_CURRENT_BINARY_DIR}/web" "${CMAKE_CURRENT_BINARY_DIR}/web-invalid-assets")
     set_tests_properties(web_lifecycle PROPERTIES TIMEOUT 60)
+    add_executable(web_plugin_test tests/web_plugin_test.cpp)
+    target_link_libraries(web_plugin_test PRIVATE romujoco::viewer)
+    target_compile_options(web_plugin_test PRIVATE -Wall -Wextra -Werror)
+    add_dependencies(web_plugin_test elasticity)
+    add_test(NAME web_plugin COMMAND web_plugin_test $<TARGET_FILE:elasticity>
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mujoco/model/plugin/elasticity/cable.xml" "${CMAKE_CURRENT_BINARY_DIR}/web")
+    add_test(NAME native_plugin COMMAND native_empty $<TARGET_FILE:elasticity>
+      "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mujoco/model/plugin/elasticity/cable.xml")
+    set_tests_properties(web_plugin native_plugin PROPERTIES TIMEOUT 40)
+    add_executable(web_model_host tests/web_model_host.cpp)
+    target_link_libraries(web_model_host PRIVATE romujoco::viewer)
+    target_compile_options(web_model_host PRIVATE -Wall -Wextra -Werror)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import websockets" RESULT_VARIABLE web_python_status)
+    if(NOT web_python_status EQUAL 0)
+      message(FATAL_ERROR "Formal Web protocol tests require Python3_EXECUTABLE with websockets (test-only)")
+    endif()
+    add_test(NAME web_model_reference COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_model_test.py"
+      --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
+      --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-model-reference" --mode reference)
+    if(ROMUJOCO_MENAGERIE_DIRECTORY)
+      add_test(NAME web_model_g1 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_model_test.py"
+        --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"
+        --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-model-g1")
+      set_tests_properties(web_model_g1 PROPERTIES TIMEOUT 180)
+    endif()
+    if(ROMUJOCO_BCR_DIRECTORY)
+      add_test(NAME web_model_bcr COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_model_test.py"
+        --host $<TARGET_FILE:web_model_host> --model "${ROMUJOCO_BCR_DIRECTORY}/mjcf/small_warehouse.xml"
+        --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/web-model-bcr")
+      set_tests_properties(web_model_bcr PROPERTIES TIMEOUT 180)
+    endif()
+    set_tests_properties(web_model_reference PROPERTIES TIMEOUT 60)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp" "#include <romujoco/viewer/web.hpp>\nint main() {}\n")
     add_executable(header_web "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp")
     target_link_libraries(header_web PRIVATE romujoco::viewer)

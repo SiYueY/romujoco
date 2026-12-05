@@ -257,6 +257,12 @@ std::shared_ptr<const Web::Impl::Frame> Web::Impl::capture(const ModelPacket& pa
 
 bool Web::Impl::prepare_model(std::string& error) {
   error.clear();
+  // The fixed official web_client target links the engine/resource decoders,
+  // not native simulation plugin libraries (upstream web/CMakeLists.txt).
+  if (simulation->model().nplugin) {
+    error = "Fixed official MuJoCo Web client does not contain native simulation plugins";
+    return false;
+  }
   mjModelPtr copy(mj_copyModel(nullptr, &simulation->model()));
   if (!copy) { error = "Web could not copy the compiled model"; return false; }
   for (int i = 0; i < copy->ntex; ++i) if (copy->tex_adr[i] < 0) {
@@ -382,17 +388,19 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
     std::shared_ptr<const ModelPacket> packet;
     { const std::lock_guard<std::mutex> lock(handoff); packet = model; }
     if (current_state.load() != State::kRunning || !packet) { response->writeStatus("503 Service Unavailable")->end("Model unavailable"); return; }
-    bool total = false;
+    bool total = false, chunk = false;
     auto query = request->getQuery();
     while (!query.empty()) {
       const auto end = query.find('&'); const auto field = query.substr(0, end);
       if (field == "total_bytes") total = true;
+      const auto key = field.substr(0, field.find('='));
+      if (key == "offset_bytes" || key == "size_bytes") chunk = true;
       if (end == std::string_view::npos) break;
       query.remove_prefix(end + 1);
     }
     if (total) { response->writeHeader("Content-Type", "application/json")->writeHeader("Cache-Control", "no-store")->end("{\"total_bytes\":" + std::to_string(packet->bytes->size()) + "}"); return; }
     std::size_t offset = 0, length = packet->bytes->size();
-    if (!request->getQuery("offset_bytes").empty() || !request->getQuery("size_bytes").empty()) {
+    if (chunk) {
       if (!parse_size(request->getQuery("offset_bytes"), offset) || !parse_size(request->getQuery("size_bytes"), length) ||
           offset > packet->bytes->size() || !length || length > packet->bytes->size() - offset || length > 64 * 1024 * 1024) {
         response->writeStatus("400 Bad Request")->end("Invalid model chunk"); return;

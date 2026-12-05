@@ -31,7 +31,12 @@ to the build tree’s `web` directory when running before installation; installe
 SDKs find `../share/romujoco/web` relative to the loaded Viewer library, including
 after relocation. A listener can run without a browser. Startup rejects invalid
 configuration, missing/version-mismatched assets and occupied ports with a diagnostic.
-Formal model/browser/control qualification continues in V1-05-02 through 05-06.
+The fixed official WASM client contains native resource decoders, but does not
+link native simulation plugin libraries. `Web::start`/`restart_model` reject
+models with simulation plugins with a diagnostic; local physics remains usable.
+Formal model distribution is tested with G1/BCR MJB, official payload CRC,
+by-reference texture embedding, chunks/fallback/aborts and failed rebuild/retry.
+Browser/control/combination qualification continues in V1-05-03 through 05-06.
 
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
