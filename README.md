@@ -21,8 +21,9 @@ ctest --test-dir build/core-debug --output-on-failure
 The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
 MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
 forward, typed model access and explicit timing utilities.
-Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`. Web and Camera
-remain unavailable; enabling their options fails explicitly.
+Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`, and EGL
+Camera with `ROMUJOCO_BUILD_CAMERA_CAPTURE=ON`. Web remains unavailable;
+enabling its option fails explicitly.
 Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
@@ -90,6 +91,32 @@ the same initial state. BCR's corresponding figures were 264/316 ms.
 These short observations depend on scene/filter/hardware and are not rate
 guarantees. A 100-scan synthetic test observed zero SDK heap allocations;
 native scratch remains per-data (16992 bytes peak in that complete test).
+
+Camera Capture is an optional module of `romujoco::viewer`. Camera-only builds
+require EGL/OpenGL development libraries and no GLFW. Create a
+`romujoco::viewer::CameraCapture` with a fixed perspective camera ID and image
+size; create, capture and destruction must occur on the same thread. The model
+outlives it. The caller supplies fresh, correctly paired, exclusive `mjData`;
+there is no implicit forward or physics step. Recreate after changing model
+rendering resources, projection or visual parameters.
+
+RGB is tightly packed top-left RGB8; float depth is optical-axis Z in meters
+with +infinity background; int segmentation is geom ID with -1 background or
+non-geom objects. Empty buffers omit a modality; request at least one.
+Frame metadata uses the same state and actual averaged mono GL camera/frustum,
+with row-major world-from-optical (right, down, forward) rotation and pixel
+centers at `(u+0.5,v+0.5)`. Dimension/finite-state failures leave outputs and
+metadata untouched; context/render failures log and invalidate outputs.
+Scene capacity exhaustion is explicitly rejected.
+
+Each instance owns its private EGL context/surface and leases the SDK's
+surfaceless display. Instances restore the caller's EGL display, context,
+draw/read surfaces and client API. One instance's destruction does not
+terminate the display while another lease exists. Uncoordinated external
+ownership of the same EGLDisplay is unsupported; use a distinct external
+display. Same-thread GLX interoperability is unsupported: Native UI and Camera
+must use separate threads. SDK display ownership cannot be reliably inferred
+from unrelated application EGL usage.
 
 Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
 and related lookups (`-1` on failure); known-name convenience such as
