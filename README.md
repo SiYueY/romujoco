@@ -71,7 +71,10 @@ Python/Node runtime. Actual 30/60 Hz Chrome tests measure capture-to-ACK with
 clock calibration, CPU and peak RSS. The official ACK follows payload handling;
 GPU drawing runs later. A separate unchanged-WASM raster test records observed
 visual-transition upper bounds including screenshot sampling/readback.
-Native+Web combination qualification continues in V1-05-06.
+Native+Web uses one Simulation and one application physics writer. The complete
+`example/multi_viewer.cpp` demonstrates Native sync, Web controls, model-session
+restart and quiescent writer handoff when the Native window closes. Real G1
+tests cover both frontend close orders, renderer reload, and continued physics.
 
 Web's W0 engineering probes are separate from the production SDK. On Linux,
 `BUILD_TESTING=ON ROMUJOCO_BUILD_W0_TESTS=ON` builds a private test shared host
@@ -401,8 +404,6 @@ cadence stays on application wall clock, separate from this simulation trigger.
 single-step followed by 200 actual steps, pre-step decimation and bounded sleep.
 The G1 `simulation` entry point uses the same policy with its concrete shared
 controller; `--paced` enables pacing, while the default runs unpaced.
-RoMuJoCo
-
 With Native and Web enabled, `example/multi_viewer.cpp` reuses the G1 controller
 for one Simulation and one physics writer. Native sync/model restart precedes
 Web control claim, followed by pre-step wrench/controller and publication.
@@ -425,3 +426,24 @@ covers real UI reset/timestep edits, Web generation invalidation/cancellation,
 wrench reapplication, both frontend close orders and same-owner continuation.
 Full-engine sanitizer runs preserve all checks; the software-renderer/driver
 configuration and observed costs are recorded with the evidence.
+
+Fixed integration fixtures use the commits and resource hashes in
+`tests/fixtures/{menagerie,bcr,ebim}.json`. Fetch and verify each collection with:
+
+```sh
+python3 tests/fetch_menagerie.py --manifest tests/fixtures/ebim.json --output build/fixtures/ebim
+```
+
+Set `ROMUJOCO_MENAGERIE_DIRECTORY`, `ROMUJOCO_BCR_DIRECTORY` and
+`ROMUJOCO_EBIM_DIRECTORY` to these verified roots when configuring qualification.
+`robot_*` compares 200 native/SDK steps including the full integration state,
+borrowed layouts and reset/Stepper behavior. With all four features enabled,
+`combined_*` runs the actual Native UI alongside Web and applicable Camera/LiDAR
+on one writer, including applied forces, reset/session restart and teardown.
+The unchanged G1 fixture has no fixed camera; FR3 has neither a fixed camera
+nor a named LiDAR site. Their missing modalities are reported explicitly.
+EBiM requires application registration of the pinned native elasticity plugin;
+its native physics, Native, Camera and LiDAR are exercised. The fixed official
+Web client cannot load that simulation plugin, so Web diagnoses rejection
+without stopping local physics. The SDK does not ship robot assets or add a
+plugin loader. FR3, G1 and BCR also run two actual official browser renderers.

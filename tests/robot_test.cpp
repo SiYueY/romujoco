@@ -1,4 +1,5 @@
 #include <romujoco/simulation.hpp>
+#include <romujoco/stepper.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -20,7 +21,8 @@ double elapsed_ms(Function action) {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 2) return 1;
+  if (argc != 2 && argc != 3) return 1;
+  if (argc == 3) mj_loadPluginLibrary(argv[2]);
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
@@ -64,6 +66,10 @@ int main(int argc, char** argv) {
   const auto sdk_ms = elapsed_ms([&] { for (int i = 0; i < 200; ++i) simulation->step(); });
   check(data.time == raw->time && std::equal(data.qpos, data.qpos + model.nq, raw->qpos) &&
         std::equal(data.qvel, data.qvel + model.nv, raw->qvel), "Raw and SDK physics must match exactly");
+  std::vector<mjtNum> raw_state(initial.size()), sdk_state(initial.size());
+  mj_getState(&model, raw.get(), raw_state.data(), mjSTATE_INTEGRATION);
+  mj_getState(&model, &data, sdk_state.data(), mjSTATE_INTEGRATION);
+  check(raw_state == sdk_state, "Complete native integration state, including plugin state");
   volatile mjtNum checksum = 0;
   const auto raw_access_ms = elapsed_ms([&] {
     for (int i = 0; i < 10000; ++i) {
@@ -83,6 +89,29 @@ int main(int argc, char** argv) {
   });
   simulation->forward();
   check(std::isfinite(checksum), "Finite robot state");
+  for (int id = 0; id < model.nsensor; ++id) {
+    const auto block = info.sensor(id).sensordata(data);
+    check(block.size() == static_cast<std::size_t>(model.sensor_dim[id]) &&
+          (block.empty() || block.data() == data.sensordata + model.sensor_adr[id]), "Real sensor layout");
+  }
+  for (int id = 0; id < model.nbody; ++id)
+    check(info.body(id).xpos(data).data() == data.xpos + 3 * id, "Real body pose binding");
+  for (int id = 0; id < model.nsite; ++id)
+    check(info.site(id).xpos(data).data() == data.site_xpos + 3 * id, "Real site pose binding");
+  for (int id = 0; id < model.ncam; ++id)
+    check(info.camera(id).xpos(data).data() == data.cam_xpos + 3 * id, "Real camera pose binding");
+  simulation->reset();
+  romujoco::Stepper stepper;
+  stepper.set_paced(false);
+  stepper.pause();
+  stepper.request_single_step();
+  check(stepper.advance(*simulation) == romujoco::Stepper::Status::kOk &&
+        simulation->time() == model.opt.timestep && stepper.is_paused(), "Real fixture single step");
+  simulation->reset(); stepper.resync(*simulation);
+  check(!stepper.step_due(*simulation), "Reset and resync preserve pause and clear pending step");
+  stepper.resume();
+  check(stepper.advance(*simulation) == romujoco::Stepper::Status::kOk &&
+        simulation->time() == model.opt.timestep, "Real fixture resumes after reset");
   std::cout << argv[1] << " nq=" << model.nq << " nv=" << model.nv << " nu=" << model.nu
             << " raw_200_steps_ms=" << raw_ms << " sdk_200_steps_ms=" << sdk_ms
             << " raw_access_ms=" << raw_access_ms << " bound_access_ms=" << bound_access_ms

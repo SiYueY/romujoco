@@ -1,0 +1,554 @@
+{
+  "repository": "https://github.com/EBiM-Benchmark/benchmark",
+  "commit": "161db49e9eafd34be31e5bdada72d8e2f796c16a",
+  "entries": [
+    "task1_mujoco/robotiq_duo_full_scene_minimal_core/duo_full_scene_grasp.xml"
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "git_blob": "67d9c698a1b9acbaf2e9ccecd77e336904be37be",
+      "sha256": "ab2cd053f20ef36b0aefbd7af45cd31c96f314d586c717f62791d6f636014026"
+    },
+    {
+      "path": "NOTICE",
+      "git_blob": "84ed2dce01bb71b750b9e8a16c157201ffafe669",
+      "sha256": "2c08fc3d938d6d623897deaf4fc421791e04a002c5ddbc6ff2574ecfb1a9dcf1"
+    },
+    {
+      "path": "README.md",
+      "git_blob": "51b5cea382952b115a249e388df7c632bcc9f672",
+      "sha256": "19e56036e5fca6738a1097626cae18fe7726ee8734ac2307e69c181ba26c2608"
+    },
+    {
+      "path": "task1_mujoco/LICENSE",
+      "git_blob": "8a8d7f7be1874cc34e0512588304b49fa9a9b14e",
+      "sha256": "304dca93c700b4b89478144573804fbec55497dbb11bf27b741d880ba06a3249"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/README.md",
+      "git_blob": "1249796485e79bc5c54feec7029fb25fc69aea4c",
+      "sha256": "c55ab7bd7b61a4edf3f0ece11e5a216010379c8614d6eb5a6ba4f00b9a5a259b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/RELEASE.md",
+      "git_blob": "e18d50a6f54c45aa500fcc7696022a75daabd58e",
+      "sha256": "d99e09e66fd67593869f026e83798d51379ecf0c9a6db41697d7efc1e9918fe9"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/C-Clip.stl",
+      "git_blob": "1fefd290d208a6695045c44b5985ed8f729da5e7",
+      "sha256": "13657e0bef90a5400b3297e40b534514a973c894743f1a0cd94c003829ba5436"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_fr3_duo_mount_v0_3_collision_fr3_duo_cover.stl",
+      "git_blob": "bf838dd49de198dbbd1691cccf93266a26d42239",
+      "sha256": "cede13bdb428ad46bca27d8e3ad662510bb1c6725705dd03380c016c007dba33"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_fr3_duo_mount_v0_3_collision_fr3_duo_mount.stl",
+      "git_blob": "5391628eae2585e50777f45fe9449b0c6b4b6bfc",
+      "sha256": "362f52515ed9baef1e8db0ddfd62a49211b6688eb63b79d61d80c29ce6d29ad3"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_fr3_duo_mount_v0_3_visual_fr3_duo_cover.obj",
+      "git_blob": "30fbda6beb6d2ed0de58e0313a98420f49523962",
+      "sha256": "4693e844cb83dabef92d49672d67aad33c41cf119bc329a434c9cde22d81c88b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_fr3_duo_mount_v0_3_visual_fr3_duo_mount.obj",
+      "git_blob": "f0e47f17d3047884ca50a1442173e048a2ff0b38",
+      "sha256": "8949f2439efa75e958fafe022e2db8903123854c23728f739da64b542daed1a5"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_franka_head_v0_2_collision_franka_head.stl",
+      "git_blob": "0bf4f74186e458eb425f4ae812a26db11abc97b2",
+      "sha256": "7f3b0bb14b5864d19b8ed08987512177c16672ec58e625766640679a69d6ed75"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_franka_head_v0_2_visual_franka_head.obj",
+      "git_blob": "1dbf7b7700bfde7861e086a5586e5434936b0927",
+      "sha256": "39ed54e51d08b9ed41553a5956b7cc8a3ffb5e73de70e70f5b843b2d065bc70f"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_franka_spine_v0_1_collision_franka_spine.stl",
+      "git_blob": "c9e1e2ffa67cd02358fa6ae8a2329730ec662a65",
+      "sha256": "7fe5ec4792a063601347adf3378d35159e49a98c2fc2d9c1fd74ba88762af493"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/accessories_franka_spine_v0_1_visual_franka_spine.obj",
+      "git_blob": "d02a0bd161426fbfa76b6d9e5d1e6b125df7f924",
+      "sha256": "7878124ef939b9a95db23f081543af2715facdd8cfec83bd57e30b993bc9831e"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/base_connector.stl",
+      "git_blob": "3fadbb6edcdee9a320bc6a511085f4ed33548a81",
+      "sha256": "ed69b451f3aa19f5362bbc9ba445501b404e6017d867188a12f8ec43ac965562"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/board_front_logo_texture.png",
+      "git_blob": "921bf29f7775e65ec499262bca31495b897038d0",
+      "sha256": "26fe8e7fedf1dc40309c71c2971e707c6db3c13ee16d5e51b24e65d9883473cd"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/board_top_texture.png",
+      "git_blob": "d31a0f30ffbdfb4eaa9f4eee71c6b217f41b8391",
+      "sha256": "7af4a84d6c8f50a30b4cb7e7d1a37c51088de6b9d0a202e23b8e10dd8ada49d2"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/franka_spine_black.obj",
+      "git_blob": "9b082b7c50bf4845b411a703c0172f6228623684",
+      "sha256": "bbdec5e22d778e2895e5ae478203fc9402bd398e3b4acd59f5091ecef429df65"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/franka_spine_grey.obj",
+      "git_blob": "dc8181f85cf64efcac020437b8ab4b66d7c2f65b",
+      "sha256": "a6fe274a27f1196d1e14c41ccfa6943ffef37888e46a54206c34a1373fc872f8"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/franka_spine_white.obj",
+      "git_blob": "8ce1edf00059d232eb12d3da465eb8cd7a0d2183",
+      "sha256": "80cde3d8c58d8d9f6a1039b7ff23e009cb4093bebbfb42588c3b53a8ecbc224f"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_left_finger.stl",
+      "git_blob": "8cc5e5caab20e6aa5ff64ab621edf61e5831a076",
+      "sha256": "f39a50be121122fc1c53c588a762ad1da8a0f64d39bc6f299cbe9b0597e7257b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_left_finger_tip.stl",
+      "git_blob": "907d97130eb9da75ce3a02ac23b4b29f4254c184",
+      "sha256": "9d90031cd99106a8be63609f8ff78580638d91cc4167bf66c09198329f2e65cf"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_left_inner_knuckle.stl",
+      "git_blob": "3ad9302c1f9de605543d1d9246cf0e02b14b8c57",
+      "sha256": "f250a3fea49be4d1bb2383d9980172c59fc44031193ef2293ca540f756f6c1e6"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_left_knuckle.stl",
+      "git_blob": "ca9c48f0043f026b8de8a3ce04e1c41efd4b6139",
+      "sha256": "b7ec787f57a7db5b2b14e64ffbedaac28739e38f14aac8afa8b575bac941feb7"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_right_finger.stl",
+      "git_blob": "992dcc556a0b832e6d5e6a88df30fe2a235eda4b",
+      "sha256": "1d018fa2f0b50aca5941778d78810b211b1abfc8637c7953451d76d4833ba6f8"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_right_finger_tip.stl",
+      "git_blob": "4ed27f453bce5b3753aac62531f8f4748f18cbf7",
+      "sha256": "126f1559f2f7dca62449a6ca926c609fbdaa93ca66df805ff7c069bb206e3d10"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_right_inner_knuckle.stl",
+      "git_blob": "bcb16a1a0bfdc3937097eec73690de6bb49248a1",
+      "sha256": "c936d951ede875b91c180bd41d45b22ae23f8a39d9c3e09e29066453a8e863ef"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_right_knuckle.stl",
+      "git_blob": "92dbfda6986b29761ce7e63be98d2fcc371cb508",
+      "sha256": "d151fb38f59748f1e6e627312e2ede96f2c98ba267bf722091665b20c78e7a8d"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_collision_robotiq_base.stl",
+      "git_blob": "6b3498c1bd002295fcd958b83fc1a7201e5b8aa4",
+      "sha256": "ede5cd7d7846c051b88645f33d6bbb5ed9b36bbef404a19a46557639bfab7060"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_left_finger.obj",
+      "git_blob": "4f9c31178fdd998cc1ee6da608d136add31303bd",
+      "sha256": "65c7bf824550e650bca8300bc1f7d5c696afb23c2fb96150ac1acb9a96f7540b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_left_finger_tip.obj",
+      "git_blob": "6d206aca0227249189ec3efdb3a0e23bbc1705a6",
+      "sha256": "a4314197a19284670e164355c7574d02737008ac25345a53e87712b41b984f04"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_left_inner_knuckle.obj",
+      "git_blob": "c84cad4332e54cd93fce8b388e86a778f6ff1deb",
+      "sha256": "648c0e02497edb0b71b4cc873c1b2db668243cbe23841fa69e39b2ae1624a62e"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_left_knuckle.obj",
+      "git_blob": "ebefe2c644551d645c8623533297fd120356e3de",
+      "sha256": "a52545542b6f16be5d7652c301b442dbf495177f8ccb7b11247064e4f7c6e6ec"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_right_finger.obj",
+      "git_blob": "0baae01eb96f64cc0fb3a48d1c9fe366b06a2c1a",
+      "sha256": "ed8a1cf8ddaebe76bd1aecce13603f499b0fd680440d0e4fec13d62dbec642e0"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_right_finger_tip.obj",
+      "git_blob": "6c65223a767ea5af307c52458eefbb9d6e97425d",
+      "sha256": "ba1a3710ec5e71fa29c1a9f18fd3e3bc0927e38b37a1967297e2c7d6e98a5052"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_right_inner_knuckle.obj",
+      "git_blob": "d2dd5be4dcb7df7505ca5d057ef2b2a862886ef2",
+      "sha256": "0f19ae880afbf4a752815d3856375457e3682fca222aae4693ae3e7bb06d4dc6"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_right_knuckle.obj",
+      "git_blob": "8e8862fedb5dd017668f4cfd6adb9fdb0813dbb1",
+      "sha256": "0ad850b64fa51981f87217b5d37fcc7f8a83167de271f5f48746dea871c63f33"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robot_ee_robotiq_arg85_visual_robotiq_base.obj",
+      "git_blob": "795cebcdad5b1aaf8a9effb60793071689310922",
+      "sha256": "deedf430c5aa4f05495241bd96ca30187f3072ccdc35b0440a9362d647505ce8"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link0.stl",
+      "git_blob": "fccf0eb963a169c1ceba7e95f1fe32b31ef8246b",
+      "sha256": "b15c1ad04c251323e010641599d539d2569f91299195a90a7be1fd3ef501d093"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link1.stl",
+      "git_blob": "a2dd0a241a3855a10eacae5264e4f0775f4601bc",
+      "sha256": "7205ad2ebf6d2ad1755e13d0e9d56eaa66c5e534266ab6c0e54decde43d0cd89"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link2.stl",
+      "git_blob": "cd9350a822674a850f207e113f82900c306e2aed",
+      "sha256": "633d6ecf3aaffc78cb2e1682885ef2a1b3fd53e54dfa5df08da1cda9d719e52b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link3.stl",
+      "git_blob": "297ce2c75f92faceea8558905db2712e2962a7be",
+      "sha256": "f3d7b5c02d088fbd9b6be771c678132d957ca509c306058f1c14b6fbb6dfc119"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link4.stl",
+      "git_blob": "90881d366068e06d1f7fd3d8035b2aab239e6158",
+      "sha256": "501b122a84a96217c7d4246d2bfb72b3a65907ca8d908fbe3c11887f06beaa8b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link5.stl",
+      "git_blob": "dab22fbfd816d64c4a4313849d0a6cabf821b2ef",
+      "sha256": "293d21d6cfabd24f4855bf18313877d7b10cb957a8874952c2270f654dfd4867"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link6.stl",
+      "git_blob": "e6561bf73c3653dbbdb1f128e8191e32a4593cd9",
+      "sha256": "26e9536ba35f18534dbf9d9d0a345182b8bf4b42db66aa0c5e6c776747baadee"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_collision_link7.stl",
+      "git_blob": "0461ed5c2fcb96dad900329223ea3a37bd45d59b",
+      "sha256": "f0001986a733293afb0a8142eadf5adc582397cfc05e538e60963fc3bb2b6e41"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link0.obj",
+      "git_blob": "590add730dd645c00c17e856572952d91f752aff",
+      "sha256": "0dab6f110d4f525f5ef7b3935eca91b288757b4904e09ae55f5052fe0cd97100"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link1.obj",
+      "git_blob": "53bca3241db041a64ce1516e96f55490d12511ba",
+      "sha256": "cc99ae3fafd455b82d49d539ca826bd0145129210b61553053d8e7ed560a57f6"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link2.obj",
+      "git_blob": "7d4ed84901df857d0dd1c2d0b6f991c004ab02f8",
+      "sha256": "474c006ea13597c6b7ae882713ea3e60b249b14f5b4816a05068e26aec055bbc"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link3.obj",
+      "git_blob": "36925d5947fc6066293e8078e29c97a89f567a5d",
+      "sha256": "c2de822ae1e139766e02d8881e801f51414eb945d6ca4fece4f96f43d4c667f4"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link4.obj",
+      "git_blob": "6e5a6f1401b91e90f95091541609db9aece8b6f6",
+      "sha256": "a17b455a855c4e1bbdc669b44ca0d7624df0021e78bd3272fb86a4c9d1ecadd5"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link5.obj",
+      "git_blob": "bd6706e287c495c203a314208393cd596ee47392",
+      "sha256": "ccc027d56a98b49c800b96ea32e2b028a91bba7ff688d48b53338e4f707c6083"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link6.obj",
+      "git_blob": "20f2ddcf4e1dd745821c559a5bdf0ca8141e1cc6",
+      "sha256": "23412a6e1b709063111818a5ac1a0c634f2664326d7352b52a09d3932ee04f72"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_fr3v2_1_visual_link7.obj",
+      "git_blob": "2d495c07687d7ab2f9500fe17d83648f80e6ce1c",
+      "sha256": "da9f78740c11ec0ec7f713fb9abc531737d617a2feeb3b1db38f9673dcefaa22"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_tmrv0_2_collision_tmrv0_2.stl",
+      "git_blob": "beea1b67229e697fd42d10b62d9cedeb69cafe62",
+      "sha256": "b6a82add2076ecfc21fc424fe078545d490baafa4c33bade50ea817f477836f9"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/robots_tmrv0_2_visual_tmrv0_2.obj",
+      "git_blob": "e681d18af82af2be3f7b4f22d3745fa890dfdc06",
+      "sha256": "d493212b54f21e1db860d1f5da269100636b3e718ee46d5b22a97468ca0a46c0"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/round_peg.stl",
+      "git_blob": "f46e9ecbd2ffd368c0413d9ed3c30398df2bf9b2",
+      "sha256": "29d8169aaf13374e7f3ebcbba5f85ef95592408498315686483a9c62b87230e7"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-1109828-files-3.png",
+      "git_blob": "9548b1f2764741ac1053602ee90d74b5efcf6de7",
+      "sha256": "a1264ebd8ed7c24fdd44454b1ce42f0a7575425a61cda8d22dbb78fc7a9724af"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-1698082-files-10.png",
+      "git_blob": "950cd3672dc225a760e73a10c9a116db57799088",
+      "sha256": "9024f58b64bdff671e280848c8011518c9ad3f3c79711320c53dcd786fb8ff3c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-1698082-files-13.png",
+      "git_blob": "808517e66cb713e333412d83247a3300c571587f",
+      "sha256": "583942c186b25ea046488028cdc373ac7a8544957bf4c755fc702743702f40b3"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-1698082-files-57.png",
+      "git_blob": "3173941db4a402c8c835ffb6e651a8ebea685782",
+      "sha256": "4afe140f31caec33278a49af9a94f114a17537c2ea1fe34d21e31fa7aaeb6a0d"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-19059402-files-024.png",
+      "git_blob": "3a789d4b0f279e1cc8e4b06c4b3dcb20ffa4d45a",
+      "sha256": "27a855c05425153096c1579bd65fc82927b515e0d1c15c6ab9bcf5b85cd2116b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-9313820-files-14.png",
+      "git_blob": "314f6d003b3199b61b9024ed2eb1185d3a2a1d42",
+      "sha256": "9f2545e716f2c272bc0351e72e807c11f20e9be9ba34474197dd64717b77869f"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-9313820-files-3.png",
+      "git_blob": "185bf0de6aa6b2625aad82d46d2bc7ca8da5e447",
+      "sha256": "b1766cbe9961ec196b5b298b460c42774bd7275f78ece59dd782fc7fc49d5d2c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/3d66Model-9313820-files-9.png",
+      "git_blob": "092c39d205ed5f4e0737a907f1ad7e82274d3f57",
+      "sha256": "b3c0399c3fe5c7fdc1cedfb477a06466e0ab524e96244517501e4b16a6e4e0ba"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/901280.png",
+      "git_blob": "7103d2cc9aa4f8fc8aa9aa8fafad52fd04686f99",
+      "sha256": "83e3594c22745d8867b3a5c106b34dbfe99f77fbeec93a6ce5801fa9bf957e3d"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/ScreenShot_2026-05-25_214605_916.png",
+      "git_blob": "afe7619684eb6dc59770b32347cf1d41a964cb7b",
+      "sha256": "7b3b595f8abff3c7dc7cf43b36a592408d776f629faa053f1994869e570af6be"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/ScreenShot_2026-06-08_173542_342.png",
+      "git_blob": "d946ba646d7546907f753266e9cfd48632d3dddc",
+      "sha256": "63d781510eeafe6341b51a0c17db454d314fb4bc3d2bac5a6ae98a9ae01d1ff0"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/_2026-05-27_132455_394.png",
+      "git_blob": "390c1b7f7dd425d9b0421fa8caf23bdcab63d9e2",
+      "sha256": "d6d51d6560d128d9d9dcd53a4dc849ea45cdef331b4cb01361a7c0b0c5ce8860"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax/textures/dibanwenli-37134015_3.png",
+      "git_blob": "37e2cb1fb9d78574b8980edd501908aee63e1bad",
+      "sha256": "bef2e72119a36345397253258c8b6e8454ffd33328320ac3f064d91bcd02abcb"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1141745_6_2506.obj",
+      "git_blob": "f807e9c27abb7cfaae9ffa1af968afdd0e315026",
+      "sha256": "ca2b871ea6a2d105885af5c5a29487844efded365fe607e0deecc6e0f28dbdc3"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1698082_32_7805.obj",
+      "git_blob": "a28ea35025827c3c76f62ea4fd216e8c0d6942c2",
+      "sha256": "02e49ac8f563367b0a90ea4fa56321141505f2e950be576fff59cd1241343f50"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1698082_33_8822.obj",
+      "git_blob": "036a0c92638ad2ed0582fb06231b54931ecaa571",
+      "sha256": "8d75daaa9dd83c40f5d1b7697ad7a348b25b96a0a7950cb289d6469350937e3c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1698082_34_7025.obj",
+      "git_blob": "58d5b2be7b8381b0623e604306a16003afefcc93",
+      "sha256": "a44d89a91d721b42384017d59da07961b387161328a4ee50e6e35faa9cdfb702"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1698082_5_2827.obj",
+      "git_blob": "0fe7179f4c4a51965dd0c9f8a05bd07b3981692c",
+      "sha256": "8e0b8a4471be92b791cfcb6ac1512097370ae9e7f3b45d69d3e0687d635ea94b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_1698082_90_17.obj",
+      "git_blob": "41eebc05d8aaed098a0a5e7da946e27beeab1063",
+      "sha256": "b304c1183731caaebcec3b5541e2b90ce9c17f417f0d08697b4cd2e70901f919"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_517392_3_464.obj",
+      "git_blob": "260e02aa7c835efa5d86f111c1d1721592e0d17d",
+      "sha256": "9ee53f9930ecd6a5d17ad545c1b51ba06bddda21f3e4abfc2297f8e6b8f1da2c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_8455843_10_96099.obj",
+      "git_blob": "e2a84d3156f4d45e9ea83521dcf2b0aaa263bd23",
+      "sha256": "c4b48857ea60e7e81af3f85bbf4043a312b3239bde59e5b583d44a333f64c175"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_8455843_11_98565.obj",
+      "git_blob": "9c9bfdd98db2e1b08d0d8b14899dada41e388394",
+      "sha256": "79c5976da28edb0d131761b09c444c77d466cd0d4def09e785902ad293a33f73"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_8455843_12_76457.obj",
+      "git_blob": "6bfb21dd670b568118be046a172fbee63d2fa834",
+      "sha256": "92c9ab8eeb8b3ae9f7bc5505445da27c6a893ee1491e08fc8622da91264d275a"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_9313820_34_87230.obj",
+      "git_blob": "685a043d4ba2293db7fbeaaf41663c86d4d165e3",
+      "sha256": "60426c39b29e4b5fec95c94eb1fe0957b5ba8793a4606e21dc1f2c5e63928a6c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_9313820_34_87230_transparent_ceiling.obj",
+      "git_blob": "d58c2f3d772674b69b46f62192b671786530222a",
+      "sha256": "4c5db743ca8fe549c57c94fc365fe27c24014638eedc1efe29810857d9c90ea2"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_9313820_48_69112.obj",
+      "git_blob": "d06bf758b309bc25c402f60b703b96075e31d7e3",
+      "sha256": "41f358b5d9b160887a6c5210213a9e6fe9dba5dded799c651131122b070637f9"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Mat3d66_9313820_50_54492.obj",
+      "git_blob": "977b544d94f4fbc4f9c9187abe3c367c3329287f",
+      "sha256": "03a399ee18f93c63d916bc8d18c5347631f1dc627c3f11d32491d8031c834036"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Material_33.obj",
+      "git_blob": "c66143159b76d9dcb91c08cc0f4a86cfcc7047b8",
+      "sha256": "ae19cac50d60db0eeb16535d276f85d29e78f6def8f86d9ee8992b7ebb2d5915"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_Material_5.obj",
+      "git_blob": "56b0c061d6201bb615ab75c6b506fd0a346ec56a",
+      "sha256": "3c772809707b8a9f221ba3f4d6813aad83bac22e85e0a0708d0b26b2acd467df"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_USD_Default_Grey.obj",
+      "git_blob": "812a54fb96ce7b7d09cf182cac74732d1e3ef1dc",
+      "sha256": "82116981157011ebafc93e051e195c566027cd72c1a3aa2825d1b8195860464a"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_default.obj",
+      "git_blob": "cce65710c01630c49ca00ed650339e8eb344abf3",
+      "sha256": "5c796234354a72ac351303a1fd25bb9493cd428d6a0fbbdabbe01be4dbf1d4aa"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_255.obj",
+      "git_blob": "ed2fb67ad15bfe2cc4794a9242eae4c8d3dcbaf3",
+      "sha256": "91e3d2ca6739b8c1c22e4f8e26b5b5a32f1781e2a36728e94562fc8626c62627"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_255_transparent_ceiling.obj",
+      "git_blob": "5e3b55675037f2d43a1cddf032c2d77776148915",
+      "sha256": "1e8706476e5d74ad2d36a719ba26b4b2ef4f09d73735932dd4dda4b578b52aca"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_256.obj",
+      "git_blob": "bcab6599259948c0f31af2c0714fc0d7ede6c054",
+      "sha256": "14838268ca20d498cd5e436bc46a839b9a186f29c8f9285cd2b071482ffc6cfc"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_257.obj",
+      "git_blob": "3c8226fb22ef34759332a3dbe2c0a993f52d44ac",
+      "sha256": "dca64ac14a1ab81fc7ec6d09dd3d9b679eb9f06f8f1fc99abcfaa4e552dffb22"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_258.obj",
+      "git_blob": "fc66e09b11edff6071f64c03b3acac34d1334c54",
+      "sha256": "b5fefa1c8583724c69bf90618d919669faed69a9a25bf7508bb688ee6a06629b"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_259.obj",
+      "git_blob": "9cb8ecb7c59e2b84824ee480fa50603df95bded2",
+      "sha256": "d4e648035006a0ef7979405f91ac087ed5587b2b3ad8d619e38c7ef2fa13cebd"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_260.obj",
+      "git_blob": "bd0633ffee402e91bb200ddaf7ca0b49561bd77f",
+      "sha256": "9d7bf99015ae8f0111af36e7d39796a9a1fc4ef31b4a3b347a743d2aea3a98ae"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_261.obj",
+      "git_blob": "2a911ea0d9b53eafd85c1c228c790642b5a01e63",
+      "sha256": "e9d4c7713a227fd75f268c8a24d7e9a0c0ba1ef266729a90e421664d78783324"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_262.obj",
+      "git_blob": "6e0215644030f70afbf3390ca6cd604ebfabed5a",
+      "sha256": "d2d7f4a709d5c91f1ce01e7d5ac815f86a9b60bb84aa1f9e0742dcd5bc2180ff"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_263.obj",
+      "git_blob": "637924d5bb1b67b11383c16ac7a40dde6c9954e7",
+      "sha256": "c5ff42e9a10da513fe876f0a390a58bfcfae0dcdff568a76f03a402556669443"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_264.obj",
+      "git_blob": "83e2752c376add1b573b1af0c57c7600563c7291",
+      "sha256": "c9e1ffb3dd1e1b285d564f47d69effe811fc56f25f1286ced3a1a52051e603de"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/scene_3dmax_lod/scene_mat_30.obj",
+      "git_blob": "689d386e58dfb992dbd5ebe19c5ff994974a6c6f",
+      "sha256": "aec079dba3fbe9a065b388d8572eaa90d55340f8c1a9a94008c6e552d5931a70"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/table.obj",
+      "git_blob": "fbe8ec3a1410c8212b447a1545b4524fd21a9fa1",
+      "sha256": "92b0eb0d5b3eb961ec3b8cf665961d0b0a62149e08e9520bb594e0774f50793e"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/tmr_base_black_belt.obj",
+      "git_blob": "52dc11eba6642d752c2842224e5cb9647fd1d9c2",
+      "sha256": "2eda5d4bf4798b0cc92c5bc907db4fa9632481ca3840f8b8a2831db722d25b25"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/tmr_base_grey_part.obj",
+      "git_blob": "ec0fa767f53ce114cf7eed7cbb1e18a61d7ae444",
+      "sha256": "ca1c7e83b89004317369675f44bfe61cb16dfc5484f5df68c37029c75263c358"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/tmr_base_red_motor.obj",
+      "git_blob": "1b1fc0f5f41a79aa12512813f5a287710c7007e5",
+      "sha256": "9cb357150601ccd35d7b6f0aedfaa36048b262e0bcd775f8df4df268665274d3"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/tmr_base_white_shell.obj",
+      "git_blob": "4de8290b735f2a61f2c1a97637719b3af6ee37ef",
+      "sha256": "05307f89870bf8906e0f17536cdae20bc8550c471abc342c0055e06b758a054c"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/tmr_base_yellow_detail.obj",
+      "git_blob": "b2bdcefb3f9e4a3c7b109e4b7d01d369fd144754",
+      "sha256": "0597bb71763e02813f8a951a12dd84e2d86169c355f3bb528c1634a8a31cae66"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/assets/wire_harness.stl",
+      "git_blob": "2fdc8f24be9fd3434d0b6aad9132862b2f28ff21",
+      "sha256": "6f14730e3dafd7978382242567adb51d147dbe031761be0fe4321e3999e5049d"
+    },
+    {
+      "path": "task1_mujoco/robotiq_duo_full_scene_minimal_core/duo_full_scene_grasp.xml",
+      "git_blob": "db10116d5a216717d8e128d30d54a56ab0c02cdc",
+      "sha256": "ad1c698b278c85185c5445f97c1710effae73e4fdddb1a9aa43d03662b399808"
+    }
+  ]
+}

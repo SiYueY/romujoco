@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
         if (cost > max_sync_ms) max_sync_ms = cost;
         if (change.requires_forward) simulation->forward();
         ++syncs;
-        next_sync = now + std::chrono::milliseconds(20);
+        next_sync = Clock::now() + std::chrono::milliseconds(20);
       }
       simulation->step();
     }
