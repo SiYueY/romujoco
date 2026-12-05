@@ -18,7 +18,7 @@ option(ROMUJOCO_BUILD_MODEL_TOOLS "Build model CLI" OFF)
 option(ROMUJOCO_BUILD_EXAMPLES "Build examples" OFF)
 set(ROMUJOCO_MENAGERIE_DIRECTORY "" CACHE PATH "Verified fixed Menagerie fixtures (test-only)")
 # LiDAR is enabled by default when its implementation becomes available.
-foreach(feature WEB_VIEWER CAMERA_CAPTURE MODEL_TOOLS)
+foreach(feature WEB_VIEWER CAMERA_CAPTURE)
   if(ROMUJOCO_BUILD_${feature})
     message(FATAL_ERROR "ROMUJOCO_BUILD_${feature} is not implemented yet")
   endif()
@@ -78,6 +78,14 @@ set_target_properties(romujoco PROPERTIES
 target_link_options(romujoco PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/romujoco.map")
 set_property(TARGET romujoco APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/romujoco.map")
 set_target_properties(mujoco PROPERTIES INSTALL_RPATH "$ORIGIN")
+
+if(ROMUJOCO_BUILD_MODEL_TOOLS)
+  add_executable(romujoco-model tools/model.cpp)
+  target_link_libraries(romujoco-model PRIVATE romujoco::romujoco)
+  target_compile_options(romujoco-model PRIVATE -Wall -Wextra -Werror)
+  set_target_properties(romujoco-model PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+  install(TARGETS romujoco-model RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 
 # The upstream install config requires OpenGL even for headless consumers.
 # Install the same engine and declare its imported metadata in our config.
@@ -150,6 +158,15 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+  if(ROMUJOCO_BUILD_MODEL_TOOLS)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    add_test(NAME model_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_cli_test.py"
+      $<TARGET_FILE:romujoco-model> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" $<TARGET_FILE:loader_test>)
+    set_tests_properties(model_cli PROPERTIES TIMEOUT 40)
+    if(ROMUJOCO_MENAGERIE_DIRECTORY)
+      add_test(NAME model_cli_robot COMMAND romujoco-model inspect "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml")
+    endif()
+  endif()
   if(ROMUJOCO_BUILD_NATIVE_VIEWER)
     add_executable(native_test tests/native_test.cpp)
     target_link_libraries(native_test PRIVATE romujoco::viewer)

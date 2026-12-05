@@ -20,9 +20,11 @@ ctest --test-dir build/core-debug --output-on-failure
 
 The current Core provides stable Simulation ownership, native XML/MJCF/URDF,
 MJZ/ZIP and MJB loading, reset/keyframe reset, one-step physics and explicit
-forward. ModelInfo is added in subsequent work packages.
-Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`. Web, Camera
-and Model Tools remain unavailable; enabling their options fails explicitly.
+forward, typed model access and explicit timing utilities.
+Native Viewer is available with `ROMUJOCO_BUILD_NATIVE_VIEWER=ON`. Web and Camera
+remain unavailable; enabling their options fails explicitly.
+Independent model inspection/validation is available with
+`ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
 and actually compiles and steps a model. MuJoCo itself uses its upstream C++20
 build settings; RoMuJoCo and downstream applications remain C++17.
