@@ -52,6 +52,36 @@ explicitly explains that the four HTML buttons are the SDK control entry.
 Current W0 controls exercise actual writer Stepper boundaries (step/step/reset,
 run/pause), rather than introducing a second simulation authority. Full
 backpressure/security/lifecycle and release qualification are separate gates.
+
+W0 mechanics now include one real Chrome plus a healthy protocol client and
+slow/invalid clients, same-CRC/new-generation rebuild, a real native asset
+embedding failure on a private model copy, retry, old HTTP/WS cancellation,
+FIFO/claim ownership and exclusive-listener failure/close/join. A failed model
+rebuild publishes no stale bootstrap; local physics continues. Tests validate
+Host/Origin/SID/epoch, fixed spectator semantics, malformed controls/messages,
+oversized messages and numeric chunk overflow. Browser readiness uses the
+same-origin fixed `/status` response. CTest `w0_mechanics` runs at 30 Hz while
+the basic real-browser tests exercise 60 Hz; test tools were verified with
+Python 3.10, websockets 16, Pillow and Google Chrome 154.
+
+Initial private W0 limits: 4 active viewers, 24 HTTP transfers, 24 page tickets
+(120-second unused-ticket lifetime), 32 discrete events, 128-byte SID,
+1024-byte incoming WS messages, 64 KiB WS backpressure, 256 MiB MJB,
+5-second ACK deadline and 30-second total HTTP transfer deadline. The fixed
+uWS HTTP idle timeout is also 10 seconds, with a four-second timer sweep.
+The compiler's default HTTP header bound is 4096 bytes. These values are
+private implementation limits; the SDK does not expose tuning options.
+
+Short Linux amd64 Release observations: 29.98 captures/s at the requested
+30 Hz; a controlled 250 ms loop stall coalesced seven captures into one wake;
+24 simultaneous nonreading 80 MB model transfers held RSS at 450,670,592 bytes
+before/after rather than copying each model. The progressing 1 MiB/s reader
+was closed at 30.01 seconds after receiving 30,974,042 bytes; both healthy
+clients continued. Capture/serialization/handoff averaged about 9 microseconds
+in that run. Source Clang14 ASan/UBSan/leak checks also passed the entire W0
+real-browser mechanics run with all checks enabled and no suppressions
+(`setarch x86_64 -R`, `MUJOCO_ENABLE_LTO=OFF`). This qualifies the current
+probe mechanisms, not the production Web API or complete V1 release.
 Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000

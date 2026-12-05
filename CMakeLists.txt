@@ -226,6 +226,11 @@ if(BUILD_TESTING)
         --host $<TARGET_FILE:w0_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"
         --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/w0-browser-g1" --controls)
       set_tests_properties(w0_browser_g1 PROPERTIES TIMEOUT 220)
+      add_test(NAME w0_mechanics COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/w0_browser_test.py"
+        --host $<TARGET_FILE:w0_host> --model "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml"
+        --assets "${CMAKE_CURRENT_BINARY_DIR}/web" --output "${CMAKE_CURRENT_BINARY_DIR}/w0-mechanics"
+        --controls --mechanics --rate 30)
+      set_tests_properties(w0_mechanics PROPERTIES TIMEOUT 300)
     endif()
   endif()
   if(ROMUJOCO_BUILD_CAMERA_CAPTURE)

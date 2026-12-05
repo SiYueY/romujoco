@@ -59,9 +59,16 @@ limitations under the License.
         const buttons = [...document.querySelectorAll("#romujoco-controls button")];
         let activeSocket = null;
         let closed = false;
+        let ready = false;
+        let reloading = false;
+        let statusPending = false;
+        let wasUnavailable = false;
         function readiness(ready, message) {
           buttons.forEach(button => button.disabled = !ready);
           status.textContent = message;
+        }
+        function reload() {
+          if (!reloading) { reloading = true; readiness(false, "Session changed; reloading…"); location.reload(); }
         }
         function identity(url) {
           if (session) for (const key of ["generation", "epoch", "ticket"]) url.searchParams.set(key, session[key]);
@@ -73,8 +80,9 @@ limitations under the License.
           if (url.origin === location.origin && url.pathname === "/model") {
             const response = await nativeFetch(identity(url), init);
             if (response.status === 409 || response.status === 403) {
-              readiness(false, "Session changed; reloading…"); location.reload();
+              reload();
             }
+            if (response.status === 503) wasUnavailable = true;
             return response;
           }
           return nativeFetch(input, init);
@@ -85,7 +93,7 @@ limitations under the License.
             const url = new URL(address, location.href);
             if (url.pathname === "/drop") throw new Error("Model drop is disabled by the SDK");
             if (url.pathname === "/state") {
-              if (closed) location.reload();
+              if (closed) reload();
               identity(url);
             }
             super(url.href, protocols);
@@ -93,14 +101,14 @@ limitations under the License.
               activeSocket = this;
               readiness(false, "Waiting for rendered state…");
               this.addEventListener("close", () => {
-                if (activeSocket === this) { closed = true; readiness(false, "Disconnected; reconnecting…"); }
+                if (activeSocket === this) { closed = true; ready = false; readiness(false, "Disconnected; reconnecting…"); }
               });
             }
           }
           send(message) {
             super.send(message);
             // Official state_ack is sent after applying/rendering the payload.
-            if (this === activeSocket && message === "state_ack") readiness(true, "Ready");
+            if (this === activeSocket && message === "state_ack" && !ready) refreshStatus();
           }
         };
         buttons.forEach(button => button.addEventListener("click", async () => {
@@ -110,14 +118,30 @@ limitations under the License.
               method: "POST", headers: {
                 "X-RoMuJoCo-Generation": String(session.generation),
                 "X-RoMuJoCo-Epoch": String(session.epoch), "X-RoMuJoCo-Ticket": session.ticket,
+                "X-RoMuJoCo-Sid": Module.session_id || "",
               },
             });
             if (!response.ok) {
               readiness(false, "Control rejected: " + await response.text());
-              if (response.status === 403 || response.status === 409) location.reload();
+              if (response.status === 403 || response.status === 409) reload();
             }
           } catch (error) { readiness(false, "Control connection failed"); }
         }));
+        async function refreshStatus() {
+          if (!session || statusPending || reloading) return;
+          statusPending = true;
+          try {
+            const response = await nativeFetch(identity(new URL("/status", location.origin)), {cache:"no-store"});
+            if (response.status === 403 || response.status === 409) { reload(); return; }
+            if (!response.ok) { wasUnavailable = true; ready = false; readiness(false, "Simulation unavailable"); return; }
+            const state = await response.json();
+            if (wasUnavailable && state.available) { reload(); return; }
+            ready = state.ready && activeSocket && activeSocket.readyState === NativeWebSocket.OPEN;
+            readiness(ready, ready ? "Ready" : state.diagnostic || "Waiting for rendered state…");
+          } catch (error) { ready = false; readiness(false, "Status connection failed"); }
+          finally { statusPending = false; }
+        }
+        setInterval(refreshStatus, 500);
       })();
     </script>
     <script>
