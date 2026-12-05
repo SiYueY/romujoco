@@ -24,6 +24,16 @@ endfunction()
 run("${CMAKE_COMMAND}" --install "${ROMUJOCO_BUILD}" --prefix "${OUTPUT_ROOT}/original")
 file(RENAME "${OUTPUT_ROOT}/original" "${OUTPUT_ROOT}/moved")
 set(prefix "${OUTPUT_ROOT}/moved")
+if(EXISTS "${prefix}/include/romujoco/lidar.hpp")
+  file(MAKE_DIRECTORY "${OUTPUT_ROOT}/lidar-consumer")
+  file(COPY "${source}/tests/lidar_test.cpp" DESTINATION "${OUTPUT_ROOT}/lidar-consumer")
+  file(WRITE "${OUTPUT_ROOT}/lidar-consumer/CMakeLists.txt"
+    "cmake_minimum_required(VERSION 3.22)\nproject(lidar_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED)\nif(NOT romujoco_LIDAR_ENABLED)\nmessage(FATAL_ERROR \"LiDAR feature metadata mismatch\")\nendif()\nadd_executable(lidar_consumer lidar_test.cpp)\ntarget_compile_features(lidar_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(lidar_consumer PRIVATE romujoco::romujoco)\n")
+  run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/lidar-consumer" -B "${OUTPUT_ROOT}/lidar-build"
+    "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
+  run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/lidar-build" --parallel 2)
+  run("${OUTPUT_ROOT}/lidar-build/lidar_consumer")
+endif()
 file(COPY "${source}/tests/downstream/" DESTINATION "${OUTPUT_ROOT}/consumer")
 file(COPY "${source}/tests/fixtures/slide.xml" DESTINATION "${OUTPUT_ROOT}/consumer")
 run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/build"

@@ -48,6 +48,21 @@ texture embedding, returning a model with embedded by-reference textures.
 Missing assets fail with diagnostics; compiler warnings use MuJoCo logging.
 No resource registry, automatic plugin discovery or network download is added.
 
+CPU LiDAR is included in Core by default (`ROMUJOCO_BUILD_LIDAR=OFF` removes
+its implementation and installed header). `romujoco/lidar.hpp` provides a
+non-owning Site-bound ideal 2D scan with precomputed half-open local XY
+directions. Call `forward()` for fresh poses, then `scan()` into caller-owned
+buffers; no hidden step/forward, thread or GL dependency is introduced.
+The model must outlive LiDAR, and each scan exclusively uses correctly paired
+`mjData` and the object's reusable workspace. Independent data from the same
+model is supported after explicit state restore/forward. Dimension or finite
+pose/time failures leave all caller output and frame metadata unchanged.
+Points are `frame.world_position + frame.world_from_sensor *
+(range * local_direction)`; the row-major rotation can tilt the scan plane.
+Missing/out-of-range returns range and geom ID -1. Filters preserve native
+visibility/group/static/direct-body semantics; near clipping does not see
+through a closer obstruction. This module does not guarantee real-time rates.
+
 Bind names once with `simulation->model_info()`. Dynamic names use `joint_id()`
 and related lookups (`-1` on failure); known-name convenience such as
 `info.joint("knee")` throws `std::invalid_argument` if unavailable. Borrowed
