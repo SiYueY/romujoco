@@ -82,6 +82,13 @@ in that run. Source Clang14 ASan/UBSan/leak checks also passed the entire W0
 real-browser mechanics run with all checks enabled and no suppressions
 (`setarch x86_64 -R`, `MUJOCO_ENABLE_LTO=OFF`). This qualifies the current
 probe mechanisms, not the production Web API or complete V1 release.
+The engineering baseline additionally runs a clean Core-only source build,
+all its enabled tests, moved-prefix independent consumers and
+`tests/engineering_qualification.cmake`. This checks that optional Viewer,
+W0 hosts, network archives and browser assets do not leak into Core artifacts,
+and that installed public headers match those compiled in standalone units.
+W0 completes only this engineering entry gate; formal Web SDK packages and
+the full V1 release must still pass their own implementation/acceptance gates.
 Independent model inspection/validation/conversion is available with
 `ROMUJOCO_BUILD_MODEL_TOOLS=ON`; see [model CLI usage](tools/README.md).
 Native engine smoke testing checks header/runtime version 3017000
