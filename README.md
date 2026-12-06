@@ -111,7 +111,8 @@ network access for pinned upstream source dependencies and the fixed official
 Web wheel; `ROMUJOCO_WEB_WHEEL` permits using a verified local wheel.
 
 ```sh
-git submodule update --init --recursive
+git submodule update --init third_party/mujoco third_party/uWebSockets
+git -C third_party/uWebSockets submodule update --init uSockets
 cmake --preset debug
 cmake --build --preset debug
 cmake --build --preset debug --target minimal
