@@ -26,20 +26,23 @@ struct Base {};
 struct Derived : Base {};
 static_assert(!std::is_constructible_v<ArrayView<Base>, ArrayView<Derived>>);
 constexpr ArrayView<int> kEmpty;
-static_assert(kEmpty.empty() && kEmpty.size() == 0 && kEmpty.begin() == nullptr && kEmpty.end() == nullptr);
+static_assert(kEmpty.empty() && kEmpty.size() == 0 && kEmpty.begin() == nullptr &&
+              kEmpty.end() == nullptr);
 constexpr std::array<int, 2> kValues{3, 4};
 constexpr ArrayView<const int> kView(kValues);
 static_assert(kView.size() == 2 && kView[0] == 3 && kView.end() == kValues.data() + 2);
 
 int main() {
   const auto check = [](bool value) {
-    if (!value) throw std::runtime_error("ArrayView contract failed");
+    if (!value)
+      throw std::runtime_error("ArrayView contract failed");
   };
   std::array<int, 3> values{3, 1, 2};
   ArrayView<int> view = values;
   std::sort(std::begin(view), std::end(view));
   check(values[0] == 1 && values[2] == 3);
-  for (auto& value : view) value *= 2;
+  for (auto& value : view)
+    value *= 2;
   ArrayView<const int> readonly = view;
   check(std::accumulate(readonly.begin(), readonly.end(), 0) == 12);
   const ArrayView<int> mutable_elements = view;
@@ -53,9 +56,9 @@ int main() {
   check(readonly.data() == dynamic.data());
   std::array<int, 0> empty_array{};
   std::vector<int> empty_vector;
-  for (ArrayView<int> empty : {ArrayView<int>{}, ArrayView<int>{nullptr, 0},
-                              ArrayView<int>{values.data(), 0}, ArrayView<int>{empty_array},
-                              ArrayView<int>{empty_vector}}) {
+  for (ArrayView<int> empty :
+       {ArrayView<int>{}, ArrayView<int>{nullptr, 0}, ArrayView<int>{values.data(), 0},
+        ArrayView<int>{empty_array}, ArrayView<int>{empty_vector}}) {
     check(empty.empty() && empty.begin() == empty.end());
   }
 }

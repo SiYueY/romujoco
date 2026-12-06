@@ -8,11 +8,13 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-}
+}  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2) return 1;
+  if (argc != 2)
+    return 1;
   const auto timer = mjcb_time;
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
@@ -26,8 +28,9 @@ int main(int argc, char** argv) {
   std::array<mjtNum, 6> force{};
   mj_contactForce(&model, &data, 0, force.data());
   check(sensor.sensordata(data)[0] == 1 && force[0] > 0 &&
-        std::abs(sensor.sensordata(data)[1] - force[0]) < 1e-10 &&
-        info.sensor("touch").sensordata(data)[0] > 0, "Native contact force and sensors");
+            std::abs(sensor.sensordata(data)[1] - force[0]) < 1e-10 &&
+            info.sensor("touch").sensordata(data)[0] > 0,
+        "Native contact force and sensors");
   // Contact frame normal force is not a world-frame six-vector.
   // MuJoCo 3.17 detects up to margin+gap, activates only below margin.
   data.qpos[2] = .125;
@@ -47,11 +50,13 @@ int main(int argc, char** argv) {
   wrench[0] = 2;
   dof_force[0] = 3;
   simulation->step();
-  check(data.qvel[0] > 0 && wrench[0] == 2 && dof_force[0] == 3, "COM wrench and DOF force act and persist");
+  check(data.qvel[0] > 0 && wrench[0] == 2 && dof_force[0] == 3,
+        "COM wrench and DOF force act and persist");
   std::fill(wrench.begin(), wrench.end(), 0);
   std::fill(dof_force.begin(), dof_force.end(), 0);
   std::array<mjtNum, 3> applied_force{1, 0, 0}, torque{}, point{0, 0, 1};
-  mj_applyFT(&model, &data, applied_force.data(), torque.data(), point.data(), body.id(), data.qfrc_applied);
+  mj_applyFT(&model, &data, applied_force.data(), torque.data(), point.data(), body.id(),
+             data.qfrc_applied);
   check(dof_force[0] != 0, "Native arbitrary point force targets caller-selected DOF array");
   simulation->reset();
   check(wrench[0] == 0 && dof_force[0] == 0, "Native reset clears applied inputs");

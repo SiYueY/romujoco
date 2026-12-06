@@ -8,11 +8,13 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-}
+}  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2) return 1;
+  if (argc != 2)
+    return 1;
   using Stepper = romujoco::Stepper;
   using Status = Stepper::Status;
   using Clock = std::chrono::steady_clock;
@@ -33,20 +35,24 @@ int main(int argc, char** argv) {
   check(stepper.advance(*simulation) == Status::kOk && simulation->time() == .002,
         "Due predicate leads to exactly one native step");
   check(!stepper.step_due(*simulation) && stepper.advance(*simulation) == Status::kNotDue &&
-        simulation->time() == .002, "Paced not-due is zero steps");
+            simulation->time() == .002,
+        "Paced not-due is zero steps");
   const auto deadline = stepper.next_step_deadline(*simulation);
   check(deadline > Clock::now(), "Paced monotonic deadline");
   stepper.request_single_step();
   stepper.resume();
-  check(!stepper.step_due(*simulation), "Running request ignored; redundant resume does not reanchor");
+  check(!stepper.step_due(*simulation),
+        "Running request ignored; redundant resume does not reanchor");
   stepper.pause();
   check(stepper.is_paused() && !stepper.step_due(*simulation) &&
-        stepper.advance(*simulation) == Status::kPaused &&
-        stepper.next_step_deadline(*simulation) == Clock::time_point::max(), "Pause is zero steps");
+            stepper.advance(*simulation) == Status::kPaused &&
+            stepper.next_step_deadline(*simulation) == Clock::time_point::max(),
+        "Pause is zero steps");
   stepper.request_single_step();
   stepper.request_single_step();
   check(stepper.step_due(*simulation) && stepper.advance(*simulation) == Status::kOk &&
-        simulation->time() == .004 && stepper.is_paused(), "One pending bit, one paused step");
+            simulation->time() == .004 && stepper.is_paused(),
+        "One pending bit, one paused step");
   check(stepper.advance(*simulation) == Status::kPaused && simulation->time() == .004,
         "Pending request consumed once");
   stepper.request_single_step();
@@ -68,5 +74,6 @@ int main(int argc, char** argv) {
   stepper.resync(*simulation);
   check(stepper.get_speed_measured() == -1 && stepper.step_due(*simulation), "Reset resync");
   check(mjcb_time == timer, "Stepper does not alter global timer");
-  std::cout << "Stepper shared predicate, manual/paced, pause/single-step/speed and 0/1 steps PASS\n";
+  std::cout
+      << "Stepper shared predicate, manual/paced, pause/single-step/speed and 0/1 steps PASS\n";
 }

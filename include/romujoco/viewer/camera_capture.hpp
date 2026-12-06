@@ -1,7 +1,7 @@
 #pragma once
 
-#include <romujoco/view.hpp>
 #include <mujoco/mujoco.h>
+#include <romujoco/view.hpp>
 
 #include <array>
 #include <memory>
@@ -23,8 +23,8 @@ struct CameraFrameInfo {
 // EGL context/surfaces/API are restored; same-thread GLX interop is unsupported.
 class __attribute__((visibility("default"))) CameraCapture {
  public:
-  static std::unique_ptr<CameraCapture> create(const mjModel& model, int camera_id,
-                                               int width, int height, std::string& error);
+  static std::unique_ptr<CameraCapture> create(const mjModel& model, int camera_id, int width,
+                                               int height, std::string& error);
   ~CameraCapture();
   CameraCapture(const CameraCapture&) = delete;
   CameraCapture& operator=(const CameraCapture&) = delete;

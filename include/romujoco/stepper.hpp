@@ -12,7 +12,8 @@ class __attribute__((visibility("default"))) Stepper {
   enum class Status { kOk, kNotDue, kPaused, kAutoReset, kDiverged };
 
   bool step_due(const Simulation& simulation) const noexcept;
-  std::chrono::steady_clock::time_point next_step_deadline(const Simulation& simulation) const noexcept;
+  std::chrono::steady_clock::time_point next_step_deadline(
+      const Simulation& simulation) const noexcept;
   Status advance(Simulation& simulation);
   void resync(const Simulation& simulation) noexcept;
   void set_paced(bool paced) noexcept;
@@ -26,8 +27,10 @@ class __attribute__((visibility("default"))) Stepper {
 
  private:
   using Clock = std::chrono::steady_clock;
-  __attribute__((visibility("hidden"))) bool basis_changed(const Simulation& simulation) const noexcept;
-  __attribute__((visibility("hidden"))) bool due(const Simulation& simulation, Clock::time_point now) const noexcept;
+  __attribute__((visibility("hidden"))) bool basis_changed(
+      const Simulation& simulation) const noexcept;
+  __attribute__((visibility("hidden"))) bool due(const Simulation& simulation,
+                                                 Clock::time_point now) const noexcept;
   __attribute__((visibility("hidden"))) void invalidate_anchor() noexcept;
 
   bool paced_ = true;

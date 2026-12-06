@@ -1,7 +1,7 @@
 #pragma once
 
-#include <romujoco/view.hpp>
 #include <mujoco/mujoco.h>
+#include <romujoco/view.hpp>
 
 #include <cassert>
 
@@ -17,7 +17,8 @@ class Joint {
   ArrayView<const mjtNum> qpos(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = qpos_count_;
-    return count ? ArrayView<const mjtNum>(data.qpos + qpos_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.qpos + qpos_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<mjtNum> qpos(mjData& data) const noexcept {
     assert(&data == bound_data_);
@@ -42,17 +43,20 @@ class Joint {
   ArrayView<const mjtNum> qfrc_bias(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_bias + dof_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.qfrc_bias + dof_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<const mjtNum> qfrc_actuator(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_actuator + dof_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.qfrc_actuator + dof_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<const mjtNum> qfrc_applied(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_applied + dof_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.qfrc_applied + dof_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<mjtNum> qfrc_applied(mjData& data) const noexcept {
     assert(&data == bound_data_);
@@ -62,8 +66,7 @@ class Joint {
 
  private:
   friend class ModelInfo;
-  Joint(const mjModel& model, const mjData& data, int id) noexcept
-      : bound_data_(&data), id_(id) {
+  Joint(const mjModel& model, const mjData& data, int id) noexcept : bound_data_(&data), id_(id) {
     assert(id >= 0 && id < model.njnt);
     type_ = model.jnt_type[id];
     qpos_adr_ = model.jnt_qposadr[id];
@@ -78,10 +81,11 @@ class Joint {
 };
 
 // Output is caller-ordered and must not alias native source blocks.
-__attribute__((visibility("default")))
-bool gather_qpos(ArrayView<const Joint> joints, const mjData& data, ArrayView<mjtNum> output);
-__attribute__((visibility("default")))
-bool gather_qvel(ArrayView<const Joint> joints, const mjData& data, ArrayView<mjtNum> output);
+__attribute__((visibility("default"))) bool gather_qpos(ArrayView<const Joint> joints,
+                                                        const mjData& data,
+                                                        ArrayView<mjtNum> output);
+__attribute__((visibility("default"))) bool gather_qvel(ArrayView<const Joint> joints,
+                                                        const mjData& data,
+                                                        ArrayView<mjtNum> output);
 
 }  // namespace romujoco
-

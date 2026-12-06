@@ -10,7 +10,7 @@ namespace romujoco {
 
 // Borrowed contiguous storage. Constness applies to elements, as with span.
 // The caller keeps the storage alive and does not invalidate its addresses.
-template<class T>
+template <class T>
 class ArrayView {
  public:
   constexpr ArrayView() noexcept = default;
@@ -18,35 +18,35 @@ class ArrayView {
     assert(data || size == 0);
   }
 
-  template<class U, std::enable_if_t<std::is_convertible_v<U(*)[], T(*)[]>, int> = 0>
+  template <class U, std::enable_if_t<std::is_convertible_v<U (*)[], T (*)[]>, int> = 0>
   constexpr ArrayView(ArrayView<U> other) noexcept : ArrayView(other.data(), other.size()) {}
 
-  template<class U, std::size_t N,
-           std::enable_if_t<std::is_convertible_v<U(*)[], T(*)[]>, int> = 0>
+  template <class U, std::size_t N,
+            std::enable_if_t<std::is_convertible_v<U (*)[], T (*)[]>, int> = 0>
   constexpr ArrayView(std::array<U, N>& values) noexcept : ArrayView(values.data(), N) {}
 
-  template<class U, std::size_t N,
-           std::enable_if_t<std::is_convertible_v<const U(*)[], T(*)[]>, int> = 0>
+  template <class U, std::size_t N,
+            std::enable_if_t<std::is_convertible_v<const U (*)[], T (*)[]>, int> = 0>
   constexpr ArrayView(const std::array<U, N>& values) noexcept : ArrayView(values.data(), N) {}
 
-  template<class U, std::size_t N>
+  template <class U, std::size_t N>
   ArrayView(std::array<U, N>&&) = delete;
-  template<class U, std::size_t N>
+  template <class U, std::size_t N>
   ArrayView(const std::array<U, N>&&) = delete;
 
-  template<class U, class A,
-           std::enable_if_t<!std::is_same_v<U, bool> &&
-                            std::is_convertible_v<U(*)[], T(*)[]>, int> = 0>
+  template <class U, class A,
+            std::enable_if_t<!std::is_same_v<U, bool> && std::is_convertible_v<U (*)[], T (*)[]>,
+                             int> = 0>
   ArrayView(std::vector<U, A>& values) noexcept : ArrayView(values.data(), values.size()) {}
 
-  template<class U, class A,
-           std::enable_if_t<!std::is_same_v<U, bool> &&
-                            std::is_convertible_v<const U(*)[], T(*)[]>, int> = 0>
+  template <class U, class A,
+            std::enable_if_t<
+                !std::is_same_v<U, bool> && std::is_convertible_v<const U (*)[], T (*)[]>, int> = 0>
   ArrayView(const std::vector<U, A>& values) noexcept : ArrayView(values.data(), values.size()) {}
 
-  template<class U, class A>
+  template <class U, class A>
   ArrayView(std::vector<U, A>&&) = delete;
-  template<class U, class A>
+  template <class U, class A>
   ArrayView(const std::vector<U, A>&&) = delete;
 
   constexpr T* data() const noexcept { return data_; }

@@ -8,10 +8,16 @@
 #include <thread>
 
 int main(int argc, char** argv) {
-  if (argc != 2) { std::cerr << "Usage: realtime MODEL\n"; return 1; }
+  if (argc != 2) {
+    std::cerr << "Usage: realtime MODEL\n";
+    return 1;
+  }
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
-  if (!simulation) { std::cerr << error << '\n'; return 1; }
+  if (!simulation) {
+    std::cerr << error << '\n';
+    return 1;
+  }
   romujoco::Stepper stepper;
   romujoco::PeriodicTrigger control(5 * simulation->model().opt.timestep);
   const auto begin = std::chrono::steady_clock::now();
@@ -32,10 +38,13 @@ int main(int argc, char** argv) {
         return 1;
       }
       ++steps;
-      if (steps == 1) stepper.resume();
+      if (steps == 1)
+        stepper.resume();
     }
-    if (steps < 200) std::this_thread::sleep_until(std::min(stepper.next_step_deadline(*simulation),
-        std::chrono::steady_clock::now() + std::chrono::milliseconds(5)));
+    if (steps < 200)
+      std::this_thread::sleep_until(
+          std::min(stepper.next_step_deadline(*simulation),
+                   std::chrono::steady_clock::now() + std::chrono::milliseconds(5)));
   }
   const auto wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
   const auto cpu = double(std::clock() - cpu_begin) / CLOCKS_PER_SEC;

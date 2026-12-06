@@ -10,13 +10,17 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-mjtNum sentinel_timer() { return 123; }
+mjtNum sentinel_timer() {
+  return 123;
 }
+}  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3) return 1;
+  if (argc != 3)
+    return 1;
   using Native = romujoco::viewer::Simulate;
   using Clock = std::chrono::steady_clock;
   static_assert(!std::is_default_constructible_v<Native>);
@@ -39,8 +43,10 @@ int main(int argc, char** argv) {
   check(!Native::attach(*simulation, std::string_view("bad\0name", 8), error), "NUL display name");
   check(!Native::attach(*simulation, std::string(1000, 'x'), error), "Display name capacity");
   auto native = Native::attach(*simulation, "RoMuJoCo native lifecycle test", error);
-  check(native && error.empty() && !native->is_ready() && !native->is_running(), "Nonblocking attach");
-  check(!Native::attach(*independent, "second", error) && !error.empty(), "One active Native per process");
+  check(native && error.empty() && !native->is_ready() && !native->is_running(),
+        "Nonblocking attach");
+  check(!Native::attach(*independent, "second", error) && !error.empty(),
+        "One active Native per process");
   check(mjcb_time == sentinel_timer, "Attach does not modify timer");
   const auto not_ready = native->sync();
   check(!not_ready.requires_forward && !not_ready.model_changed && !not_ready.reset_or_time_change,
@@ -57,13 +63,16 @@ int main(int argc, char** argv) {
     // readiness wait; no blocking official Load/condition-variable wait exists.
     std::thread waiter([&] {
       const auto deadline = Clock::now() + std::chrono::milliseconds(20);
-      while (!native->is_ready() && Clock::now() < deadline) std::this_thread::sleep_for(std::chrono::milliseconds(1));
-      if (native->is_ready()) failure.store(1);
+      while (!native->is_ready() && Clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      if (native->is_ready())
+        failure.store(1);
       native->request_close();
     });
     waiter.join();
     native->render_loop();
-    check(failure.load() == 0 && simulation->time() == 0, "Application readiness timeout cancels startup");
+    check(failure.load() == 0 && simulation->time() == 0,
+          "Application readiness timeout cancels startup");
   } else {
     std::thread writer([&] {
       try {
@@ -72,7 +81,9 @@ int main(int argc, char** argv) {
         while (!native->is_ready()) {
           entered |= native->is_running();
           if ((entered && !native->is_running()) || Clock::now() >= deadline) {
-            failure.store(1); native->request_close(); return;
+            failure.store(1);
+            native->request_close();
+            return;
           }
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
@@ -94,7 +105,13 @@ int main(int argc, char** argv) {
         native->request_close();
       }
     });
-    try { native->render_loop(); } catch (...) { native->request_close(); writer.join(); throw; }
+    try {
+      native->render_loop();
+    } catch (...) {
+      native->request_close();
+      writer.join();
+      throw;
+    }
     writer.join();
     check(failure.load() == 0 && steps.load() == 20 && !native->is_ready() && !native->is_running(),
           "Ready, single writer, close and join");

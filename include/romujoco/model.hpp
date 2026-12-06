@@ -1,11 +1,11 @@
 #pragma once
 
-#include <romujoco/joint.hpp>
 #include <romujoco/actuator.hpp>
-#include <romujoco/sensor.hpp>
 #include <romujoco/body.hpp>
-#include <romujoco/site.hpp>
 #include <romujoco/camera.hpp>
+#include <romujoco/joint.hpp>
+#include <romujoco/sensor.hpp>
+#include <romujoco/site.hpp>
 
 #include <string_view>
 
@@ -42,4 +42,3 @@ class __attribute__((visibility("default"))) ModelInfo {
 };
 
 }  // namespace romujoco
-

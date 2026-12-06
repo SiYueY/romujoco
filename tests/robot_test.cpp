@@ -10,25 +10,30 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-template<class Function>
+template <class Function>
 double elapsed_ms(Function action) {
   const auto begin = std::chrono::steady_clock::now();
   action();
-  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
+  return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin)
+      .count();
 }
-}
+}  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2 && argc != 3) return 1;
-  if (argc == 3) mj_loadPluginLibrary(argv[2]);
+  if (argc != 2 && argc != 3)
+    return 1;
+  if (argc == 3)
+    mj_loadPluginLibrary(argv[2]);
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
   auto& model = simulation->model();
   auto& data = simulation->data();
-  if (model.nkey) check(simulation->reset(0), "Robot keyframe reset");
+  if (model.nkey)
+    check(simulation->reset(0), "Robot keyframe reset");
   const auto info = simulation->model_info();
   std::vector<romujoco::Joint> joints;
   std::vector<romujoco::Actuator> actuators;
@@ -45,10 +50,12 @@ int main(int argc, char** argv) {
   controls.reserve(model.nu);
   for (const auto& actuator : actuators) {
     const auto block = actuator.ctrl(data);
-    if (!block.empty()) controls.insert(controls.end(), block.begin(), block.end());
+    if (!block.empty())
+      controls.insert(controls.end(), block.begin(), block.end());
   }
   check(romujoco::gather_qpos(joints, data, q) && romujoco::gather_qvel(joints, data, v) &&
-        romujoco::scatter_ctrl(actuators, controls, data), "Robot native block gathering");
+            romujoco::scatter_ctrl(actuators, controls, data),
+        "Robot native block gathering");
   std::size_t offset = 0;
   for (const auto& joint : joints) {
     const auto block = joint.qpos(data);
@@ -62,10 +69,17 @@ int main(int argc, char** argv) {
   mj_getState(&model, &data, initial.data(), mjSTATE_INTEGRATION);
   mj_setState(&model, raw.get(), initial.data(), mjSTATE_INTEGRATION);
   mj_forward(&model, raw.get());
-  const auto raw_ms = elapsed_ms([&] { for (int i = 0; i < 200; ++i) mj_step(&model, raw.get()); });
-  const auto sdk_ms = elapsed_ms([&] { for (int i = 0; i < 200; ++i) simulation->step(); });
+  const auto raw_ms = elapsed_ms([&] {
+    for (int i = 0; i < 200; ++i)
+      mj_step(&model, raw.get());
+  });
+  const auto sdk_ms = elapsed_ms([&] {
+    for (int i = 0; i < 200; ++i)
+      simulation->step();
+  });
   check(data.time == raw->time && std::equal(data.qpos, data.qpos + model.nq, raw->qpos) &&
-        std::equal(data.qvel, data.qvel + model.nv, raw->qvel), "Raw and SDK physics must match exactly");
+            std::equal(data.qvel, data.qvel + model.nv, raw->qvel),
+        "Raw and SDK physics must match exactly");
   std::vector<mjtNum> raw_state(initial.size()), sdk_state(initial.size());
   mj_getState(&model, raw.get(), raw_state.data(), mjSTATE_INTEGRATION);
   mj_getState(&model, &data, sdk_state.data(), mjSTATE_INTEGRATION);
@@ -73,18 +87,21 @@ int main(int argc, char** argv) {
   volatile mjtNum checksum = 0;
   const auto raw_access_ms = elapsed_ms([&] {
     for (int i = 0; i < 10000; ++i) {
-      for (const auto& joint : joints) checksum += data.qpos[model.jnt_qposadr[joint.id()]];
+      for (const auto& joint : joints)
+        checksum += data.qpos[model.jnt_qposadr[joint.id()]];
     }
   });
   const auto bound_access_ms = elapsed_ms([&] {
     for (int i = 0; i < 10000; ++i) {
-      for (const auto& joint : joints) checksum += joint.qpos(data)[0];
+      for (const auto& joint : joints)
+        checksum += joint.qpos(data)[0];
     }
   });
   const auto gather_ms = elapsed_ms([&] {
     for (int i = 0; i < 10000; ++i) {
       check(romujoco::gather_qpos(joints, data, q) && romujoco::gather_qvel(joints, data, v) &&
-            romujoco::scatter_ctrl(actuators, controls, data), "Repeated robot access");
+                romujoco::scatter_ctrl(actuators, controls, data),
+            "Repeated robot access");
     }
   });
   simulation->forward();
@@ -92,7 +109,8 @@ int main(int argc, char** argv) {
   for (int id = 0; id < model.nsensor; ++id) {
     const auto block = info.sensor(id).sensordata(data);
     check(block.size() == static_cast<std::size_t>(model.sensor_dim[id]) &&
-          (block.empty() || block.data() == data.sensordata + model.sensor_adr[id]), "Real sensor layout");
+              (block.empty() || block.data() == data.sensordata + model.sensor_adr[id]),
+          "Real sensor layout");
   }
   for (int id = 0; id < model.nbody; ++id)
     check(info.body(id).xpos(data).data() == data.xpos + 3 * id, "Real body pose binding");
@@ -106,12 +124,15 @@ int main(int argc, char** argv) {
   stepper.pause();
   stepper.request_single_step();
   check(stepper.advance(*simulation) == romujoco::Stepper::Status::kOk &&
-        simulation->time() == model.opt.timestep && stepper.is_paused(), "Real fixture single step");
-  simulation->reset(); stepper.resync(*simulation);
+            simulation->time() == model.opt.timestep && stepper.is_paused(),
+        "Real fixture single step");
+  simulation->reset();
+  stepper.resync(*simulation);
   check(!stepper.step_due(*simulation), "Reset and resync preserve pause and clear pending step");
   stepper.resume();
   check(stepper.advance(*simulation) == romujoco::Stepper::Status::kOk &&
-        simulation->time() == model.opt.timestep, "Real fixture resumes after reset");
+            simulation->time() == model.opt.timestep,
+        "Real fixture resumes after reset");
   std::cout << argv[1] << " nq=" << model.nq << " nv=" << model.nv << " nu=" << model.nu
             << " raw_200_steps_ms=" << raw_ms << " sdk_200_steps_ms=" << sdk_ms
             << " raw_access_ms=" << raw_access_ms << " bound_access_ms=" << bound_access_ms

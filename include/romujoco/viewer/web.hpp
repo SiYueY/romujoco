@@ -27,7 +27,7 @@ class __attribute__((visibility("default"))) Web {
   };
 
   static std::unique_ptr<Web> start(Simulation& simulation, const Config& config,
-                                     std::string& error);
+                                    std::string& error);
   ~Web();
   Web(const Web&) = delete;
   Web& operator=(const Web&) = delete;

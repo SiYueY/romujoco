@@ -45,3 +45,27 @@ foreach(cache IN ITEMS "${WEB_BUILD}/web-negative/bad.whl" "${WEB_BUILD}/web-neg
   endif()
 endforeach()
 message(STATUS "35 official asset/notice hashes, original page, missing/corrupt cache rejection PASS")
+
+# Regenerate in an isolated build subtree with intentionally stale files.
+# The same verified wheel is used; never mutate the installed or main build assets.
+if(NOT WEB_WHEEL)
+  set(WEB_WHEEL "${WEB_BUILD}/downloads/mujoco-3.17.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl")
+endif()
+set(scratch "${WEB_BUILD}/web-negative/regeneration")
+file(MAKE_DIRECTORY "${scratch}/web" "${scratch}/web-wheel/mujoco/experimental/studio/web/dist")
+file(WRITE "${scratch}/web/stale-debug.txt" "stale")
+file(WRITE "${scratch}/web-wheel/mujoco/experimental/studio/web/dist/stale-extracted.txt" "stale")
+file(WRITE "${scratch}/run.cmake"
+  "cmake_minimum_required(VERSION 3.22)\nset(CMAKE_CURRENT_BINARY_DIR \"${scratch}\")\ninclude(\"${WEB_SOURCE}/cmake/prepare_web_assets.cmake\")\nromujoco_prepare_web_assets(\"${scratch}/web\")\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" "-DROMUJOCO_WEB_WHEEL:FILEPATH=${WEB_WHEEL}"
+  -P "${scratch}/run.cmake" RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
+if(NOT status EQUAL 0)
+  message(FATAL_ERROR "Web resource regeneration failed: ${out}${err}")
+endif()
+file(READ "${scratch}/web/romujoco-web.json" regenerated)
+string(JSON regenerated_count LENGTH "${regenerated}" files)
+if(NOT regenerated_count EQUAL 35 OR EXISTS "${scratch}/web/stale-debug.txt"
+    OR EXISTS "${scratch}/web/stale-extracted.txt" OR NOT regenerated STREQUAL manifest)
+  message(FATAL_ERROR "Regenerated web resources contain stale or different files")
+endif()
+message(STATUS "Web asset regeneration removes stale generated/extracted files PASS")

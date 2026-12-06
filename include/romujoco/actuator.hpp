@@ -1,7 +1,7 @@
 #pragma once
 
-#include <romujoco/view.hpp>
 #include <mujoco/mujoco.h>
+#include <romujoco/view.hpp>
 
 #include <cassert>
 
@@ -17,7 +17,8 @@ class Actuator {
   ArrayView<const mjtNum> ctrl(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = ctrl_count_;
-    return count ? ArrayView<const mjtNum>(data.ctrl + ctrl_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.ctrl + ctrl_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<mjtNum> ctrl(mjData& data) const noexcept {
     assert(&data == bound_data_);
@@ -37,17 +38,20 @@ class Actuator {
   ArrayView<const mjtNum> force(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_force + out_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.actuator_force + out_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<const mjtNum> length(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_length + out_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.actuator_length + out_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
   ArrayView<const mjtNum> velocity(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_velocity + out_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? ArrayView<const mjtNum>(data.actuator_velocity + out_adr_, count)
+                 : ArrayView<const mjtNum>{};
   }
 
  private:
@@ -55,9 +59,12 @@ class Actuator {
   Actuator(const mjModel& model, const mjData& data, int id) noexcept
       : bound_data_(&data), id_(id) {
     assert(id >= 0 && id < model.nactuator);
-    ctrl_adr_ = model.actuator_ctrladr[id]; ctrl_count_ = model.actuator_ctrlnum[id];
-    act_adr_ = model.actuator_actadr[id]; act_count_ = model.actuator_actnum[id];
-    out_adr_ = model.actuator_outadr[id]; out_count_ = model.actuator_outnum[id];
+    ctrl_adr_ = model.actuator_ctrladr[id];
+    ctrl_count_ = model.actuator_ctrlnum[id];
+    act_adr_ = model.actuator_actadr[id];
+    act_count_ = model.actuator_actnum[id];
+    out_adr_ = model.actuator_outadr[id];
+    out_count_ = model.actuator_outnum[id];
   }
   const mjData* bound_data_;
   int id_;
@@ -66,8 +73,8 @@ class Actuator {
 
 // Validates all lengths and duplicate nonempty targets before any writes.
 // Input must not alias native destination blocks.
-__attribute__((visibility("default")))
-bool scatter_ctrl(ArrayView<const Actuator> actuators, ArrayView<const mjtNum> input, mjData& data);
+__attribute__((visibility("default"))) bool scatter_ctrl(ArrayView<const Actuator> actuators,
+                                                         ArrayView<const mjtNum> input,
+                                                         mjData& data);
 
 }  // namespace romujoco
-

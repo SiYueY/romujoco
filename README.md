@@ -109,8 +109,9 @@ changes. Official JS/WASM/material/font assets remain unchanged. The original
 page was verified first with actual G1/BCR browsers. Its canvas Request control
 stays spectator UI; the four HTML buttons are the SDK control entry.
 
-Optional W0 engineering targets (`ROMUJOCO_BUILD_W0_TESTS=ON`) are private,
-never installed, and remain separate from formal SDK tests and release gates.
+The W0 feasibility implementation is retained in Git history (commits
+1044584 and 23624bb) and its recorded evidence. Current qualification uses
+the formal Web Viewer implementation, not a second test Host.
 `tests/engineering_qualification.cmake` checks a clean Core-only build/prefix;
 `tests/sdk_qualification.cmake` checks the actual enabled installed SDK.
 Independent model inspection/validation/conversion is available with
@@ -434,3 +435,13 @@ its native physics, Native, Camera and LiDAR are exercised. The fixed official
 Web client cannot load that simulation plugin, so Web diagnoses rejection
 without stopping local physics. The SDK does not ship robot assets or add a
 plugin loader. FR3, G1 and BCR also run two actual official browser renderers.
+
+
+### Source quality
+
+RoMuJoCo-owned C++ uses C++17, the naming rules of the public API, and the
+repository's `.clang-format` (Google-derived, 100 columns). With clang-format
+14 installed, run `cmake --build <build-dir> --target format-check` after
+configuring. The target checks only project C++ files, not third-party code or
+generated assets. Review resource ownership, exception paths, thread boundaries,
+and native API contracts separately from formatting.

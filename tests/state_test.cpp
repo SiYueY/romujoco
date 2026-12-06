@@ -8,17 +8,19 @@
 
 namespace {
 void check(bool value, const char* diagnostic) {
-  if (!value) throw std::runtime_error(diagnostic);
+  if (!value)
+    throw std::runtime_error(diagnostic);
 }
 std::vector<mjtNum> state(const romujoco::Simulation& simulation) {
   std::vector<mjtNum> values(mj_stateSize(&simulation.model(), mjSTATE_INTEGRATION));
   mj_getState(&simulation.model(), &simulation.data(), values.data(), mjSTATE_INTEGRATION);
   return values;
 }
-}
+}  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2) return 1;
+  if (argc != 2)
+    return 1;
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
@@ -31,7 +33,8 @@ int main(int argc, char** argv) {
     check(!simulation->reset(id), "Invalid keyframe id rejected");
     check(state(*simulation) == before_invalid, "Invalid id must preserve integration state");
   }
-  for (const auto& name : {std::string{}, std::string("absent"), std::string("initial\0other", 13)}) {
+  for (const auto& name :
+       {std::string{}, std::string("absent"), std::string("initial\0other", 13)}) {
     check(!simulation->reset(name), "Invalid keyframe name rejected");
     check(state(*simulation) == before_invalid, "Invalid name must preserve integration state");
   }
@@ -43,7 +46,8 @@ int main(int argc, char** argv) {
   }
   simulation->data().qvel[0] = 1;
   const auto saved = state(*simulation);
-  for (int i = 0; i < 10; ++i) simulation->step();
+  for (int i = 0; i < 10; ++i)
+    simulation->step();
   simulation->forward();
   check(simulation->data().xpos[3] > 0, "Moved derived pose");
   mj_setState(&simulation->model(), &simulation->data(), saved.data(), mjSTATE_INTEGRATION);
@@ -62,7 +66,8 @@ int main(int argc, char** argv) {
       mj_step(&simulation->model(), reference.get());
       check(simulation->time() == reference->time, "One native time advance");
       check(simulation->data().qpos[0] == reference->qpos[0] &&
-            simulation->data().qvel[0] == reference->qvel[0], "Native step state equivalence");
+                simulation->data().qvel[0] == reference->qvel[0],
+            "Native step state equivalence");
     }
   }  // Independent consumer ends before owner replacement.
   auto replacement = romujoco::Simulation::load(argv[1], error);
@@ -71,5 +76,6 @@ int main(int argc, char** argv) {
   check(simulation->time() == 0, "Replacement starts with native initial state");
   simulation->step();
   check(std::abs(simulation->time() - .002) < 1e-14, "Replacement can step");
-  std::cout << "Keyframes, no-write reset, native state/forward, 1000 native steps and replacement PASS\n";
+  std::cout << "Keyframes, no-write reset, native state/forward, 1000 native steps and replacement "
+               "PASS\n";
 }

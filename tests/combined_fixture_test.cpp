@@ -14,17 +14,20 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-}
+}  // namespace
 
 // A real UI thread and one physics writer exercise all enabled consumers on
 // the unchanged fixture. Models without a fixed camera/named site report that
 // boundary explicitly; the small observation fixture requires both modalities.
 int main(int argc, char** argv) {
-  if (argc != 3 && argc != 4) return 1;
+  if (argc != 3 && argc != 4)
+    return 1;
   try {
-    if (argc == 4) mj_loadPluginLibrary(argv[3]);
+    if (argc == 4)
+      mj_loadPluginLibrary(argv[3]);
     std::string error;
     auto simulation = romujoco::Simulation::load(argv[1], error);
     check(bool(simulation), error.c_str());
@@ -50,7 +53,8 @@ int main(int argc, char** argv) {
           check(!web && error.find("plugin") != std::string::npos,
                 "Fixed official WASM must diagnose unsupported native plugins");
           std::cout << "Web unavailable: " << error << '\n';
-        } else check(bool(web), error.c_str());
+        } else
+          check(bool(web), error.c_str());
         std::unique_ptr<romujoco::viewer::CameraCapture> camera;
         for (int id = 0; id < model.ncam && !camera; ++id) {
           if (model.cam_projection[id] == mjPROJ_PERSPECTIVE)
@@ -66,7 +70,8 @@ int main(int argc, char** argv) {
         std::unique_ptr<romujoco::Lidar> lidar;
         for (int id = 0; id < model.nsite && !lidar; ++id) {
           const auto* name = mj_id2name(&model, mjOBJ_SITE, id);
-          if (name) lidar = romujoco::Lidar::create(model, name, lidar_config, error);
+          if (name)
+            lidar = romujoco::Lidar::create(model, name, lidar_config, error);
         }
         if (!lidar) {
           for (int id = 0; id < model.nsite; ++id)
@@ -84,54 +89,72 @@ int main(int argc, char** argv) {
         for (int boundary = 0; boundary < 24; ++boundary) {
           const auto change = native->sync();
           check(!change.model_changed, "No model edit in deterministic fixture run");
-          if (change.requires_forward) simulation->forward();
+          if (change.requires_forward)
+            simulation->forward();
           if (boundary == 12) {
             simulation->reset();
             stepper.resync(*simulation);
-            if (web) check(web->restart_model(error), error.c_str());
+            if (web)
+              check(web->restart_model(error), error.c_str());
           }
           if (model.nbody > 1) {
             check(simulation->data().xfrc_applied[6] == 0, "Native clears old applied wrench");
             simulation->data().xfrc_applied[6] = .01;
           }
           check(stepper.step_due(*simulation) &&
-                stepper.advance(*simulation) == romujoco::Stepper::Status::kOk,
+                    stepper.advance(*simulation) == romujoco::Stepper::Status::kOk,
                 "One authoritative Stepper advance per boundary");
           ++steps;
           simulation->forward();
           if (camera) {
             check(camera->capture(simulation->data(), rgb, depth, pixels, camera_info) &&
-                  camera_info.time == simulation->time(), "Combined Camera freshness");
+                      camera_info.time == simulation->time(),
+                  "Combined Camera freshness");
             ++captures;
           }
           if (lidar) {
             check(lidar->scan(simulation->data(), ranges, lidar_info, ids) &&
-                  lidar_info.time == simulation->time(), "Combined LiDAR freshness");
+                      lidar_info.time == simulation->time(),
+                  "Combined LiDAR freshness");
             for (int ray = 0; ray < 16; ++ray) {
               mjtNum direction[3];
-              mju_mulMatVec3(direction, lidar_info.world_from_sensor.data(), lidar->directions().data() + 3 * ray);
+              mju_mulMatVec3(direction, lidar_info.world_from_sensor.data(),
+                             lidar->directions().data() + 3 * ray);
               int id = -1;
-              auto distance = mj_ray(&model, &simulation->data(), lidar_info.world_position.data(), direction,
-                                     lidar_config.geom_group.data(), true, -1, &id, nullptr);
+              auto distance =
+                  mj_ray(&model, &simulation->data(), lidar_info.world_position.data(), direction,
+                         lidar_config.geom_group.data(), true, -1, &id, nullptr);
               if (!std::isfinite(distance) || distance < 0 || distance > lidar_config.range_max) {
-                distance = -1; id = -1;
+                distance = -1;
+                id = -1;
               }
               check(distance == ranges[ray] && id == ids[ray], "Combined scan matches native ray");
             }
             ++scans;
           }
-          if (web) { web->publish(); ++publications; }
+          if (web) {
+            web->publish();
+            ++publications;
+          }
         }
-        if (web) web->stop();
+        if (web)
+          web->stop();
         // Writer-owned Camera contexts, Web network thread and scan workspace
         // all disappear before the UI returns and the global timer is restored.
       } catch (const std::exception& exception) {
-        std::cerr << exception.what() << '\n'; failed.store(true);
+        std::cerr << exception.what() << '\n';
+        failed.store(true);
       }
       native->request_close();
     });
-    try { native->render_loop(); }
-    catch (...) { ui_done.store(true); native->request_close(); writer.join(); throw; }
+    try {
+      native->render_loop();
+    } catch (...) {
+      ui_done.store(true);
+      native->request_close();
+      writer.join();
+      throw;
+    }
     ui_done.store(true);
     writer.join();
     native.reset();
@@ -139,9 +162,10 @@ int main(int argc, char** argv) {
           "Combined teardown and global callback restoration");
     independent->step();
     simulation->step();
-    std::cout << "Combined PASS steps=" << steps << " camera=" << captures
-              << " lidar=" << scans << " web=" << publications << '\n';
+    std::cout << "Combined PASS steps=" << steps << " camera=" << captures << " lidar=" << scans
+              << " web=" << publications << '\n';
   } catch (const std::exception& exception) {
-    std::cerr << exception.what() << '\n'; return 1;
+    std::cerr << exception.what() << '\n';
+    return 1;
   }
 }

@@ -72,7 +72,7 @@ def main():
             build.mkdir()
             stages = results["configurations"][name] = {}
             command = ["cmake", "-S", source, "-B", build, f"-DCMAKE_BUILD_TYPE={configuration}",
-                       "-DBUILD_TESTING=ON", "-DROMUJOCO_BUILD_W0_TESTS=OFF", "-DROMUJOCO_BUILD_EXAMPLES=ON",
+                       "-DBUILD_TESTING=ON", "-DROMUJOCO_BUILD_EXAMPLES=ON",
                        "-DROMUJOCO_BUILD_MODEL_TOOLS=ON", f"-DROMUJOCO_WEB_WHEEL={wheel}",
                        "-DPython3_EXECUTABLE=/usr/bin/python3", f"-DROMUJOCO_MENAGERIE_DIRECTORY={fixtures / 'menagerie'}",
                        f"-DROMUJOCO_BCR_DIRECTORY={fixtures / 'bcr'}", f"-DROMUJOCO_EBIM_DIRECTORY={fixtures / 'ebim'}"]

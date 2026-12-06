@@ -1,7 +1,7 @@
 #pragma once
 
-#include <romujoco/view.hpp>
 #include <mujoco/mujoco.h>
+#include <romujoco/view.hpp>
 
 #include <array>
 #include <cstddef>

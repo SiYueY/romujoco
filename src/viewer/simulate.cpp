@@ -19,7 +19,10 @@ std::atomic_bool native_active{false};
 
 struct GlfwPreflight {
   bool owns_initialization = false;
-  ~GlfwPreflight() { if (owns_initialization) glfwTerminate(); }
+  ~GlfwPreflight() {
+    if (owns_initialization)
+      glfwTerminate();
+  }
 };
 
 // Fixed 3.17 RenderLoop releases mtx before Render(), although Render and Sync
@@ -36,10 +39,12 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
     using GetString = const unsigned char* (*)(unsigned int);
     const auto get_string = reinterpret_cast<GetString>(glfwGetProcAddress("glGetString"));
     const auto* renderer = get_string ? get_string(GL_RENDERER) : nullptr;
-    if (!renderer) return true;
+    if (!renderer)
+      return true;
     const std::string_view name(reinterpret_cast<const char*>(renderer));
     for (const auto software : {"llvmpipe", "softpipe", "Software Rasterizer", "SwiftShader"}) {
-      if (name.find(software) != std::string_view::npos) return false;
+      if (name.find(software) != std::string_view::npos)
+        return false;
     }
     return true;
   }
@@ -53,7 +58,8 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
     mujoco::GlfwAdapter::SwapBuffers();
   }
   void release_render() noexcept {
-    if (render_lock_.owns_lock()) render_lock_.unlock();
+    if (render_lock_.owns_lock())
+      render_lock_.unlock();
     render_lock_ = {};
   }
 
@@ -61,7 +67,7 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
   std::recursive_mutex* mutex_ = nullptr;
   std::unique_lock<std::recursive_mutex> render_lock_;
 };
-}
+}  // namespace
 
 struct Simulate::Impl {
   Simulation* simulation = nullptr;
@@ -77,7 +83,8 @@ struct Simulate::Impl {
   bool active = false;
 
   ~Impl() {
-    if (!active) return;
+    if (!active)
+      return;
     assert(std::this_thread::get_id() == ui_thread);
     assert(!running.load());
     native.reset();
@@ -91,7 +98,7 @@ Simulate::Simulate() = default;
 Simulate::~Simulate() = default;
 
 std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_view display_name,
-                                         std::string& error) {
+                                           std::string& error) {
   error.clear();
   if (display_name.find('\0') != std::string_view::npos ||
       display_name.size() >= mujoco::Simulate::kMaxFilenameLength) {
@@ -110,10 +117,12 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   // Recoverable preflight before the official adapter's fatal-only constructor.
   GlfwPreflight preflight;
   preflight.owns_initialization = glfwInit();
-  if (!preflight.owns_initialization || !glfwGetPrimaryMonitor() || !glfwGetVideoMode(glfwGetPrimaryMonitor())) {
+  if (!preflight.owns_initialization || !glfwGetPrimaryMonitor() ||
+      !glfwGetVideoMode(glfwGetPrimaryMonitor())) {
     const char* description = nullptr;
     glfwGetError(&description);
-    error = std::string("GLFW initialization failed: ") + (description ? description : "no primary monitor");
+    error = std::string("GLFW initialization failed: ") +
+            (description ? description : "no primary monitor");
     return nullptr;
   }
   mjv_defaultCamera(&impl->camera);
@@ -122,8 +131,8 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   auto platform = std::make_unique<LockedGlfwAdapter>();
   preflight.owns_initialization = false;  // Official adapter now owns termination.
   impl->platform = platform.get();
-  impl->native = std::make_unique<mujoco::Simulate>(std::move(platform),
-      &impl->camera, &impl->option, &impl->perturb, true);
+  impl->native = std::make_unique<mujoco::Simulate>(std::move(platform), &impl->camera,
+                                                    &impl->option, &impl->perturb, true);
   impl->platform->bind_mutex(impl->native->mtx);
   // Official passive run controls are disabled. Keep its UI editing gate open;
   // passive Sync still uses its is_passive_ perturbation branch, and only the
@@ -137,9 +146,12 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
     impl->native->jnt_group_.reserve(1);
     impl->native->jnt_qposadr_.reserve(1);
   }
-  if (simulation.model().nq == 0) impl->native->qpos_.reserve(1);
-  if (simulation.model().nu == 0) impl->native->ctrl_.reserve(1);
-  if (simulation.model().neq == 0) impl->native->eq_active_.reserve(1);
+  if (simulation.model().nq == 0)
+    impl->native->qpos_.reserve(1);
+  if (simulation.model().nu == 0)
+    impl->native->ctrl_.reserve(1);
+  if (simulation.model().neq == 0)
+    impl->native->eq_active_.reserve(1);
   impl->native->user_scn_geoms_.reserve(1);
   {
     const std::lock_guard<std::recursive_mutex> lock(impl->native->mtx);
@@ -179,27 +191,45 @@ void Simulate::render_loop() {
   impl_->running.store(false);
 }
 bool Simulate::is_ready() const noexcept {
-  if (!impl_->running.load() || impl_->native->exitrequest.load()) return false;
+  if (!impl_->running.load() || impl_->native->exitrequest.load())
+    return false;
   const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
   return impl_->running.load() && !impl_->native->exitrequest.load() &&
-      impl_->native->loadrequest == 0 && impl_->native->m_ != nullptr;
+         impl_->native->loadrequest == 0 && impl_->native->m_ != nullptr;
 }
-bool Simulate::is_running() const noexcept { return impl_->running.load(); }
-void Simulate::request_close() noexcept { impl_->native->exitrequest.store(1); }
+bool Simulate::is_running() const noexcept {
+  return impl_->running.load();
+}
+void Simulate::request_close() noexcept {
+  impl_->native->exitrequest.store(1);
+}
 
 Simulate::SyncResult Simulate::sync(bool state_only) {
   auto& native = *impl_->native;
   const std::lock_guard<std::recursive_mutex> lock(native.mtx);
-  if (!impl_->running.load() || native.exitrequest.load() || native.loadrequest != 0 || !native.m_) {
+  if (!impl_->running.load() || native.exitrequest.load() || native.loadrequest != 0 ||
+      !native.m_) {
     return {false, false, false};
   }
   bool unsupported = false;
-  if (native.pending_.save_xml) { native.pending_.save_xml.reset(); unsupported = true; }
-  if (native.pending_.load_from_history) { native.pending_.load_from_history = false; unsupported = true; }
-  if (native.pending_.update_threadpool) { native.pending_.update_threadpool = false; unsupported = true; }
+  if (native.pending_.save_xml) {
+    native.pending_.save_xml.reset();
+    unsupported = true;
+  }
+  if (native.pending_.load_from_history) {
+    native.pending_.load_from_history = false;
+    unsupported = true;
+  }
+  if (native.pending_.update_threadpool) {
+    native.pending_.update_threadpool = false;
+    unsupported = true;
+  }
   unsupported |= native.uiloadrequest.exchange(0) != 0;
   unsupported |= native.droploadrequest.exchange(0) != 0;
-  if (unsupported) mju_warning("RoMuJoCo Native: Save XML, model reload/load, history scrub and UI threadpool changes are unsupported");
+  if (unsupported)
+    mju_warning(
+        "RoMuJoCo Native: Save XML, model reload/load, history scrub and UI threadpool changes are "
+        "unsupported");
   auto& model = impl_->simulation->model();
   const auto before_time = impl_->simulation->time();
   const auto before_timestep = model.opt.timestep;
@@ -213,9 +243,10 @@ Simulate::SyncResult Simulate::sync(bool state_only) {
   std::memcpy(statistic.data(), &model.stat, statistic.size());
   native.Sync(state_only);
   const bool model_changed = key_saved || std::memcmp(option.data(), &model.opt, option.size()) ||
-      std::memcmp(visual.data(), &model.vis, visual.size()) ||
-      std::memcmp(statistic.data(), &model.stat, statistic.size());
-  return {reset_requested || before_time != impl_->simulation->time() || before_timestep != model.opt.timestep,
+                             std::memcmp(visual.data(), &model.vis, visual.size()) ||
+                             std::memcmp(statistic.data(), &model.stat, statistic.size());
+  return {reset_requested || before_time != impl_->simulation->time() ||
+              before_timestep != model.opt.timestep,
           model_changed, true};
 }
 }  // namespace romujoco::viewer

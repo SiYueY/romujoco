@@ -12,7 +12,7 @@ namespace romujoco::viewer {
 class __attribute__((visibility("default"))) Simulate {
  public:
   static std::unique_ptr<Simulate> attach(Simulation& simulation, std::string_view display_name,
-                                        std::string& error);
+                                          std::string& error);
   ~Simulate();
   Simulate(const Simulate&) = delete;
   Simulate& operator=(const Simulate&) = delete;

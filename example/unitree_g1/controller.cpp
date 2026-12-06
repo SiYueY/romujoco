@@ -16,15 +16,17 @@ G1Controller::G1Controller(romujoco::Simulation& simulation)
   // Deliberately use caller ordering instead of native actuator ordering.
   for (int id = 28; id >= 0; --id) {
     const auto* actuator_name = mj_id2name(&model, mjOBJ_ACTUATOR, id);
-    if (!actuator_name) throw std::invalid_argument("G1 actuator must be named");
+    if (!actuator_name)
+      throw std::invalid_argument("G1 actuator must be named");
     const auto actuator = info.actuator(actuator_name);
-    if (model.actuator_trntype[id] != mjTRN_JOINT) throw std::invalid_argument("G1 joint transmission required");
+    if (model.actuator_trntype[id] != mjTRN_JOINT)
+      throw std::invalid_argument("G1 joint transmission required");
     const int joint_id = model.actuator_trnid[2 * id];
     const auto joint = info.joint(joint_id);
     if (joint.type() != mjJNT_HINGE || joint.qpos_count() != 1 || joint.dof_count() != 1 ||
         actuator.ctrl_count() != 1 || actuator.out_count() != 1 || actuator.act_count() != 0 ||
-        model.actuator_gaintype[id] != mjGAIN_FIXED || model.actuator_biastype[id] != mjBIAS_AFFINE ||
-        model.actuator_gainprm[mjNGAIN * id] <= 0 ||
+        model.actuator_gaintype[id] != mjGAIN_FIXED ||
+        model.actuator_biastype[id] != mjBIAS_AFFINE || model.actuator_gainprm[mjNGAIN * id] <= 0 ||
         model.actuator_gainprm[mjNGAIN * id] != -model.actuator_biasprm[mjNBIAS * id + 1]) {
       throw std::invalid_argument("Expected scalar G1 position actuator semantics");
     }
@@ -41,9 +43,11 @@ void G1Controller::reset() {
 bool G1Controller::update() {
   auto& data = simulation_.data();
   if (!romujoco::gather_qpos(joints_, data, positions_) ||
-      !romujoco::gather_qvel(joints_, data, velocities_)) return false;
+      !romujoco::gather_qvel(joints_, data, velocities_))
+    return false;
   for (std::size_t i = 0; i < positions_.size(); ++i) {
-    if (!std::isfinite(positions_[i]) || !std::isfinite(velocities_[i])) return false;
+    if (!std::isfinite(positions_[i]) || !std::isfinite(velocities_[i]))
+      return false;
   }
   return romujoco::scatter_ctrl(actuators_, targets_, data);
 }

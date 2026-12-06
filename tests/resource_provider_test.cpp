@@ -2,8 +2,8 @@
 #ifdef ROMUJOCO_TEST_WEB
 #include <romujoco/viewer/web.hpp>
 #endif
-#include <mujoco/mjplugin.h>
 #include <lodepng.h>
+#include <mujoco/mjplugin.h>
 
 #include <iostream>
 #include <map>
@@ -19,7 +19,8 @@ bool available = true;
 int opened = 0, closed = 0;
 int open_resource(mjResource* resource) {
   const auto found = resources.find(resource->name);
-  if (!available || found == resources.end()) return 0;
+  if (!available || found == resources.end())
+    return 0;
   resource->data = &found->second;
   ++opened;
   return 1;
@@ -34,12 +35,14 @@ void close_resource(mjResource* resource) {
   ++closed;
 }
 void check(bool value, const char* message) {
-  if (!value) throw std::runtime_error(message);
+  if (!value)
+    throw std::runtime_error(message);
 }
-}
+}  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2) return 1;
+  if (argc != 2)
+    return 1;
   try {
     const std::string xml = R"(<mujoco>
       <compiler passthrough="textures"/>
@@ -49,10 +52,13 @@ int main(int argc, char** argv) {
     </mujoco>)";
     resources["romujoco-resource:model.xml"] = {xml.begin(), xml.end()};
     std::vector<unsigned char> pixels(4 * 4 * 4, 255);
-    check(lodepng::encode(resources["romujoco-resource:texture.png"], pixels, 4, 4) == 0, "Encode real PNG");
+    check(lodepng::encode(resources["romujoco-resource:texture.png"], pixels, 4, 4) == 0,
+          "Encode real PNG");
     mjpResourceProvider provider{};
     provider.prefix = "romujoco-resource";
-    provider.open = open_resource; provider.read = read_resource; provider.close = close_resource;
+    provider.open = open_resource;
+    provider.read = read_resource;
+    provider.close = close_resource;
     check(mjp_registerProvider(&provider) > 0, "Application native provider registration");
     std::string error;
     auto embedded = romujoco::Simulation::load("romujoco-resource:model.xml", error);
@@ -61,7 +67,8 @@ int main(int argc, char** argv) {
     check(opened > 0 && opened == closed, "No open provider resources escape load");
     char diagnostic[2048]{};
     std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(
-        mj_parse("romujoco-resource:model.xml", nullptr, nullptr, diagnostic, sizeof(diagnostic)), mj_deleteSpec);
+        mj_parse("romujoco-resource:model.xml", nullptr, nullptr, diagnostic, sizeof(diagnostic)),
+        mj_deleteSpec);
     check(bool(spec), diagnostic);
     romujoco::mjModelPtr model(mj_compile(spec.get(), nullptr));
     check(model && model->tex_adr[0] < 0, "Native by-reference provider texture");
@@ -72,26 +79,34 @@ int main(int argc, char** argv) {
     check(opened == closed, "Native parse/compile resource handles closed");
     available = false;
     const int reads_before = opened;
-    embedded->step(); embedded->reset(); embedded->step();
+    embedded->step();
+    embedded->reset();
+    embedded->step();
     check(opened == reads_before, "Embedded owner runs after provider becomes unavailable");
     check(!romujoco::Simulation::load("romujoco-resource:model.xml", error) && !error.empty(),
           "Unavailable application provider gives actual load diagnostic");
 #ifdef ROMUJOCO_TEST_WEB
     romujoco::viewer::Web::Config config;
-    config.assets_directory = argv[1]; config.port = 18117;
+    config.assets_directory = argv[1];
+    config.port = 18117;
     auto web = romujoco::viewer::Web::start(*embedded, config, error);
     check(bool(web), error.c_str());
-    web->publish(); web->stop(); web.reset();
+    web->publish();
+    web->stop();
+    web.reset();
     check(!romujoco::viewer::Web::start(*borrowed_resources, config, error) && !error.empty(),
           "Web diagnoses unavailable by-reference native provider");
     check(borrowed_resources->model().tex_adr[0] < 0, "Web does not mutate authoritative model");
     borrowed_resources->step();
     available = true;
     web = romujoco::viewer::Web::start(*borrowed_resources, config, error);
-    check(bool(web) && error.empty(), "Provider restored: independent model copy embeds and starts");
+    check(bool(web) && error.empty(),
+          "Provider restored: independent model copy embeds and starts");
     check(borrowed_resources->model().tex_adr[0] < 0, "Successful bootstrap embeds only its copy");
     available = false;
-    web->publish(); web->stop(); web.reset();
+    web->publish();
+    web->stop();
+    web.reset();
 #else
     (void)argv;
 #endif
@@ -99,6 +114,7 @@ int main(int argc, char** argv) {
     std::cout << "Native application provider/real PNG/embedding/from_model/lifetime PASS; opens="
               << opened << " closes=" << closed << '\n';
   } catch (const std::exception& exception) {
-    std::cerr << exception.what() << '\n'; return 1;
+    std::cerr << exception.what() << '\n';
+    return 1;
   }
 }
