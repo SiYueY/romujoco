@@ -9,7 +9,7 @@ cmake -S example/unitree_g1 -B build/g1-installed -DCMAKE_PREFIX_PATH=/path/to/s
 cmake --build build/g1-installed --parallel 2
 build/g1-installed/g1_simulation /path/to/menagerie/unitree_g1/scene.xml
 build/g1-installed/g1_simulation /path/to/menagerie/unitree_g1/scene.xml --paced
-# When the installed SDK enables Native Viewer:
+# Native Viewer:
 build/g1-installed/g1_simulate /path/to/menagerie/unitree_g1/scene.xml
 build/g1-installed/g1_simulate /path/to/menagerie/unitree_g1/scene.xml --steps 200
 ```
@@ -34,8 +34,7 @@ Viewer destruction restores the global timer. Other MuJoCo calls must be
 quiescent at these global callback boundaries. `--steps` is a finite example
 run; without it the application runs until the window closes. The official
 Native PAUSE label is its editing gate, not the application's stepping policy.
-Web also shares this controller and starts paused. When the installed SDK
-enables Web Viewer:
+Web also shares this controller and starts paused:
 
 ```sh
 build/g1-installed/g1_web /path/to/menagerie/unitree_g1/scene.xml
@@ -48,13 +47,14 @@ default. Single step pauses and advances exactly once; reset preserves desired
 run state and refreshes controller targets/timing. Closing the browser leaves
 physics running; Ctrl+C/SIGTERM stops the application and joins Web. `--seconds N`
 bounds the example, and `--trace` records application capture diagnostics. The
-installed SDK finds browser assets relative to its loaded Viewer library; a
-build-tree run instead passes `--assets /path/to/build/web`. No Python/Node
+installed SDK and the source build both locate browser assets relative to the
+loaded Viewer library. The optional `--assets DIR` overrides this location for
+asset diagnostics; it is not needed for ordinary use. No Python/Node
 runtime or separate Web server is used by the application. The renderer's native
 Request control is unavailable; the page's four fixed buttons are the SDK path.
 
 For the combined Native/Web application, configure the parent `example`
-directory against an SDK with both components enabled and build `multi_viewer`:
+directory against the installed SDK and build `multi_viewer`:
 
 ```sh
 cmake -S example -B build/examples-installed -DCMAKE_PREFIX_PATH=/path/to/sdk
@@ -69,7 +69,8 @@ window closure stops/joins that writer; the main thread destroys Native at a
 MuJoCo-quiescent boundary, restores the global timer and continues the same
 Simulation/Web with no second physics writer. Browser closure leaves Native
 and physics running. Ctrl+C/SIGTERM ends the application; `--seconds N` bounds
-its lifetime. A build-tree run supplies `--assets /path/to/build/web`.
+its lifetime. Browser assets are located automatically in either build or
+installed SDK.
 
 On detected CPU rasterizers, the official software-rendering defaults initially
 disable shadows/reflections; their native UI options remain available. Native
