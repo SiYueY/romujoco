@@ -103,8 +103,9 @@ bool validate(const mjModel& model) {
   bool valid = true;
   for (int i = 0; i < model.njnt; ++i) {
     if (!model.jnt_limited[i] ||
-        (model.jnt_type[i] != mjJNT_HINGE && model.jnt_type[i] != mjJNT_SLIDE))
+        (model.jnt_type[i] != mjJNT_HINGE && model.jnt_type[i] != mjJNT_SLIDE)) {
       continue;
+    }
     const auto value = model.qpos0[model.jnt_qposadr[i]];
     const auto lower = model.jnt_range[2 * i], upper = model.jnt_range[2 * i + 1];
     if (!std::isfinite(value) || !std::isfinite(lower) || !std::isfinite(upper) || lower > upper ||
@@ -191,10 +192,17 @@ struct TemporaryOutput {
     std::vector<char> writable(pattern.begin(), pattern.end());
     writable.push_back('\0');
     const int fd = mkstemps(writable.data(), static_cast<int>(output.extension().string().size()));
-    if (fd < 0)
+    if (fd < 0) {
       throw std::runtime_error("cannot create output temporary file: " +
                                std::string(std::strerror(errno)));
-    path = writable.data();
+    }
+    try {
+      path = writable.data();
+    } catch (...) {
+      close(fd);
+      unlink(writable.data());
+      throw;
+    }
     if (close(fd) != 0) {
       const int saved = errno;
       unlink(path.c_str());
@@ -295,16 +303,27 @@ int main(int argc, char** argv) {
       error("MuJoCo header/runtime 3.17.0 required");
       return 1;
     }
-    Input input;
-    if (!load(argv[2], input))
+    // Resolve from our executable, never from the working directory.
+    const auto directory = std::filesystem::canonical("/proc/self/exe").parent_path() /
+                           ROMUJOCO_PLUGIN_INSTALL_RELATIVE;
+    if (!std::filesystem::is_directory(directory)) {
+      error("Bundled MuJoCo plugin directory missing: " + directory.string());
       return 1;
-    if (command == "convert")
+    }
+    mj_loadAllPluginLibraries(directory.c_str(), nullptr);
+    Input input;
+    if (!load(argv[2], input)) {
+      return 1;
+    }
+    if (command == "convert") {
       return convert(input, argv[3]) ? 0 : 1;
-    if (command == "inspect")
+    }
+    if (command == "inspect") {
       inspect(*input.model);
-    else {
-      if (!validate(*input.model))
+    } else {
+      if (!validate(*input.model)) {
         return 1;
+      }
       std::cout
           << "valid: native parse/compile and limited scalar joint default/range checks passed\n";
     }

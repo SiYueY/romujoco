@@ -17,7 +17,9 @@ class Web {
   struct Config {
     std::string bind_address = "127.0.0.1";
     std::uint16_t port = 8080;
+    // Empty locates the bundled client relative to the loaded Viewer library.
     std::string assets_directory;
+    // Non-loopback binds require an explicit trusted HTTP(S) origin.
     std::string allowed_origin;
   };
   enum class State { kRunning, kModelUnavailable, kFailed, kStopped };
@@ -28,9 +30,9 @@ class Web {
     Event event = Event::kNone;
   };
 
-  ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Web> start(Simulation& simulation,
-                                                           const Config& config,
-                                                           std::string& error);
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Web> start(Simulation& simulation,
+                                                                         const Config& config,
+                                                                         std::string& error);
   ROMUJOCO_VIEWER_PUBLIC ~Web();
   Web(const Web&) = delete;
   Web& operator=(const Web&) = delete;

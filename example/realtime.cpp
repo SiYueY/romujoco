@@ -38,13 +38,15 @@ int main(int argc, char** argv) {
         return 1;
       }
       ++steps;
-      if (steps == 1)
+      if (steps == 1) {
         stepper.resume();
+      }
     }
-    if (steps < 200)
+    if (steps < 200) {
       std::this_thread::sleep_until(
           std::min(stepper.next_step_deadline(*simulation),
                    std::chrono::steady_clock::now() + std::chrono::milliseconds(5)));
+    }
   }
   const auto wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
   const auto cpu = double(std::clock() - cpu_begin) / CLOCKS_PER_SEC;

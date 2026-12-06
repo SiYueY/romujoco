@@ -11,19 +11,23 @@ using Clock = std::chrono::steady_clock;
 Clock::duration wall_period(mjtNum timestep, float speed) noexcept {
   const long double seconds = static_cast<long double>(timestep) * 100 / speed;
   const long double ticks = seconds * Clock::period::den / Clock::period::num;
-  if (!std::isfinite(ticks) || ticks >= Clock::duration::max().count())
+  if (!std::isfinite(ticks) || ticks >= Clock::duration::max().count()) {
     return Clock::duration::max();
-  if (ticks <= 1)
+  }
+  if (ticks <= 1) {
     return Clock::duration(1);
+  }
   return Clock::duration(static_cast<Clock::rep>(ticks));
 }
 Clock::time_point add_period(Clock::time_point base, Clock::duration period) noexcept {
   return period >= Clock::time_point::max() - base ? Clock::time_point::max() : base + period;
 }
 bool bad_positions(const mjModel& model, const mjData& data) noexcept {
-  for (mjtSize i = 0; i < model.nq; ++i)
-    if (mju_isBad(data.qpos[i]))
+  for (mjtSize i = 0; i < model.nq; ++i) {
+    if (mju_isBad(data.qpos[i])) {
       return true;
+    }
+  }
   return false;
 }
 bool bad_velocities(const mjModel& model, const mjData& data) noexcept {
@@ -31,8 +35,9 @@ bool bad_velocities(const mjModel& model, const mjData& data) noexcept {
   const mjtSize count = sleeping ? data.nv_awake : model.nv;
   for (mjtSize j = 0; j < count; ++j) {
     const auto i = sleeping ? data.dof_awake_ind[j] : j;
-    if (mju_isBad(data.qvel[i]))
+    if (mju_isBad(data.qvel[i])) {
       return true;
+    }
   }
   return false;
 }
@@ -43,16 +48,18 @@ bool Stepper::basis_changed(const Simulation& simulation) const noexcept {
          simulation.model().opt.timestep != last_timestep_;
 }
 bool Stepper::due(const Simulation& simulation, Clock::time_point now) const noexcept {
-  if (paused_ && !pending_single_step_)
+  if (paused_ && !pending_single_step_) {
     return false;
+  }
   return pending_single_step_ || !paced_ || basis_changed(simulation) || now >= deadline_;
 }
 bool Stepper::step_due(const Simulation& simulation) const noexcept {
   return due(simulation, Clock::now());
 }
 Clock::time_point Stepper::next_step_deadline(const Simulation& simulation) const noexcept {
-  if (paused_ && !pending_single_step_)
+  if (paused_ && !pending_single_step_) {
     return Clock::time_point::max();
+  }
   const auto now = Clock::now();
   return due(simulation, now) ? now : deadline_;
 }
@@ -87,12 +94,14 @@ bool Stepper::is_paused() const noexcept {
   return paused_;
 }
 void Stepper::request_single_step() noexcept {
-  if (paused_)
+  if (paused_) {
     pending_single_step_ = true;
+  }
 }
 void Stepper::set_speed(float percent_real_time) noexcept {
-  if (!std::isfinite(percent_real_time))
+  if (!std::isfinite(percent_real_time)) {
     return;
+  }
   const auto speed = std::clamp(percent_real_time, .1f, 100.f);
   if (speed != speed_) {
     speed_ = speed;
@@ -108,10 +117,12 @@ float Stepper::get_speed_measured() const noexcept {
 
 Stepper::Status Stepper::advance(Simulation& simulation) {
   const auto start = Clock::now();
-  if (paused_ && !pending_single_step_)
+  if (paused_ && !pending_single_step_) {
     return Status::kPaused;
-  if (!due(simulation, start))
+  }
+  if (!due(simulation, start)) {
     return Status::kNotDue;
+  }
   const auto& model = simulation.model();
   const auto& data = simulation.data();
   const auto before_time = data.time;
@@ -161,8 +172,9 @@ Stepper::Status Stepper::advance(Simulation& simulation) {
   last_timestep_ = timestep;
   anchored_ = true;
   const auto wall_seconds = std::chrono::duration<double>(finish - measure_wall_time_).count();
-  if (wall_seconds > 0)
+  if (wall_seconds > 0) {
     speed_measured_ = static_cast<float>(100 * (data.time - measure_sim_time_) / wall_seconds);
+  }
   return Status::kOk;
 }
 }  // namespace romujoco

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 project(romujoco_downstream LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -13,8 +13,8 @@ else()
   elseif(REUSE_ENGINE)
     add_library(mujoco::mujoco SHARED IMPORTED)
     set_target_properties(mujoco::mujoco PROPERTIES
-      IMPORTED_LOCATION "${REUSE_ENGINE}/lib/libmujoco.so.3.17.0"
-      INTERFACE_INCLUDE_DIRECTORIES "${REUSE_ENGINE}/include")
+      IMPORTED_LOCATION "${REUSE_ENGINE}/third_party/mujoco/lib/libmujoco.so.3.17.0"
+      INTERFACE_INCLUDE_DIRECTORIES "${REUSE_ENGINE}/third_party/mujoco/include")
   endif()
   find_package(romujoco CONFIG REQUIRED)
 endif()

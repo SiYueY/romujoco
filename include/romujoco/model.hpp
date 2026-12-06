@@ -2,6 +2,7 @@
 
 #include <romujoco/visibility.hpp>
 
+#include <mujoco/mujoco.h>
 #include <romujoco/actuator.hpp>
 #include <romujoco/body.hpp>
 #include <romujoco/camera.hpp>
@@ -17,6 +18,7 @@ namespace romujoco {
 class ModelInfo {
  public:
   ROMUJOCO_PUBLIC explicit ModelInfo(const mjModel& model, const mjData& data) noexcept;
+  // Name lookup returns -1 for an absent, empty or invalid name.
   ROMUJOCO_PUBLIC int joint_id(std::string_view name) const;
   ROMUJOCO_PUBLIC int actuator_id(std::string_view name) const;
   ROMUJOCO_PUBLIC int sensor_id(std::string_view name) const;
@@ -25,6 +27,9 @@ class ModelInfo {
   ROMUJOCO_PUBLIC int camera_id(std::string_view name) const;
   ROMUJOCO_PUBLIC int geom_id(std::string_view name) const;
   ROMUJOCO_PUBLIC int keyframe_id(std::string_view name) const;
+  // ID overloads require a valid native ID (debug assertions only).
+  // Name overloads throw std::invalid_argument when lookup fails.
+  // All returned bindings expire with the original model/data or recompilation.
   ROMUJOCO_PUBLIC Joint joint(int id) const noexcept;
   ROMUJOCO_PUBLIC Joint joint(std::string_view name) const;
   ROMUJOCO_PUBLIC Actuator actuator(int id) const noexcept;

@@ -25,6 +25,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace romujoco::viewer {
@@ -44,8 +45,9 @@ void library_anchor() {
 }
 
 bool parse_size(std::string_view value, std::size_t& result) {
-  if (value.empty())
+  if (value.empty()) {
     return false;
+  }
   const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result);
   return parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size();
 }
@@ -53,8 +55,9 @@ bool parse_size(std::string_view value, std::size_t& result) {
 std::string token() {
   std::random_device random;
   std::ostringstream stream;
-  for (int i = 0; i < 4; ++i)
+  for (int i = 0; i < 4; ++i) {
     stream << std::hex << std::setw(8) << std::setfill('0') << random();
+  }
   return stream.str();
 }
 
@@ -63,33 +66,37 @@ std::uint32_t crc32(std::string_view bytes) {
     std::array<std::uint32_t, 256> values{};
     for (std::uint32_t i = 0; i < values.size(); ++i) {
       auto value = i;
-      for (int bit = 0; bit < 8; ++bit)
+      for (int bit = 0; bit < 8; ++bit) {
         value = (value >> 1) ^ ((value & 1) ? 0xedb88320u : 0u);
+      }
       values[i] = value;
     }
     return values;
   }();
   auto value = 0xffffffffu;
-  for (unsigned char byte : bytes)
+  for (unsigned char byte : bytes) {
     value = table[(value ^ byte) & 255] ^ (value >> 8);
+  }
   return value ^ 0xffffffffu;
 }
 
 std::string json_string(std::string_view input) {
   std::string output = "\"";
   for (unsigned char byte : input) {
-    if (byte == '"' || byte == '\\')
+    if (byte == '"' || byte == '\\') {
       output += '\\';
-    if (byte == '\n')
+    }
+    if (byte == '\n') {
       output += "\\n";
-    else if (byte == '\r')
+    } else if (byte == '\r') {
       output += "\\r";
-    else if (byte == '\t')
+    } else if (byte == '\t') {
       output += "\\t";
-    else if (byte < 32)
+    } else if (byte < 32) {
       output += '?';
-    else
+    } else {
       output += static_cast<char>(byte);
+    }
   }
   return output + '"';
 }
@@ -98,41 +105,49 @@ bool normalize_origin(const std::string& input, std::string& origin, std::string
   const auto prefix = input.compare(0, 7, "http://") == 0    ? 7u
                       : input.compare(0, 8, "https://") == 0 ? 8u
                                                              : 0u;
-  if (!prefix || input.find('\0') != std::string::npos)
+  if (!prefix || input.find('\0') != std::string::npos) {
     return false;
+  }
   auto host_port = input.substr(prefix);
-  if (host_port.empty() || host_port.find_first_of("/@?#\\% \t\r\n") != std::string::npos)
+  if (host_port.empty() || host_port.find_first_of("/@?#\\% \t\r\n") != std::string::npos) {
     return false;
+  }
   std::string host, port;
   if (host_port.front() == '[') {
     const auto end = host_port.find(']');
-    if (end == std::string::npos)
+    if (end == std::string::npos) {
       return false;
+    }
     const auto literal = host_port.substr(1, end - 1);
     in6_addr address{};
     char normalized[INET6_ADDRSTRLEN]{};
     if (inet_pton(AF_INET6, literal.c_str(), &address) != 1 ||
-        !inet_ntop(AF_INET6, &address, normalized, sizeof(normalized)))
+        !inet_ntop(AF_INET6, &address, normalized, sizeof(normalized))) {
       return false;
+    }
     host = "[" + std::string(normalized) + "]";
     if (end + 1 < host_port.size()) {
-      if (host_port[end + 1] != ':')
+      if (host_port[end + 1] != ':') {
         return false;
+      }
       port = host_port.substr(end + 2);
-      if (port.empty())
+      if (port.empty()) {
         return false;
+      }
     }
   } else {
     const auto colon = host_port.find(':');
     host = host_port.substr(0, colon);
     if (host.empty() || host.find_first_not_of(
                             "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-") !=
-                            std::string::npos)
+                            std::string::npos) {
       return false;
+    }
     if (colon != std::string::npos) {
       port = host_port.substr(colon + 1);
-      if (port.empty())
+      if (port.empty()) {
         return false;
+      }
     }
     std::transform(host.begin(), host.end(), host.begin(), [](unsigned char c) {
       return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : static_cast<char>(c);
@@ -140,8 +155,9 @@ bool normalize_origin(const std::string& input, std::string& origin, std::string
   }
   if (!port.empty()) {
     std::size_t number = 0;
-    if (!parse_size(port, number) || !number || number > 65535)
+    if (!parse_size(port, number) || !number || number > 65535) {
       return false;
+    }
     port = (number == (prefix == 7 ? 80u : 443u)) ? "" : std::to_string(number);
   }
   authority = host + (port.empty() ? "" : ":" + port);
@@ -149,15 +165,47 @@ bool normalize_origin(const std::string& input, std::string& origin, std::string
   return true;
 }
 
+// POSIX cksum: detects accidental corruption, not malicious modification.
+std::uint32_t asset_checksum(std::string_view bytes) {
+  static constexpr auto table = [] {
+    std::array<std::uint32_t, 256> values{};
+    for (std::uint32_t i = 0; i < values.size(); ++i) {
+      auto value = i << 24;
+      for (int bit = 0; bit < 8; ++bit) {
+        value = (value << 1) ^ ((value & 0x80000000u) ? 0x04c11db7u : 0u);
+      }
+      values[i] = value;
+    }
+    return values;
+  }();
+  std::uint32_t value = 0;
+  for (unsigned char byte : bytes) {
+    value = (value << 8) ^ table[(value >> 24) ^ byte];
+  }
+  for (auto length = bytes.size(); length; length >>= 8) {
+    value = (value << 8) ^ table[(value >> 24) ^ (length & 255)];
+  }
+  return ~value;
+}
+
+struct AssetEntry {
+  const char* path;
+  std::size_t size;
+  std::uint32_t checksum;
+};
+#include "web_asset_catalog.inc"
+
 Bytes read_asset(const std::filesystem::path& path) {
   const auto length = std::filesystem::file_size(path);
-  if (length > 128 * 1024 * 1024)
+  if (length > 128 * 1024 * 1024) {
     throw std::runtime_error("Web asset exceeds size bound: " + path.filename().string());
+  }
   auto result = std::make_shared<std::string>(static_cast<std::size_t>(length), '\0');
   std::ifstream stream(path, std::ios::binary);
   stream.read(result->data(), static_cast<std::streamsize>(result->size()));
-  if (!stream)
+  if (!stream) {
     throw std::runtime_error("Web asset is unreadable: " + path.filename().string());
+  }
   return result;
 }
 }  // namespace
@@ -206,7 +254,7 @@ struct Web::Impl {
   std::mutex handoff;
   std::condition_variable changed;
   std::thread network_thread;
-  uWS::Loop* loop = nullptr;  // Lifetime and cross-thread defer protected by handoff.
+  uWS::Loop* loop = nullptr;  // Lifetime and wake flag protected by handoff.
   bool listener_ready = false, wake_queued = false;
   std::uint64_t generation_sequence = 0, frame_sequence = 0, invalidation = 0,
                 invalidation_done = 0;
@@ -233,6 +281,16 @@ struct Web::Impl {
   void wake_locked();
   void network() noexcept;
   void tick();
+  template <class Callback>
+  void callback(Callback&& action) noexcept {
+    try {
+      action();
+    } catch (const std::exception& exception) {
+      fail(State::kFailed, exception.what());
+    } catch (...) {
+      fail(State::kFailed, "Web network callback failed");
+    }
+  }
   void cancel_epoch(std::uint64_t epoch);
   void invalidate_clients();
   void send_frame(Socket* socket);
@@ -278,77 +336,29 @@ bool Web::Impl::configure(std::string& error) {
         error = "Cannot locate Web Viewer library assets";
         return false;
       }
-      directory =
-          std::filesystem::canonical(location.dli_fname).parent_path() / "../share/romujoco/web";
-    } else
+      directory = std::filesystem::canonical(location.dli_fname).parent_path() /
+                  ROMUJOCO_WEB_INSTALL_RELATIVE;
+    } else {
       directory = config.assets_directory;
-    directory = std::filesystem::canonical(directory);
-    const auto marker = read_asset(directory / "romujoco-web.json");
-    if (marker->find("\"mujoco_version\": \"3.17.0\"") == std::string::npos ||
-        marker->find("0fa2b5731e2bee273e52e93fd3349d0b2651d2cb95ee30da0e7c5c1af1e6f125") ==
-            std::string::npos) {
-      error = "Web asset manifest does not identify the fixed official MuJoCo 3.17.0 client";
-      return false;
     }
-    std::uintmax_t total = 0;
-    for (const auto& entry : std::filesystem::recursive_directory_iterator(directory)) {
-      if (!entry.is_regular_file())
-        continue;
-      const auto actual = std::filesystem::canonical(entry.path());
+    directory = std::filesystem::canonical(directory);
+    for (const auto& entry : kAssets) {
+      const auto actual = std::filesystem::canonical(directory / entry.path);
       const auto relative = actual.lexically_relative(directory);
       if (relative.empty() || *relative.begin() == "..") {
-        error = "Web asset symlink escapes its directory";
+        error = std::string("Web asset escapes its directory: ") + entry.path;
         return false;
       }
-      if (assets.size() >= 128) {
-        error = "Web asset file count exceeds bound";
+      if (std::filesystem::file_size(actual) != entry.size) {
+        error = std::string("Web asset size mismatch: ") + entry.path;
         return false;
       }
       auto bytes = read_asset(actual);
-      total += bytes->size();
-      if (total > 256 * 1024 * 1024) {
-        error = "Web asset bundle exceeds size bound";
+      if (asset_checksum(*bytes) != entry.checksum) {
+        error = std::string("Web asset checksum mismatch: ") + entry.path;
         return false;
       }
-      assets.emplace("/" + std::filesystem::relative(entry.path(), directory).generic_string(),
-                     std::move(bytes));
-    }
-    for (const auto* required : {"/index.html", "/web_client.js", "/web_client.wasm",
-                                 "/assets/AtkinsonHyperlegibleMono-Regular.ttf"}) {
-      if (!assets.count(required) || assets.at(required)->empty()) {
-        error = std::string("Required Web asset missing: ") + required;
-        return false;
-      }
-    }
-    if (assets.at("/index.html")->find(kPageMarker) == std::string::npos) {
-      error = "Web index.html is missing its SDK page bootstrap marker";
-      return false;
-    }
-    std::unordered_set<std::string> declared;
-    std::size_t position = 0;
-    while ((position = marker->find("\"path\": \"", position)) != std::string::npos) {
-      position += 9;
-      const auto end = marker->find('"', position);
-      if (end == std::string::npos) {
-        error = "Malformed Web asset manifest";
-        return false;
-      }
-      const auto path = marker->substr(position, end - position);
-      if (!declared.insert(path).second || !assets.count("/" + path)) {
-        error = "Web manifest resource missing or repeated: " + path;
-        return false;
-      }
-      position = end + 1;
-    }
-    if (declared.size() != 35) {
-      error = "Web manifest does not contain the complete official assets and notices";
-      return false;
-    }
-    for (auto it = assets.begin(); it != assets.end();) {
-      if (it->first != "/romujoco-web.json" && !declared.count(it->first.substr(1)))
-        it = assets.erase(it);
-      else
-        ++it;
+      assets.emplace("/" + std::string(entry.path), std::move(bytes));
     }
   } catch (const std::filesystem::filesystem_error& exception) {
     error = exception.what();
@@ -380,8 +390,9 @@ std::shared_ptr<const Web::Impl::Frame> Web::Impl::capture(const ModelPacket& pa
   const auto payload = mujoco::studio::SerializeStatePayload(
       packet.crc, mjSTATE_INTEGRATION, physics.data(), physics.size() * sizeof(mjtNum), camera,
       perturb, option, native_model.opt, native_model.vis, native_model.stat, flags, nullptr, 0);
-  if (payload.size() > kFrameLimit)
+  if (payload.size() > kFrameLimit) {
     throw std::runtime_error("Web state payload exceeds 1 MiB bound");
+  }
   auto bytes = std::make_shared<const std::string>(reinterpret_cast<const char*>(payload.data()),
                                                    payload.size());
   return std::make_shared<const Frame>(
@@ -401,7 +412,7 @@ bool Web::Impl::prepare_model(std::string& error) {
     error = "Web could not copy the compiled model";
     return false;
   }
-  for (int i = 0; i < copy->ntex; ++i)
+  for (int i = 0; i < copy->ntex; ++i) {
     if (copy->tex_adr[i] < 0) {
       char native_error[2048]{};
       mjModelPtr embedded(mj_embedAssets(copy.get(), native_error, sizeof(native_error)));
@@ -412,6 +423,7 @@ bool Web::Impl::prepare_model(std::string& error) {
       copy = std::move(embedded);
       break;
     }
+  }
   const auto length = mj_sizeModel(copy.get());
   if (length <= 0 || static_cast<std::uintmax_t>(length) > kModelLimit) {
     error = "Web compiled MJB exceeds 256 MiB bound";
@@ -439,15 +451,17 @@ bool Web::Impl::allowed(uWS::HttpRequest* request, bool origin) const {
 
 Web::Impl::Page* Web::Impl::page(uWS::HttpRequest* request) {
   const auto found = pages.find(std::string(request->getQuery("ticket")));
-  if (found == pages.end() || request->getQuery("epoch") != std::to_string(found->second.epoch))
+  if (found == pages.end() || request->getQuery("epoch") != std::to_string(found->second.epoch)) {
     return nullptr;
+  }
   if (!found->second.connected && Clock::now() >= found->second.expires) {
     pages.erase(found);
     return nullptr;
   }
   const std::lock_guard<std::mutex> lock(handoff);
-  if (found->second.generation != generation || request->getQuery("generation") != generation)
+  if (found->second.generation != generation || request->getQuery("generation") != generation) {
     return nullptr;
+  }
   return &found->second;
 }
 
@@ -463,10 +477,12 @@ void Web::Impl::cancel_epoch(std::uint64_t epoch) {
 }
 
 void Web::Impl::invalidate_clients() {
-  while (!clients.empty())
+  while (!clients.empty()) {
     (*clients.begin())->close();
-  while (!transfers.empty())
+  }
+  while (!transfers.empty()) {
     transfers.begin()->first->close();
+  }
   pages.clear();
 }
 
@@ -475,22 +491,25 @@ void Web::Impl::send_roster() {
                       ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4";
   for (auto it = clients.begin(); it != clients.end();) {
     auto* socket = *it++;
-    if (socket->send(roster, uWS::OpCode::TEXT) == Socket::DROPPED)
+    if (socket->send(roster, uWS::OpCode::TEXT) == Socket::DROPPED) {
       socket->close();
+    }
   }
 }
 
 void Web::Impl::send_frame(Socket* socket) {
   auto& client = *socket->getUserData();
-  if (client.in_flight || current_state.load() != State::kRunning)
+  if (client.in_flight || current_state.load() != State::kRunning) {
     return;
+  }
   std::shared_ptr<const Frame> frame;
   {
     const std::lock_guard<std::mutex> lock(handoff);
     frame = latest;
   }
-  if (!frame || frame->sequence == client.last_sequence)
+  if (!frame || frame->sequence == client.last_sequence) {
     return;
+  }
   if (socket->getBufferedAmount() > 2 * kFrameLimit) {
     socket->close();
     return;
@@ -526,15 +545,20 @@ void Web::Impl::respond(Response* response, Bytes bytes, std::size_t offset, std
     return;
   }
   response->onWritable([this, response, transfer, offset, length](std::uintmax_t consumed) {
-    if (consumed > length) {
-      response->close();
-      return false;
-    }
-    const auto result = response->tryEnd(
-        std::string_view(transfer->bytes->data() + offset + consumed, length - consumed), length);
-    if (result.second)
-      transfers.erase(response);
-    return result.first;
+    bool writable = false;
+    callback([&] {
+      if (consumed > length) {
+        response->close();
+        return;
+      }
+      const auto result = response->tryEnd(
+          std::string_view(transfer->bytes->data() + offset + consumed, length - consumed), length);
+      if (result.second) {
+        transfers.erase(response);
+      }
+      writable = result.first;
+    });
+    return writable;
   });
 }
 
@@ -580,21 +604,23 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
         if (command == "run" || command == "pause") {
           run_intent = command == "run" ? RunIntent::kRun : RunIntent::kPause;
           run_epoch = found->second.epoch;
-        } else if (events.size() >= kQueueLimit)
+        } else if (events.size() >= kQueueLimit) {
           full = true;
-        else
+        } else {
           events.push_back(
               {command == "step" ? Event::kSingleStep : Event::kReset, found->second.epoch});
+        }
       }
     }
-    if (stale)
+    if (stale) {
       response->writeStatus("409 Conflict")->end("Stale generation");
-    else if (full)
+    } else if (full) {
       response->writeStatus("429 Too Many Requests")->end("Control queue full");
-    else
+    } else {
       response->writeStatus("202 Accepted")
           ->writeHeader("Cache-Control", "no-store")
           ->end("Queued");
+    }
     return;
   }
   if (method != "get" || path == "/drop" || path == "/ui" || path == "/state") {
@@ -615,8 +641,9 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
       status = current_state.load();
     }
     const bool available = status == State::kRunning;
-    if (!available)
+    if (!available) {
       response->writeStatus("503 Service Unavailable");
+    }
     response->writeHeader("Content-Type", "application/json")
         ->writeHeader("Cache-Control", "no-store")
         ->end("{\"generation\":" + json_string(bound->generation) +
@@ -645,12 +672,15 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
       const auto end = query.find('&');
       const auto field = query.substr(0, end);
       const auto key = field.substr(0, field.find('='));
-      if (key == "total_bytes")
+      if (key == "total_bytes") {
         total = true;
-      if (key == "offset_bytes" || key == "size_bytes")
+      }
+      if (key == "offset_bytes" || key == "size_bytes") {
         chunk = true;
-      if (end == std::string_view::npos)
+      }
+      if (end == std::string_view::npos) {
         break;
+      }
       query.remove_prefix(end + 1);
     }
     if (total) {
@@ -679,10 +709,11 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
   }
   if (key == "/index.html") {
     for (auto it = pages.begin(); it != pages.end();) {
-      if (!it->second.connected && Clock::now() >= it->second.expires)
+      if (!it->second.connected && Clock::now() >= it->second.expires) {
         it = pages.erase(it);
-      else
+      } else {
         ++it;
+      }
     }
     if (pages.size() >= kTicketLimit || next_epoch == std::numeric_limits<std::uint64_t>::max()) {
       response->writeStatus("503 Service Unavailable")->end("Page limit");
@@ -712,26 +743,16 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
 }
 
 void Web::Impl::wake_locked() {
-  if (!loop || wake_queued)
-    return;
-  wake_queued = true;
-  try {
-    loop->defer([this] {
-      {
-        const std::lock_guard<std::mutex> lock(handoff);
-        wake_queued = false;
-      }
-      tick();
-    });
-  } catch (...) {
-    wake_queued = false;
-    throw;
+  if (loop && !wake_queued) {
+    wake_queued = true;
+    us_wakeup_loop(reinterpret_cast<us_loop_t*>(loop));
   }
 }
 
 void Web::Impl::tick() {
-  if (closing)
+  if (closing) {
     return;
+  }
   if (stop_requested.load() || current_state.load() == State::kFailed) {
     closing = true;
     invalidate_clients();
@@ -739,8 +760,9 @@ void Web::Impl::tick() {
       us_timer_close(timer);
       timer = nullptr;
     }
-    if (app)
+    if (app) {
       app->close();
+    }
     return;
   }
   std::uint64_t requested = 0;
@@ -770,16 +792,18 @@ void Web::Impl::tick() {
     auto* response = it->first;
     const bool expired = now >= it->second->expires;
     ++it;
-    if (expired)
+    if (expired) {
       response->close();
+    }
   }
   for (auto it = clients.begin(); it != clients.end();) {
     auto* socket = *it++;
     const auto& client = *socket->getUserData();
-    if (client.in_flight && now - client.sent >= std::chrono::seconds(5))
+    if (client.in_flight && now - client.sent >= std::chrono::seconds(5)) {
       socket->close();
-    else
+    } else {
       send_frame(socket);
+    }
   }
 }
 
@@ -787,8 +811,9 @@ void Web::Impl::fail(State state, std::string_view message) {
   {
     const std::lock_guard<std::mutex> lock(handoff);
     // A writer-side capture failure must not downgrade a terminal transport failure.
-    if (current_state.load() == State::kFailed && state != State::kFailed)
+    if (current_state.load() == State::kFailed && state != State::kFailed) {
       return;
+    }
     current_state.store(state);
     try {
       diagnostic.assign(message);
@@ -810,20 +835,33 @@ void Web::Impl::network() noexcept {
       throw std::runtime_error("Web could not create the network context");
     }
     app = owner.get();
+    app->getLoop()->addPostHandler(this, [this](uWS::Loop*) {
+      bool pending;
+      {
+        const std::lock_guard<std::mutex> lock(handoff);
+        pending = wake_queued;
+        wake_queued = false;
+      }
+      if (pending) {
+        callback([this] { tick(); });
+      }
+    });
     {
       const std::lock_guard<std::mutex> lock(handoff);
       loop = app->getLoop();
     }
     app->filter([this](Response* response, int event) {
-      if (event < 0) {
-        http_connections.erase(response);
-        return;
-      }
-      if (http_connections.size() + clients.size() >= kConnectionLimit) {
-        response->close();
-        return;
-      }
-      http_connections.insert(response);
+      callback([&] {
+        if (event < 0) {
+          http_connections.erase(response);
+          return;
+        }
+        if (http_connections.size() + clients.size() >= kConnectionLimit) {
+          response->close();
+          return;
+        }
+        http_connections.insert(response);
+      });
     });
     uWS::App::WebSocketBehavior<Client> behavior;
     behavior.compression = uWS::DISABLED;
@@ -831,80 +869,92 @@ void Web::Impl::network() noexcept {
     behavior.maxBackpressure = 2 * kFrameLimit;
     behavior.closeOnBackpressureLimit = true;
     behavior.upgrade = [this](Response* response, uWS::HttpRequest* request, auto* context) {
-      if (!allowed(request, true)) {
-        response->writeStatus("403 Forbidden")->end("Host/Origin rejected");
-        return;
-      }
-      if (current_state.load() != State::kRunning) {
-        response->writeStatus("503 Service Unavailable")->end("Model unavailable");
-        return;
-      }
-      auto* bound = page(request);
-      const auto sid = request->getQuery("sid");
-      if (!bound || bound->connected) {
-        response->writeStatus("409 Conflict")->end("Fresh page epoch required");
-        return;
-      }
-      if (sid.empty() || sid.size() > 128 ||
-          sid.find_first_not_of(
-              "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.") !=
-              std::string_view::npos) {
-        response->writeStatus("400 Bad Request")->end("Invalid sid");
-        return;
-      }
-      if (clients.size() >= kClientLimit) {
-        response->writeStatus("503 Service Unavailable")->end("Viewer limit");
-        return;
-      }
-      bound->connected = true;
-      bound->sid = std::string(sid);
-      Client client;
-      client.ticket = std::string(request->getQuery("ticket"));
-      client.epoch = bound->epoch;
-      // uSockets adoption changes the socket/context and does not emit an
-      // HTTP close callback. Remove before upgrade; open accounts for WS.
-      http_connections.erase(response);
-      response->template upgrade<Client>(std::move(client), request->getHeader("sec-websocket-key"),
-                                         request->getHeader("sec-websocket-protocol"),
-                                         request->getHeader("sec-websocket-extensions"), context);
+      callback([&] {
+        if (!allowed(request, true)) {
+          response->writeStatus("403 Forbidden")->end("Host/Origin rejected");
+          return;
+        }
+        if (current_state.load() != State::kRunning) {
+          response->writeStatus("503 Service Unavailable")->end("Model unavailable");
+          return;
+        }
+        auto* bound = page(request);
+        const auto sid = request->getQuery("sid");
+        if (!bound || bound->connected) {
+          response->writeStatus("409 Conflict")->end("Fresh page epoch required");
+          return;
+        }
+        if (sid.empty() || sid.size() > 128 ||
+            sid.find_first_not_of(
+                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.") !=
+                std::string_view::npos) {
+          response->writeStatus("400 Bad Request")->end("Invalid sid");
+          return;
+        }
+        if (clients.size() >= kClientLimit) {
+          response->writeStatus("503 Service Unavailable")->end("Viewer limit");
+          return;
+        }
+        bound->connected = true;
+        bound->sid = std::string(sid);
+        Client client;
+        client.ticket = std::string(request->getQuery("ticket"));
+        client.epoch = bound->epoch;
+        // uSockets adoption changes the socket/context and does not emit an
+        // HTTP close callback. Remove before upgrade; open accounts for WS.
+        http_connections.erase(response);
+        response->template upgrade<Client>(std::move(client),
+                                           request->getHeader("sec-websocket-key"),
+                                           request->getHeader("sec-websocket-protocol"),
+                                           request->getHeader("sec-websocket-extensions"), context);
+      });
     };
     behavior.open = [this](Socket* socket) {
-      clients.insert(socket);
-      send_roster();
-      if (clients.count(socket))
-        send_frame(socket);
+      callback([&] {
+        clients.insert(socket);
+        send_roster();
+        if (clients.count(socket)) {
+          send_frame(socket);
+        }
+      });
     };
     behavior.message = [this](Socket* socket, std::string_view message, uWS::OpCode opcode) {
-      auto& client = *socket->getUserData();
-      if (opcode != uWS::OpCode::TEXT) {
-        socket->close();
-        return;
-      }
-      if (message == "state_ack") {
-        if (!client.in_flight) {
+      callback([&] {
+        auto& client = *socket->getUserData();
+        if (opcode != uWS::OpCode::TEXT) {
           socket->close();
           return;
         }
-        client.in_flight.reset();
-        const auto bound = pages.find(client.ticket);
-        if (bound != pages.end())
-          bound->second.ready = true;
-        send_frame(socket);
-      } else if (message == "request_control" || message == "release_control") {
-        socket->send("viewers=" + std::to_string(clients.size()) +
-                         ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4",
-                     uWS::OpCode::TEXT);
-      } else if (message != "heartbeat")
-        socket->close();
+        if (message == "state_ack") {
+          if (!client.in_flight) {
+            socket->close();
+            return;
+          }
+          client.in_flight.reset();
+          const auto bound = pages.find(client.ticket);
+          if (bound != pages.end()) {
+            bound->second.ready = true;
+          }
+          send_frame(socket);
+        } else if (message == "request_control" || message == "release_control") {
+          socket->send("viewers=" + std::to_string(clients.size()) +
+                           ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4",
+                       uWS::OpCode::TEXT);
+        } else if (message != "heartbeat") {
+          socket->close();
+        }
+      });
     };
     behavior.close = [this](Socket* socket, int, std::string_view) {
-      const auto& client = *socket->getUserData();
-      clients.erase(socket);
-      pages.erase(client.ticket);
-      cancel_epoch(client.epoch);
-      roster_changed = true;
+      callback([&] {
+        const auto& client = *socket->getUserData();
+        clients.erase(socket);
+        pages.erase(client.ticket);
+        cancel_epoch(client.epoch);
+        roster_changed = true;
+      });
     };
-    behavior.drain = [this](Socket* socket) { send_frame(socket); };
+    behavior.drain = [this](Socket* socket) { callback([&] { send_frame(socket); }); };
     app->ws<Client>("/state", std::move(behavior));
     app->any("/*", [this](Response* response, uWS::HttpRequest* request) {
       try {
@@ -922,15 +972,23 @@ void Web::Impl::network() noexcept {
     bool bound = false;
     app->listen(config.bind_address, config.port, LIBUS_LISTEN_EXCLUSIVE_PORT,
                 [&bound](auto* listener) { bound = listener != nullptr; });
-    if (!bound)
+    if (!bound) {
       throw std::runtime_error("Web listener could not bind " + config.bind_address + ":" +
                                std::to_string(config.port));
+    }
+    // The timer extension stores one Impl pointer, not an Impl object.
+    // NOLINTNEXTLINE(bugprone-sizeof-expression)
     timer = us_create_timer(reinterpret_cast<us_loop_t*>(loop), 0, sizeof(Impl*));
-    if (!timer)
+    if (!timer) {
       throw std::runtime_error("Web could not create its lifecycle timer");
+    }
     *static_cast<Impl**>(us_timer_ext(timer)) = this;
     us_timer_set(
-        timer, [](us_timer_t* handle) { (*static_cast<Impl**>(us_timer_ext(handle)))->tick(); },
+        timer,
+        [](us_timer_t* handle) {
+          auto* self = *static_cast<Impl**>(us_timer_ext(handle));
+          self->callback([self] { self->tick(); });
+        },
         100, 100);
     {
       const std::lock_guard<std::mutex> lock(handoff);
@@ -962,6 +1020,7 @@ void Web::Impl::network() noexcept {
     timer = nullptr;
   }
   if (app) {
+    app->getLoop()->removePostHandler(this);
     app->close();
     app = nullptr;
   }
@@ -981,8 +1040,9 @@ void Web::Impl::stop() noexcept {
     wake_locked();
   } catch (...) {
   }
-  if (network_thread.joinable())
+  if (network_thread.joinable()) {
     network_thread.join();
+  }
   {
     const std::lock_guard<std::mutex> lock(handoff);
     model.reset();
@@ -1005,11 +1065,13 @@ std::unique_ptr<Web> Web::start(Simulation& simulation, const Config& config, st
     auto& impl = *web->impl_;
     impl.simulation = &simulation;
     impl.config = config;
-    if (!impl.configure(error))
+    if (!impl.configure(error)) {
       return nullptr;
+    }
     impl.generation = impl.instance + "-" + std::to_string(++impl.generation_sequence);
-    if (!impl.prepare_model(error))
+    if (!impl.prepare_model(error)) {
       return nullptr;
+    }
     impl.network_thread = std::thread([&impl] { impl.network(); });
     {
       std::unique_lock<std::mutex> lock(impl.handoff);
@@ -1030,20 +1092,23 @@ std::unique_ptr<Web> Web::start(Simulation& simulation, const Config& config, st
 
 bool Web::publish() {
   auto& impl = *impl_;
-  if (impl.current_state.load() != State::kRunning)
+  if (impl.current_state.load() != State::kRunning) {
     return false;
+  }
   std::shared_ptr<const Impl::ModelPacket> packet;
   {
     const std::lock_guard<std::mutex> lock(impl.handoff);
     packet = impl.model;
   }
-  if (!packet)
+  if (!packet) {
     return false;
+  }
   try {
     auto frame = impl.capture(*packet);
     const std::lock_guard<std::mutex> lock(impl.handoff);
-    if (impl.current_state.load() != State::kRunning || impl.model != packet)
+    if (impl.current_state.load() != State::kRunning || impl.model != packet) {
       return false;
+    }
     impl.latest = std::move(frame);
     impl.wake_locked();
     return true;
@@ -1057,8 +1122,9 @@ Web::ControlRequest Web::poll_control() {
   auto& impl = *impl_;
   const std::lock_guard<std::mutex> lock(impl.handoff);
   ControlRequest request;
-  if (impl.current_state.load() != State::kRunning)
+  if (impl.current_state.load() != State::kRunning) {
     return request;
+  }
   request.run = impl.run_intent;
   impl.run_intent = RunIntent::kNone;
   impl.run_epoch = 0;
@@ -1079,11 +1145,13 @@ bool Web::restart_model(std::string& error) {
       error = "Stopped/failed Web cannot restart";
       return false;
     }
+    auto generation = impl.instance + "-" + std::to_string(impl.generation_sequence + 1);
     impl.current_state.store(State::kModelUnavailable);
     impl.events.clear();
     impl.run_intent = RunIntent::kNone;
     impl.run_epoch = 0;
-    impl.generation = impl.instance + "-" + std::to_string(++impl.generation_sequence);
+    impl.generation = std::move(generation);
+    ++impl.generation_sequence;
     const auto request = ++impl.invalidation;
     impl.wake_locked();
     impl.changed.wait(lock,
@@ -1097,8 +1165,9 @@ bool Web::restart_model(std::string& error) {
     impl.fail(State::kModelUnavailable, error);
     if (impl.current_state.load() == State::kFailed) {
       error = last_error();
-      if (error.empty())
+      if (error.empty()) {
         error = "Web network thread is unavailable";
+      }
     }
     return false;
   }
@@ -1119,8 +1188,9 @@ bool Web::restart_model(std::string& error) {
 }
 
 void Web::stop() noexcept {
-  if (impl_)
+  if (impl_) {
     impl_->stop();
+  }
 }
 Web::State Web::state() const noexcept {
   return impl_->current_state.load();

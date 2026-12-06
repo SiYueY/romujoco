@@ -13,9 +13,8 @@ namespace romujoco::viewer {
 // End all users and join the writer before destruction. Simulation outlives us.
 class Simulate {
  public:
-  ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Simulate> attach(Simulation& simulation,
-                                                                 std::string_view display_name,
-                                                                 std::string& error);
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Simulate> attach(
+      Simulation& simulation, std::string_view display_name, std::string& error);
   ROMUJOCO_VIEWER_PUBLIC ~Simulate();
   Simulate(const Simulate&) = delete;
   Simulate& operator=(const Simulate&) = delete;

@@ -36,24 +36,28 @@ int main(int argc, char** argv) {
         << "Usage: multi_viewer G1_MODEL [--assets DIR] [--port 1..65535] [--seconds 1..86400]\n";
     return 1;
   };
-  if (argc < 2)
+  if (argc < 2) {
     return usage();
+  }
   for (int i = 2; i < argc; ++i) {
     const std::string_view option(argv[i]);
-    if (++i == argc)
+    if (++i == argc) {
       return usage();
-    if (option == "--assets")
+    }
+    if (option == "--assets") {
       config.assets_directory = argv[i];
-    else {
+    } else {
       int value = 0;
-      if (!number(argv[i], value))
+      if (!number(argv[i], value)) {
         return usage();
-      if (option == "--port" && value > 0 && value <= 65535)
+      }
+      if (option == "--port" && value > 0 && value <= 65535) {
         config.port = static_cast<std::uint16_t>(value);
-      else if (option == "--seconds" && value > 0 && value <= 86400)
+      } else if (option == "--seconds" && value > 0 && value <= 86400) {
         seconds = value;
-      else
+      } else {
         return usage();
+      }
     }
   }
   try {
@@ -83,8 +87,9 @@ int main(int argc, char** argv) {
       std::cerr << error << '\n';
       return 1;
     }
-    if (std::signal(SIGINT, interrupt) == SIG_ERR || std::signal(SIGTERM, interrupt) == SIG_ERR)
+    if (std::signal(SIGINT, interrupt) == SIG_ERR || std::signal(SIGTERM, interrupt) == SIG_ERR) {
       return 1;
+    }
     const auto begin = Clock::now();
     auto next_sync = begin, next_publish = begin;
     std::array<mjtNum, 6> ui_wrench{};
@@ -103,8 +108,9 @@ int main(int argc, char** argv) {
         simulation->forward();
         const auto change = native->sync(false);
         ++syncs;
-        if (change.requires_forward)
+        if (change.requires_forward) {
           simulation->forward();
+        }
         const auto wrench = pelvis.xfrc_applied(simulation->data());
         std::copy(wrench.begin(), wrench.end(), ui_wrench.begin());
         if (change.reset_or_time_change) {
@@ -114,18 +120,21 @@ int main(int argc, char** argv) {
           ++resets;
         }
         if (change.model_changed) {
-          if (!web->restart_model(error))
+          if (!web->restart_model(error)) {
             throw std::runtime_error(error);
+          }
           ++restarts;
           std::cout << "Native model changed; rebuilt Web generation" << std::endl;
         }
         next_sync = Clock::now() + std::chrono::milliseconds(20);
       }
       const auto command = web->poll_control();
-      if (command.run == Web::RunIntent::kRun)
+      if (command.run == Web::RunIntent::kRun) {
         stepper.resume();
-      if (command.run == Web::RunIntent::kPause)
+      }
+      if (command.run == Web::RunIntent::kPause) {
         stepper.pause();
+      }
       if (command.event == Web::Event::kReset) {
         simulation->reset();
         stepper.resync(*simulation);
@@ -150,8 +159,9 @@ int main(int argc, char** argv) {
         }
       }
       if (Clock::now() >= next_publish) {
-        if (!web->publish())
+        if (!web->publish()) {
           throw std::runtime_error(web->last_error());
+        }
         ++publications;
         next_publish = Clock::now() + std::chrono::milliseconds(33);
       }
@@ -175,8 +185,9 @@ int main(int argc, char** argv) {
           throw std::runtime_error("Native startup exited or timed out");
         }
         std::cout << "G1 multi Native ready" << std::endl;
-        while (active() && !ui_done.load() && native->is_running())
+        while (active() && !ui_done.load() && native->is_running()) {
           boundary();
+        }
       } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';
         failure.store(1);
@@ -195,10 +206,12 @@ int main(int argc, char** argv) {
     writer.join();
     native.reset();  // Globally quiescent: restore process timer before stepping again.
     ui_wrench.fill(0);
-    if (active())
+    if (active()) {
       std::cout << "Native closed; continuing Web with the same Simulation" << std::endl;
-    while (active())
+    }
+    while (active()) {
       boundary();
+    }
     web->stop();
     std::cout << "G1 multi summary steps=" << steps << " time=" << simulation->time()
               << " native_syncs=" << syncs << " publications=" << publications

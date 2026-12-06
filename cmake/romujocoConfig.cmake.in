@@ -1,10 +1,6 @@
 @PACKAGE_INIT@
 
-set(romujoco_viewer_FOUND @ROMUJOCO_VIEWER_ENABLED@)
-set(romujoco_NATIVE_VIEWER_ENABLED @ROMUJOCO_BUILD_NATIVE_VIEWER@)
-set(romujoco_LIDAR_ENABLED @ROMUJOCO_BUILD_LIDAR@)
-set(romujoco_CAMERA_CAPTURE_ENABLED @ROMUJOCO_BUILD_CAMERA_CAPTURE@)
-set(romujoco_WEB_VIEWER_ENABLED @ROMUJOCO_BUILD_WEB_VIEWER@)
+set(romujoco_viewer_FOUND TRUE)
 foreach(component IN LISTS romujoco_FIND_COMPONENTS)
   if(NOT component STREQUAL "viewer")
     set(romujoco_${component}_FOUND FALSE)
@@ -12,8 +8,8 @@ foreach(component IN LISTS romujoco_FIND_COMPONENTS)
 endforeach()
 
 # Identity is the actual engine file, not a compatible version string alone.
-set(_romujoco_engine "@PACKAGE_CMAKE_INSTALL_LIBDIR@/libmujoco.so.3.17.0")
-set(_romujoco_headers "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+set(_romujoco_engine "@PACKAGE_mujoco_libdir@/libmujoco.so.3.17.0")
+set(_romujoco_headers "@PACKAGE_mujoco_includedir@")
 if(TARGET mujoco::mujoco)
   get_target_property(_romujoco_imported mujoco::mujoco IMPORTED)
   get_target_property(_romujoco_locations mujoco::mujoco IMPORTED_LOCATION)

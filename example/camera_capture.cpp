@@ -30,14 +30,16 @@ int main(int argc, char** argv) {
   romujoco::viewer::CameraFrameInfo info{};
   // Synchronous capture occupies the application's physics writer boundary.
   sim->forward();
-  if (!capture->capture(sim->data(), rgb, depth, segmentation, info))
+  if (!capture->capture(sim->data(), rgb, depth, segmentation, info)) {
     return 1;
+  }
   // Consumer data belongs to this application. Handoff is explicit and complete
   // at the same boundary; do not read live writer data concurrently.
   std::unique_ptr<mjData, decltype(&mj_deleteData)> consumer(mj_makeData(&sim->model()),
                                                              mj_deleteData);
-  if (!consumer)
+  if (!consumer) {
     return 1;
+  }
   std::vector<mjtNum> state(mj_stateSize(&sim->model(), mjSTATE_INTEGRATION));
   mj_getState(&sim->model(), &sim->data(), state.data(), mjSTATE_INTEGRATION);
   mj_setState(&sim->model(), consumer.get(), state.data(), mjSTATE_INTEGRATION);
@@ -46,14 +48,17 @@ int main(int argc, char** argv) {
   std::vector<float> private_depth(depth.size());
   if (!capture->capture(*consumer, {}, private_depth, {}, mirrored) || mirrored.time != info.time ||
       mirrored.world_position != info.world_position ||
-      mirrored.world_from_optical != info.world_from_optical)
+      mirrored.world_from_optical != info.world_from_optical) {
     return 1;
+  }
   for (std::size_t i = 0; i < depth.size(); ++i) {
-    if (std::isinf(depth[i]) && std::isinf(private_depth[i]))
+    if (std::isinf(depth[i]) && std::isinf(private_depth[i])) {
       continue;
+    }
     if (!std::isfinite(depth[i]) || !std::isfinite(private_depth[i]) ||
-        std::abs(depth[i] - private_depth[i]) > 1e-5)
+        std::abs(depth[i] - private_depth[i]) > 1e-5) {
       return 1;
+    }
   }
   std::ofstream output(argv[3], std::ios::binary);
   output << "P6\n" << kWidth << ' ' << kHeight << "\n255\n";

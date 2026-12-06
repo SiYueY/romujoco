@@ -35,8 +35,9 @@ int main(int argc, char** argv) {
     for (int steps = 0; steps < 200;) {
       if (stepper.step_due(*simulation)) {
         if (!controller.update() || !romujoco::gather_qpos(knees, simulation->data(), positions) ||
-            !romujoco::gather_qvel(knees, simulation->data(), velocities))
+            !romujoco::gather_qvel(knees, simulation->data(), velocities)) {
           return 1;
+        }
         const auto result = stepper.advance(*simulation);
         if (result != romujoco::Stepper::Status::kOk) {
           std::cerr << "Physics divergence or native autoreset; recover before resuming\n";
@@ -44,10 +45,11 @@ int main(int argc, char** argv) {
         }
         ++steps;
       }
-      if (steps < 200)
+      if (steps < 200) {
         std::this_thread::sleep_until(
             std::min(stepper.next_step_deadline(*simulation),
                      std::chrono::steady_clock::now() + std::chrono::milliseconds(5)));
+      }
     }
     simulation->forward();
     std::cout << "G1 time=" << simulation->time() << " actuators=" << simulation->model().nactuator

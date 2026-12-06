@@ -22,8 +22,9 @@ int main(int argc, char** argv) {
     const std::string_view count(argv[3]);
     const auto parsed = std::from_chars(count.data(), count.data() + count.size(), limit);
     if (std::string_view(argv[2]) != "--steps" || parsed.ec != std::errc{} ||
-        parsed.ptr != count.data() + count.size() || limit <= 0)
+        parsed.ptr != count.data() + count.size() || limit <= 0) {
       return 1;
+    }
   }
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
@@ -79,16 +80,18 @@ int main(int argc, char** argv) {
             sync_seconds += sync_cost;
             max_sync_seconds = std::max(max_sync_seconds, sync_cost);
             ++syncs;
-            if (change.requires_forward)
+            if (change.requires_forward) {
               simulation->forward();
+            }
             const auto wrench = pelvis.xfrc_applied(simulation->data());
             std::copy(wrench.begin(), wrench.end(), ui_wrench.begin());
             if (change.reset_or_time_change) {
               stepper.resync(*simulation);
               controller.reset();
             }
-            if (change.model_changed)
+            if (change.model_changed) {
               std::cout << "Native model changed; other model consumers must rebuild\n";
+            }
             // Rendering/sync may overrun. Do not turn missed UI ticks into
             // another full sync before every subsequent physics step.
             next_sync = Clock::now() + std::chrono::milliseconds(20);

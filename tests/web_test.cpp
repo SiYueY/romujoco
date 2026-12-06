@@ -187,6 +187,12 @@ int main(int argc, char** argv) {
     std::filesystem::copy(argv[2], bad_directory,
                           std::filesystem::copy_options::recursive |
                               std::filesystem::copy_options::overwrite_existing);
+    const auto js = bad_directory / "web_client.js";
+    const auto size = std::filesystem::file_size(js);
+    std::ofstream(js, std::ios::binary | std::ios::trunc) << std::string(size, '!');
+    reject(bad);
+    std::filesystem::copy_file(std::filesystem::path(argv[2]) / "web_client.js", js,
+                               std::filesystem::copy_options::overwrite_existing);
     std::filesystem::remove(bad_directory / "assets/AtkinsonHyperlegibleMono-Regular.ttf");
     reject(bad);
     std::filesystem::remove_all(bad_directory);

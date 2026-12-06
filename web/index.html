@@ -420,88 +420,11 @@ limitations under the License.
       fitCanvas();
       window.addEventListener("resize", fitCanvas);
 
-      // Drag & drop: upload dropped model files to the viewer over the
-      // /drop WebSocket. Each file is one binary frame ([u32 path length]
-      // [relative path utf-8][file bytes], little-endian), an empty frame
-      // marks the end of the drop, and the server closes once it has
-      // everything (parsed by web_server.py's drop_handler). Folders are
-      // walked recursively so models with separate asset files work; the
-      // viewer picks the root model file (see web_viewer._pick_drop_root).
-      // Loading a model changes the session for everyone, so only the
-      // controller may drop; the server rejects drops from other pages and the
-      // spectator check below just skips the pointless upload.
+      // Model ownership belongs to the C++ application.
       window.addEventListener("dragover", (e) => e.preventDefault());
-      window.addEventListener("drop", async (e) => {
+      window.addEventListener("drop", (e) => {
         e.preventDefault();
-        if (window.Module && Module.isSpectator) {
-          console.warn("Model drop ignored: only the controlling page can load models.");
-          return;
-        }
-        // Capture entries synchronously: DataTransferItems are invalidated
-        // as soon as this handler awaits.
-        const items = e.dataTransfer ? [...e.dataTransfer.items] : [];
-        const entries = items
-          .map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry())
-          .filter(Boolean);
-        const files = []; // {path, file}
-        async function walk(entry, prefix) {
-          if (entry.isFile) {
-            const file = await new Promise((ok, err) => entry.file(ok, err));
-            files.push({ path: prefix + entry.name, file });
-          } else if (entry.isDirectory) {
-            const reader = entry.createReader();
-            for (;;) {
-              // readEntries returns batches (<=100); loop until empty.
-              const batch = await new Promise((ok, err) => reader.readEntries(ok, err));
-              if (!batch.length) break;
-              for (const child of batch) {
-                await walk(child, prefix + entry.name + "/");
-              }
-            }
-          }
-        }
-        for (const entry of entries) await walk(entry, "");
-        if (!files.length) return;
-        // The server limits each WebSocket message size. If any file exceeds the limit, the server
-        // closes the connection with WS_CLOSE_MESSAGE_TOO_BIG mid-upload and the entire drop is
-        // discarded. Check client-side first to give a clear message, not a silent failure.
-        const MAX_DROP_FILE_BYTES = 64 * 1024 * 1024;
-        const tooBig = files.find((f) => f.file.size > MAX_DROP_FILE_BYTES);
-        if (tooBig) {
-          console.warn(
-            `Model drop rejected: "${tooBig.path}" is larger than ` +
-              `${MAX_DROP_FILE_BYTES / (1024 * 1024)} MiB.`,
-          );
-          return;
-        }
-        const frames = [];
-        for (const { path, file } of files) {
-          const bytes = new Uint8Array(await file.arrayBuffer());
-          const name = new TextEncoder().encode(path);
-          const frame = new Uint8Array(4 + name.length + bytes.length);
-          new DataView(frame.buffer).setUint32(0, name.length, true);
-          frame.set(name, 4);
-          frame.set(bytes, 4 + name.length);
-          frames.push(frame);
-        }
-        const proto = location.protocol === "https:" ? "wss://" : "ws://";
-        // The session id tells the server which page is dropping; it only
-        // accepts drops from the controller.
-        const sid = (window.Module && Module.session_id) || "";
-        const dropUrl = proto + location.host + "/drop?sid=" + encodeURIComponent(sid);
-        const ws = new WebSocket(dropUrl);
-        ws.binaryType = "arraybuffer";
-        ws.onopen = () => {
-          for (const frame of frames) ws.send(frame);
-          ws.send(new Uint8Array(0)); // End marker; the server closes.
-        };
-        ws.onclose = (ev) => {
-          if (ev.code === WS_CLOSE_NOT_CONTROLLER) {
-            console.warn("Model drop rejected: only the controlling page can load models.");
-          } else if (ev.code === WS_CLOSE_MESSAGE_TOO_BIG) {
-            console.warn("Model drop rejected: a file exceeded the server's size limit.");
-          }
-        };
+        console.warn("Model drop is disabled by the SDK");
       });
     </script>
     <script async src="web_client.js"></script>

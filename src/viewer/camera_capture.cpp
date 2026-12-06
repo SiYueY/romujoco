@@ -31,8 +31,9 @@ EGLDisplay acquire_display(std::string& error) {
     auto display = get_platform
                        ? get_platform(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr)
                        : EGL_NO_DISPLAY;
-    if (display == EGL_NO_DISPLAY)
+    if (display == EGL_NO_DISPLAY) {
       display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    }
     if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) {
       error = "CameraCapture could not initialize an SDK-owned EGL display";
       return EGL_NO_DISPLAY;
@@ -46,8 +47,9 @@ void release_display() {
   const std::lock_guard<std::mutex> lock(display_mutex);
   assert(display_leases);
   if (--display_leases == 0) {
-    if (!eglTerminate(shared_display))
+    if (!eglTerminate(shared_display)) {
       mju_warning("CameraCapture EGL display termination failed");
+    }
     shared_display = EGL_NO_DISPLAY;
   }
 }
@@ -65,21 +67,24 @@ class CurrentContext {
     valid_ = eglBindAPI(EGL_OPENGL_API) && eglMakeCurrent(display, surface, surface, context);
   }
   ~CurrentContext() {
-    if (active_)
+    if (active_) {
       restore();
+    }
   }
   bool valid() const noexcept { return valid_; }
   bool restore() noexcept {
-    if (!active_)
+    if (!active_) {
       return true;
+    }
     active_ = false;
     const bool restored =
         context_ == EGL_NO_CONTEXT
             ? eglMakeCurrent(target_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT)
             : eglMakeCurrent(display_, draw_, read_, context_);
     const bool rebound = eglBindAPI(api_);
-    if (!restored || !rebound)
+    if (!restored || !rebound) {
       mju_warning("CameraCapture could not restore caller EGL context/API");
+    }
     return restored && rebound;
   }
 
@@ -94,8 +99,9 @@ class CurrentContext {
 bool finite_camera(const mjvGLCamera& camera) {
   for (int i = 0; i < 3; ++i) {
     if (!std::isfinite(camera.pos[i]) || !std::isfinite(camera.forward[i]) ||
-        !std::isfinite(camera.up[i]))
+        !std::isfinite(camera.up[i])) {
       return false;
+    }
   }
   return std::isfinite(camera.frustum_near) && std::isfinite(camera.frustum_far) &&
          std::isfinite(camera.frustum_bottom) && std::isfinite(camera.frustum_top) &&
@@ -131,18 +137,21 @@ struct CameraCapture::Impl {
     assert(thread == std::this_thread::get_id());
     if (context != EGL_NO_CONTEXT) {
       CurrentContext current(display, surface, context);
-      if (current.valid())
+      if (current.valid()) {
         mjr_freeContext(&render);
-      else
+      } else {
         mju_warning("CameraCapture could not bind context during destruction");
+      }
       current.restore();
       eglDestroyContext(display, context);
     }
     mjv_freeScene(&scene);
-    if (surface != EGL_NO_SURFACE)
+    if (surface != EGL_NO_SURFACE) {
       eglDestroySurface(display, surface);
-    if (display != EGL_NO_DISPLAY)
+    }
+    if (display != EGL_NO_DISPLAY) {
       release_display();
+    }
   }
 };
 
@@ -178,8 +187,9 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
   impl.width = width;
   impl.height = height;
   impl.display = acquire_display(error);
-  if (impl.display == EGL_NO_DISPLAY)
+  if (impl.display == EGL_NO_DISPLAY) {
     return nullptr;
+  }
   const EGLint attributes[] = {EGL_SURFACE_TYPE,
                                EGL_PBUFFER_BIT,
                                EGL_RENDERABLE_TYPE,
@@ -207,7 +217,10 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
     return nullptr;
   }
   impl.context = eglCreateContext(impl.display, config, EGL_NO_CONTEXT, nullptr);
-  eglBindAPI(previous_api);
+  if (!eglBindAPI(previous_api)) {
+    error = "CameraCapture could not restore caller EGL API after context creation";
+    return nullptr;
+  }
   if (impl.surface == EGL_NO_SURFACE || impl.context == EGL_NO_CONTEXT) {
     error = "CameraCapture could not create EGL surface/context";
     return nullptr;
@@ -267,14 +280,19 @@ bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayVie
       (!rgb.empty() && (rgb.size() != 3 * pixels || !rgb.data())) ||
       (!depth.empty() && (depth.size() != pixels || !depth.data())) ||
       (!segmentation.empty() && (segmentation.size() != pixels || !segmentation.data())) ||
-      !std::isfinite(data.time))
+      !std::isfinite(data.time)) {
     return false;
-  for (int i = 0; i < 3; ++i)
-    if (!std::isfinite(data.cam_xpos[3 * impl.camera_id + i]))
+  }
+  for (int i = 0; i < 3; ++i) {
+    if (!std::isfinite(data.cam_xpos[3 * impl.camera_id + i])) {
       return false;
-  for (int i = 0; i < 9; ++i)
-    if (!std::isfinite(data.cam_xmat[9 * impl.camera_id + i]))
+    }
+  }
+  for (int i = 0; i < 9; ++i) {
+    if (!std::isfinite(data.cam_xmat[9 * impl.camera_id + i])) {
       return false;
+    }
+  }
   CurrentContext current(impl.display, impl.surface, impl.context);
   if (!current.valid()) {
     mju_warning("CameraCapture could not bind EGL context");
@@ -286,8 +304,9 @@ bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayVie
     return false;
   }
   const auto camera = mjv_averageCamera(&impl.scene.camera[0], &impl.scene.camera[1]);
-  if (!finite_camera(camera) || camera.orthographic)
+  if (!finite_camera(camera) || camera.orthographic) {
     return false;
+  }
   impl.scene.camera[0] = impl.scene.camera[1] = camera;
   impl.scene.stereo = mjSTEREO_NONE;
   CameraFrameInfo snapshot{};
@@ -298,11 +317,13 @@ bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayVie
     forward[i] = camera.forward[i];
     up[i] = camera.up[i];
   }
-  if (mju_normalize3(forward) < mjMINVAL)
+  if (mju_normalize3(forward) < mjMINVAL) {
     return false;
+  }
   mju_cross(right, forward, up);
-  if (mju_normalize3(right) < mjMINVAL)
+  if (mju_normalize3(right) < mjMINVAL) {
     return false;
+  }
   mju_cross(up, right, forward);
   for (int i = 0; i < 3; ++i) {
     snapshot.world_from_optical[3 * i] = right[i];
@@ -313,8 +334,9 @@ bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayVie
   const mjtNum vertical = camera.frustum_top - camera.frustum_bottom;
   const mjtNum halfwidth =
       camera.frustum_width ? camera.frustum_width : .5 * impl.width / impl.height * vertical;
-  if (!std::isfinite(halfwidth) || halfwidth <= 0)
+  if (!std::isfinite(halfwidth) || halfwidth <= 0) {
     return false;
+  }
   const mjtNum left = camera.frustum_center - halfwidth;
   snapshot.fx = n * impl.width / (2 * halfwidth);
   snapshot.fy = n * impl.height / vertical;
@@ -343,13 +365,15 @@ bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayVie
     mju_warning("CameraCapture OpenGL rendering/readback failed");
     return false;
   }
-  if (!current.restore())
+  if (!current.restore()) {
     return false;
+  }
   for (int row = 0; row < impl.height; ++row) {
     const auto source = static_cast<std::size_t>(impl.height - 1 - row) * impl.width;
     const auto destination = static_cast<std::size_t>(row) * impl.width;
-    if (!rgb.empty())
+    if (!rgb.empty()) {
       std::copy_n(impl.rgb.data() + 3 * source, 3 * impl.width, rgb.data() + 3 * destination);
+    }
     for (int col = 0; col < impl.width; ++col) {
       if (!depth.empty()) {
         const auto z = impl.depth[source + col];

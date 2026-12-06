@@ -1,0 +1,5 @@
+---
+Checks: '-*,clang-analyzer-*,bugprone-use-after-move,bugprone-branch-clone,bugprone-integer-division,bugprone-misplaced-widening-cast,bugprone-sizeof-expression,bugprone-suspicious-semicolon,performance-unnecessary-copy-initialization,performance-unnecessary-value-param,readability-braces-around-statements'
+HeaderFilterRegex: '.*/include/romujoco/.*'
+FormatStyle: file
+...

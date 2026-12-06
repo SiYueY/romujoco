@@ -62,8 +62,9 @@ std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::str
   std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(nullptr, mj_deleteSpec);
   if (filename.size() >= 4 && filename.substr(filename.size() - 4) == ".mjb") {
     model.reset(mj_loadModel(path.c_str(), &vfs.value));
-    if (!model)
+    if (!model) {
       error = "MuJoCo could not load MJB: " + path;
+    }
   } else {
     spec.reset(mj_parse(path.c_str(), nullptr, &vfs.value, diagnostic, sizeof(diagnostic)));
     if (!spec) {
@@ -79,8 +80,9 @@ std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::str
       mju_warning("%s", mjs_getWarning(spec.get(), i));
     }
   }
-  if (!model)
+  if (!model) {
     return nullptr;
+  }
   for (int i = 0; i < model->ntex; ++i) {
     if (model->tex_adr[i] < 0) {
       mjModelPtr embedded(mj_embedAssets(model.get(), diagnostic, sizeof(diagnostic)));
@@ -100,15 +102,17 @@ void Simulation::reset() {
   forward();
 }
 bool Simulation::reset(int keyframe_id) {
-  if (keyframe_id < 0 || keyframe_id >= model_->nkey)
+  if (keyframe_id < 0 || keyframe_id >= model_->nkey) {
     return false;
+  }
   mj_resetDataKeyframe(model_.get(), data_.get(), keyframe_id);
   forward();
   return true;
 }
 bool Simulation::reset(std::string_view keyframe_name) {
-  if (keyframe_name.empty() || keyframe_name.find('\0') != std::string_view::npos)
+  if (keyframe_name.empty() || keyframe_name.find('\0') != std::string_view::npos) {
     return false;
+  }
   const std::string name(keyframe_name);
   return reset(mj_name2id(model_.get(), mjOBJ_KEY, name.c_str()));
 }

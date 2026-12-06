@@ -124,9 +124,18 @@ async def exercise(args):
                     outstanding.close()
                 assert drained < model["bytes"], "Invalidated HTTP sent the whole old model"
                 evidence["old_http_bytes_drained"] = drained
+            # The TCP/WebSocket receive queue may contain roster text sent
+            # before restart. It does not mean the old server socket is live.
+            # Require actual closure within one deadline and reject any extra
+            # physics frame (no physics step was published after the last ACK).
+            deadline = asyncio.get_running_loop().time() + 5
             try:
-                await asyncio.wait_for(channel.recv(), 5)
-                raise AssertionError("Old WS remained open after restart")
+                while True:
+                    remaining = deadline - asyncio.get_running_loop().time()
+                    assert remaining > 0, "Old WS did not close after restart"
+                    buffered = await asyncio.wait_for(channel.recv(), remaining)
+                    assert isinstance(buffered, str) and buffered.startswith("viewers="), (
+                        "Unexpected old WS payload after restart", type(buffered))
             except websockets.ConnectionClosed:
                 pass
         assert get("/model?" + query(identity))[0] == 409

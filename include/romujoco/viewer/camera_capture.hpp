@@ -25,10 +25,8 @@ struct CameraFrameInfo {
 // EGL context/surfaces/API are restored; same-thread GLX interop is unsupported.
 class CameraCapture {
  public:
-  ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<CameraCapture> create(const mjModel& model,
-                                                                      int camera_id, int width,
-                                                                      int height,
-                                                                      std::string& error);
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<CameraCapture> create(
+      const mjModel& model, int camera_id, int width, int height, std::string& error);
   ROMUJOCO_VIEWER_PUBLIC ~CameraCapture();
   CameraCapture(const CameraCapture&) = delete;
   CameraCapture& operator=(const CameraCapture&) = delete;

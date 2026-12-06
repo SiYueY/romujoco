@@ -4,6 +4,7 @@
 #include <climits>
 #include <cmath>
 #include <limits>
+#include <string>
 
 namespace romujoco {
 
@@ -78,26 +79,34 @@ bool Lidar::scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
                  ArrayView<int> geom_ids) {
   const auto count = num_rays();
   if (ranges.size() != count || !ranges.data() ||
-      (!geom_ids.empty() && (geom_ids.size() != count || !geom_ids.data())))
+      (!geom_ids.empty() && (geom_ids.size() != count || !geom_ids.data()))) {
     return false;
+  }
   LidarFrameInfo snapshot{};
   snapshot.time = data.time;
-  if (!std::isfinite(snapshot.time))
+  if (!std::isfinite(snapshot.time)) {
     return false;
+  }
   std::copy_n(data.site_xpos + 3 * site_id_, 3, snapshot.world_position.begin());
   std::copy_n(data.site_xmat + 9 * site_id_, 9, snapshot.world_from_sensor.begin());
-  for (const auto value : snapshot.world_position)
-    if (!std::isfinite(value))
+  for (const auto value : snapshot.world_position) {
+    if (!std::isfinite(value)) {
       return false;
-  for (const auto value : snapshot.world_from_sensor)
-    if (!std::isfinite(value))
+    }
+  }
+  for (const auto value : snapshot.world_from_sensor) {
+    if (!std::isfinite(value)) {
       return false;
+    }
+  }
   for (std::size_t i = 0; i < count; ++i) {
     mju_mulMatVec3(world_directions_.data() + 3 * i, snapshot.world_from_sensor.data(),
                    directions_.data() + 3 * i);
-    for (int axis = 0; axis < 3; ++axis)
-      if (!std::isfinite(world_directions_[3 * i + axis]))
+    for (int axis = 0; axis < 3; ++axis) {
+      if (!std::isfinite(world_directions_[3 * i + axis])) {
         return false;
+      }
+    }
   }
   // Explicitly initialize IDs: native misses need not overwrite every ID.
   std::fill(geom_ids_.begin(), geom_ids_.end(), -1);
@@ -110,8 +119,9 @@ bool Lidar::scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
       ranges[i] = -1;
       geom_ids_[i] = -1;
     }
-    if (!geom_ids.empty())
+    if (!geom_ids.empty()) {
       geom_ids[i] = geom_ids_[i];
+    }
   }
   info = snapshot;
   return true;

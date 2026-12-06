@@ -6,15 +6,17 @@
 namespace romujoco {
 namespace {
 int lookup(const mjModel& model, int type, std::string_view name) {
-  if (name.empty() || name.find('\0') != std::string_view::npos)
+  if (name.empty() || name.find('\0') != std::string_view::npos) {
     return -1;
+  }
   const std::string text(name);
   return mj_name2id(&model, type, text.c_str());
 }
 int require_id(const mjModel& model, int type, std::string_view name, const char* category) {
   const int id = lookup(model, type, name);
-  if (id < 0)
+  if (id < 0) {
     throw std::invalid_argument(std::string("Unknown ") + category + " name: " + std::string(name));
+  }
   return id;
 }
 }  // namespace

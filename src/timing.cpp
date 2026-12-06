@@ -7,8 +7,9 @@
 
 namespace romujoco {
 PeriodicTrigger::PeriodicTrigger(mjtNum period) : period_(period) {
-  if (!std::isfinite(period) || period <= 0)
+  if (!std::isfinite(period) || period <= 0) {
     throw std::invalid_argument("PeriodicTrigger period must be finite and positive");
+  }
 }
 void PeriodicTrigger::reset(mjtNum now) noexcept {
   initialized_ = std::isfinite(now);
@@ -17,27 +18,32 @@ void PeriodicTrigger::reset(mjtNum now) noexcept {
   fired_ = blocked_ = false;
 }
 bool PeriodicTrigger::due(mjtNum now) noexcept {
-  if (!std::isfinite(now))
+  if (!std::isfinite(now)) {
     return false;
-  if (!initialized_)
+  }
+  if (!initialized_) {
     reset(now);
-  if (blocked_)
+  }
+  if (blocked_) {
     return false;
+  }
   if (now < last_seen_) {
     blocked_ = true;
     return false;
   }
   last_seen_ = now;
-  if (fired_ && now == last_fired_)
+  if (fired_ && now == last_fired_) {
     return false;
+  }
   const long double deadline =
       static_cast<long double>(phase_) + next_index_ * static_cast<long double>(period_);
   const long double tolerance =
       std::min(static_cast<long double>(period_) * 1e-6L,
                4 * std::numeric_limits<mjtNum>::epsilon() *
                    std::max({1.L, std::abs(static_cast<long double>(now)), std::abs(deadline)}));
-  if (static_cast<long double>(now) + tolerance < deadline)
+  if (static_cast<long double>(now) + tolerance < deadline) {
     return false;
+  }
   const long double elapsed_periods =
       std::floor((static_cast<long double>(now) - phase_) / period_);
   if (!std::isfinite(elapsed_periods) ||

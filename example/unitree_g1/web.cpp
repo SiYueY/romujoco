@@ -38,30 +38,34 @@ int main(int argc, char** argv) {
                  "1..86400] [--trace]\n";
     return 1;
   };
-  if (argc < 2)
+  if (argc < 2) {
     return usage();
+  }
   for (int i = 2; i < argc; ++i) {
     const std::string_view option(argv[i]);
     if (option == "--trace") {
       trace = true;
       continue;
     }
-    if (++i == argc)
+    if (++i == argc) {
       return usage();
-    if (option == "--assets")
+    }
+    if (option == "--assets") {
       config.assets_directory = argv[i];
-    else {
+    } else {
       int value = 0;
-      if (!number(argv[i], value))
+      if (!number(argv[i], value)) {
         return usage();
-      if (option == "--port" && value > 0 && value <= 65535)
+      }
+      if (option == "--port" && value > 0 && value <= 65535) {
         config.port = static_cast<std::uint16_t>(value);
-      else if (option == "--rate" && (value == 30 || value == 60))
+      } else if (option == "--rate" && (value == 30 || value == 60)) {
         rate = value;
-      else if (option == "--seconds" && value > 0 && value <= 86400)
+      } else if (option == "--seconds" && value > 0 && value <= 86400) {
         seconds = value;
-      else
+      } else {
         return usage();
+      }
     }
   }
   try {
@@ -102,10 +106,12 @@ int main(int argc, char** argv) {
     while (!interrupted.load(std::memory_order_relaxed) &&
            (!seconds || Clock::now() - begin < std::chrono::seconds(seconds))) {
       const auto command = web->poll_control();
-      if (command.run == Web::RunIntent::kRun)
+      if (command.run == Web::RunIntent::kRun) {
         stepper.resume();
-      if (command.run == Web::RunIntent::kPause)
+      }
+      if (command.run == Web::RunIntent::kPause) {
         stepper.pause();
+      }
       if (command.event == Web::Event::kReset) {
         simulation->reset();
         stepper.resync(*simulation);
@@ -152,8 +158,9 @@ int main(int argc, char** argv) {
                     << std::endl;
         }
         next_publish += period;
-        if (next_publish <= capture_end)
+        if (next_publish <= capture_end) {
           next_publish = capture_end + period;
+        }
       }
       std::this_thread::sleep_until(std::min({stepper.next_step_deadline(*simulation), next_publish,
                                               Clock::now() + std::chrono::milliseconds(5)}));

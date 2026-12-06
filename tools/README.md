@@ -1,8 +1,9 @@
 # Model tools
 
-Configure with `-DROMUJOCO_BUILD_MODEL_TOOLS=ON`, build and install the SDK.
+The CLI is built and installed with the SDK.
 The independent `bin/romujoco-model` uses the SDK's single MuJoCo engine and
-requires no Viewer or graphics dependency.
+requires no Viewer or graphics dependency. It registers the four bundled native
+plugins from the executable-relative SDK path before loading the model.
 
 ```sh
 romujoco-model inspect robot.xml

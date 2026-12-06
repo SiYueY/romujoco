@@ -16,7 +16,9 @@ class Stepper {
   ROMUJOCO_PUBLIC bool step_due(const Simulation& simulation) const noexcept;
   ROMUJOCO_PUBLIC std::chrono::steady_clock::time_point next_step_deadline(
       const Simulation& simulation) const noexcept;
-  ROMUJOCO_PUBLIC Status advance(Simulation& simulation);
+  // At most one step: kNotDue/kPaused do not step, kOk is a normal step.
+  // AutoReset/Diverged pause and require caller intervention. Never catch up.
+  [[nodiscard]] ROMUJOCO_PUBLIC Status advance(Simulation& simulation);
   ROMUJOCO_PUBLIC void resync(const Simulation& simulation) noexcept;
   ROMUJOCO_PUBLIC void set_paced(bool paced) noexcept;
   ROMUJOCO_PUBLIC void pause() noexcept;

@@ -35,10 +35,10 @@ struct LidarFrameInfo {
 // Each scan exclusively borrows correctly paired mjData and this workspace.
 class Lidar {
  public:
-  ROMUJOCO_PUBLIC static std::unique_ptr<Lidar> create(const mjModel& model,
-                                                       std::string_view site_name,
-                                                       const LidarConfig& config,
-                                                       std::string& error);
+  [[nodiscard]] ROMUJOCO_PUBLIC static std::unique_ptr<Lidar> create(const mjModel& model,
+                                                                     std::string_view site_name,
+                                                                     const LidarConfig& config,
+                                                                     std::string& error);
   ROMUJOCO_PUBLIC ~Lidar();
   Lidar(const Lidar&) = delete;
   Lidar& operator=(const Lidar&) = delete;

@@ -20,8 +20,9 @@ std::atomic_bool native_active{false};
 struct GlfwPreflight {
   bool owns_initialization = false;
   ~GlfwPreflight() {
-    if (owns_initialization)
+    if (owns_initialization) {
       glfwTerminate();
+    }
   }
 };
 
@@ -39,12 +40,14 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
     using GetString = const unsigned char* (*)(unsigned int);
     const auto get_string = reinterpret_cast<GetString>(glfwGetProcAddress("glGetString"));
     const auto* renderer = get_string ? get_string(GL_RENDERER) : nullptr;
-    if (!renderer)
+    if (!renderer) {
       return true;
+    }
     const std::string_view name(reinterpret_cast<const char*>(renderer));
     for (const auto software : {"llvmpipe", "softpipe", "Software Rasterizer", "SwiftShader"}) {
-      if (name.find(software) != std::string_view::npos)
+      if (name.find(software) != std::string_view::npos) {
         return false;
+      }
     }
     return true;
   }
@@ -58,8 +61,9 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
     mujoco::GlfwAdapter::SwapBuffers();
   }
   void release_render() noexcept {
-    if (render_lock_.owns_lock())
+    if (render_lock_.owns_lock()) {
       render_lock_.unlock();
+    }
     render_lock_ = {};
   }
 
@@ -83,8 +87,9 @@ struct Simulate::Impl {
   bool active = false;
 
   ~Impl() {
-    if (!active)
+    if (!active) {
       return;
+    }
     assert(std::this_thread::get_id() == ui_thread);
     assert(!running.load());
     native.reset();
@@ -138,7 +143,9 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
   // passive Sync still uses its is_passive_ perturbation branch, and only the
   // application/Stepper advances authoritative physics.
   impl->native->run = 0;
-  // Fixed 3.17 calls memcpy even for empty UI blocks. Give those private
+  // Fixed 3.17 calls memcpy on empty UI blocks during our embedded viewer
+  // integration. Retain this local allocation guard for the borrowed UI data,
+  // not an upstream patch or a replacement for native qualification. Give those private
   // vectors valid backing storage without adding elements or changing any
   // model/data layout; this also keeps its empty user-geom copy well-defined.
   if (simulation.model().njnt == 0) {
@@ -146,12 +153,15 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
     impl->native->jnt_group_.reserve(1);
     impl->native->jnt_qposadr_.reserve(1);
   }
-  if (simulation.model().nq == 0)
+  if (simulation.model().nq == 0) {
     impl->native->qpos_.reserve(1);
-  if (simulation.model().nu == 0)
+  }
+  if (simulation.model().nu == 0) {
     impl->native->ctrl_.reserve(1);
-  if (simulation.model().neq == 0)
+  }
+  if (simulation.model().neq == 0) {
     impl->native->eq_active_.reserve(1);
+  }
   impl->native->user_scn_geoms_.reserve(1);
   {
     const std::lock_guard<std::recursive_mutex> lock(impl->native->mtx);
@@ -191,8 +201,9 @@ void Simulate::render_loop() {
   impl_->running.store(false);
 }
 bool Simulate::is_ready() const noexcept {
-  if (!impl_->running.load() || impl_->native->exitrequest.load())
+  if (!impl_->running.load() || impl_->native->exitrequest.load()) {
     return false;
+  }
   const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
   return impl_->running.load() && !impl_->native->exitrequest.load() &&
          impl_->native->loadrequest == 0 && impl_->native->m_ != nullptr;
@@ -226,10 +237,11 @@ Simulate::SyncResult Simulate::sync(bool state_only) {
   }
   unsupported |= native.uiloadrequest.exchange(0) != 0;
   unsupported |= native.droploadrequest.exchange(0) != 0;
-  if (unsupported)
+  if (unsupported) {
     mju_warning(
         "RoMuJoCo Native: Save XML, model reload/load, history scrub and UI threadpool changes are "
         "unsupported");
+  }
   auto& model = impl_->simulation->model();
   const auto before_time = impl_->simulation->time();
   const auto before_timestep = model.opt.timestep;

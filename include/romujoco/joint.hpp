@@ -6,6 +6,7 @@
 #include <romujoco/view.hpp>
 
 #include <cassert>
+#include <cstddef>
 
 namespace romujoco {
 
@@ -18,52 +19,39 @@ class Joint {
   int dof_count() const noexcept { return dof_count_; }
   ArrayView<const mjtNum> qpos(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = qpos_count_;
-    return count ? ArrayView<const mjtNum>(data.qpos + qpos_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
   ArrayView<mjtNum> qpos(mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = qpos_count_;
-    return count ? ArrayView<mjtNum>(data.qpos + qpos_adr_, count) : ArrayView<mjtNum>{};
+    return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
   ArrayView<const mjtNum> qvel(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qvel + dof_adr_, count) : ArrayView<const mjtNum>{};
+    return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<mjtNum> qvel(mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<mjtNum>(data.qvel + dof_adr_, count) : ArrayView<mjtNum>{};
+    return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<const mjtNum> qacc(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qacc + dof_adr_, count) : ArrayView<const mjtNum>{};
+    return {data.qacc + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<const mjtNum> qfrc_bias(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_bias + dof_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return {data.qfrc_bias + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<const mjtNum> qfrc_actuator(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_actuator + dof_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return {data.qfrc_actuator + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<const mjtNum> qfrc_applied(const mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<const mjtNum>(data.qfrc_applied + dof_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   ArrayView<mjtNum> qfrc_applied(mjData& data) const noexcept {
     assert(&data == bound_data_);
-    const auto count = dof_count_;
-    return count ? ArrayView<mjtNum>(data.qfrc_applied + dof_adr_, count) : ArrayView<mjtNum>{};
+    return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
 
  private:
