@@ -1,16 +1,18 @@
 #pragma once
 
+#include <romujoco/visibility.hpp>
+
 #include <mujoco/mujoco.h>
 
 #include <cstdint>
 
 namespace romujoco {
 // Simulation-time phase only. Caller chooses a consistent pre/post-step boundary.
-class __attribute__((visibility("default"))) PeriodicTrigger {
+class PeriodicTrigger {
  public:
-  explicit PeriodicTrigger(mjtNum period);
-  void reset(mjtNum now) noexcept;
-  bool due(mjtNum now) noexcept;
+  ROMUJOCO_PUBLIC explicit PeriodicTrigger(mjtNum period);
+  ROMUJOCO_PUBLIC void reset(mjtNum now) noexcept;
+  ROMUJOCO_PUBLIC bool due(mjtNum now) noexcept;
 
  private:
   mjtNum period_;

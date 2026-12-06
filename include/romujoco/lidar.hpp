@@ -1,5 +1,7 @@
 #pragma once
 
+#include <romujoco/visibility.hpp>
+
 #include <mujoco/mujoco.h>
 #include <romujoco/view.hpp>
 
@@ -31,24 +33,26 @@ struct LidarFrameInfo {
 
 // Borrows an immutable compiled model. Destroy before owner/model replacement.
 // Each scan exclusively borrows correctly paired mjData and this workspace.
-class __attribute__((visibility("default"))) Lidar {
+class Lidar {
  public:
-  static std::unique_ptr<Lidar> create(const mjModel& model, std::string_view site_name,
-                                       const LidarConfig& config, std::string& error);
-  ~Lidar();
+  ROMUJOCO_PUBLIC static std::unique_ptr<Lidar> create(const mjModel& model,
+                                                       std::string_view site_name,
+                                                       const LidarConfig& config,
+                                                       std::string& error);
+  ROMUJOCO_PUBLIC ~Lidar();
   Lidar(const Lidar&) = delete;
   Lidar& operator=(const Lidar&) = delete;
   Lidar(Lidar&&) = delete;
   Lidar& operator=(Lidar&&) = delete;
 
-  std::size_t num_rays() const noexcept;
+  ROMUJOCO_PUBLIC std::size_t num_rays() const noexcept;
   // Stable flattened local XY unit directions, half-open azimuth interval.
-  ArrayView<const mjtNum> directions() const noexcept;
+  ROMUJOCO_PUBLIC ArrayView<const mjtNum> directions() const noexcept;
   // Caller forwards fresh poses; no implicit forward/step. Buffers must not
   // alias native state, internal directions or one another. Dimensions/finite
   // pose/time failures return false before writing caller buffers or info.
-  bool scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
-            ArrayView<int> geom_ids = {});
+  ROMUJOCO_PUBLIC bool scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
+                            ArrayView<int> geom_ids = {});
 
  private:
   Lidar() = default;

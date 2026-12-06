@@ -1,6 +1,21 @@
 # RoMuJoCo
 
 Lightweight C++17 robotics simulation SDK for MuJoCo 3.17.0.
+
+RoMuJoCo release versions follow the bundled official MuJoCo version. The
+public Linux x86_64 release consists of one complete SDK archive:
+
+```text
+romujoco-3.17.0-linux-x86_64.tar.gz
+romujoco-3.17.0-linux-x86_64.tar.gz.sha256
+```
+
+The complete SDK includes Core, Native Simulate, Web, Camera Capture, LiDAR,
+Model Tools, the pinned MuJoCo runtime and official Web assets. Core-only and
+other feature configurations are still supported for source builds and local
+installation, not separate public release archives. Core consumers of the
+complete SDK link only `romujoco::romujoco`. The package version matches the
+engine release; cross-version ABI compatibility is not promised.
 Implementation follows the current V1 design; components are added only with
 their working implementation and verification.
 
@@ -31,6 +46,17 @@ cmake -S . -B build/full-release -DCMAKE_BUILD_TYPE=Release \
 cmake --build build/full-release --parallel 4
 ctest --test-dir build/full-release --output-on-failure
 ```
+
+To generate the complete SDK archive and its SHA256 checksum after building
+and testing, run CPack from the full Release build:
+
+```sh
+cpack --config build/full-release/CPackConfig.cmake -C Release
+```
+
+Artifacts are written to `build/full-release/release/`. Packaging does not
+itself establish release qualification; the complete SDK must pass the
+installed-consumer and runtime checks before publication.
 
 Native needs system GLFW development files; Camera needs EGL/OpenGL development
 files. Web/CLI tests use Python 3 with websockets/Pillow as applicable; actual
@@ -445,3 +471,9 @@ repository's `.clang-format` (Google-derived, 100 columns). With clang-format
 configuring. The target checks only project C++ files, not third-party code or
 generated assets. Review resource ownership, exception paths, thread boundaries,
 and native API contracts separately from formatting.
+
+
+Symbol visibility is centralized in `include/romujoco/visibility.hpp`, adapted
+from ROS 2 Humble rclcpp's Apache-2.0 visibility header. Public out-of-line
+Core and Viewer methods use their respective export macros; private symbols
+are hidden by the library target defaults. ROS 2 is not a build dependency.

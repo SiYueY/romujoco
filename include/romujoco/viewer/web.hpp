@@ -1,5 +1,7 @@
 #pragma once
 
+#include <romujoco/visibility.hpp>
+
 #include <romujoco/simulation.hpp>
 
 #include <cstdint>
@@ -10,7 +12,7 @@ namespace romujoco::viewer {
 
 // Non-owning presentation of one authoritative Simulation. Public calls are
 // serialized by its application/physics writer; no network thread accesses it.
-class __attribute__((visibility("default"))) Web {
+class Web {
  public:
   struct Config {
     std::string bind_address = "127.0.0.1";
@@ -26,9 +28,10 @@ class __attribute__((visibility("default"))) Web {
     Event event = Event::kNone;
   };
 
-  static std::unique_ptr<Web> start(Simulation& simulation, const Config& config,
-                                    std::string& error);
-  ~Web();
+  ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Web> start(Simulation& simulation,
+                                                           const Config& config,
+                                                           std::string& error);
+  ROMUJOCO_VIEWER_PUBLIC ~Web();
   Web(const Web&) = delete;
   Web& operator=(const Web&) = delete;
   Web(Web&&) = delete;
@@ -36,20 +39,20 @@ class __attribute__((visibility("default"))) Web {
 
   // Freshness and cadence belong to the caller. True means immutable handoff,
   // including with no clients; no socket/ACK wait, implicit step or forward.
-  bool publish();
+  ROMUJOCO_VIEWER_PUBLIC bool publish();
   // Claim once per writer boundary and execute immediately; no cached replay.
-  ControlRequest poll_control();
+  ROMUJOCO_VIEWER_PUBLIC ControlRequest poll_control();
   // Same owner/model, explicit mutation: invalidate first, then rebuild.
-  bool restart_model(std::string& error);
+  ROMUJOCO_VIEWER_PUBLIC bool restart_model(std::string& error);
   // Stop/join before destroying/replacing Simulation; does not stop physics.
-  void stop() noexcept;
-  State state() const noexcept;
-  std::string url() const;
-  std::string last_error() const;
+  ROMUJOCO_VIEWER_PUBLIC void stop() noexcept;
+  ROMUJOCO_VIEWER_PUBLIC State state() const noexcept;
+  ROMUJOCO_VIEWER_PUBLIC std::string url() const;
+  ROMUJOCO_VIEWER_PUBLIC std::string last_error() const;
 
  private:
-  __attribute__((visibility("hidden"))) Web();
-  struct __attribute__((visibility("hidden"))) Impl;
+  Web();
+  struct Impl;
   std::unique_ptr<Impl> impl_;
 };
 

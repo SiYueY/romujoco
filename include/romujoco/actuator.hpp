@@ -1,5 +1,7 @@
 #pragma once
 
+#include <romujoco/visibility.hpp>
+
 #include <mujoco/mujoco.h>
 #include <romujoco/view.hpp>
 
@@ -73,8 +75,7 @@ class Actuator {
 
 // Validates all lengths and duplicate nonempty targets before any writes.
 // Input must not alias native destination blocks.
-__attribute__((visibility("default"))) bool scatter_ctrl(ArrayView<const Actuator> actuators,
-                                                         ArrayView<const mjtNum> input,
-                                                         mjData& data);
+ROMUJOCO_PUBLIC bool scatter_ctrl(ArrayView<const Actuator> actuators,
+                                  ArrayView<const mjtNum> input, mjData& data);
 
 }  // namespace romujoco

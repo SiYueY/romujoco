@@ -1,5 +1,7 @@
 #pragma once
 
+#include <romujoco/visibility.hpp>
+
 #include <mujoco/mujoco.h>
 #include <romujoco/view.hpp>
 
@@ -81,11 +83,9 @@ class Joint {
 };
 
 // Output is caller-ordered and must not alias native source blocks.
-__attribute__((visibility("default"))) bool gather_qpos(ArrayView<const Joint> joints,
-                                                        const mjData& data,
-                                                        ArrayView<mjtNum> output);
-__attribute__((visibility("default"))) bool gather_qvel(ArrayView<const Joint> joints,
-                                                        const mjData& data,
-                                                        ArrayView<mjtNum> output);
+ROMUJOCO_PUBLIC bool gather_qpos(ArrayView<const Joint> joints, const mjData& data,
+                                 ArrayView<mjtNum> output);
+ROMUJOCO_PUBLIC bool gather_qvel(ArrayView<const Joint> joints, const mjData& data,
+                                 ArrayView<mjtNum> output);
 
 }  // namespace romujoco

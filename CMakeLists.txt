@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(romujoco VERSION 1.0.0 LANGUAGES C CXX)
+project(romujoco VERSION 3.17.0 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
@@ -53,6 +53,7 @@ if(ROMUJOCO_BUILD_NATIVE_VIEWER OR ROMUJOCO_BUILD_CAMERA_CAPTURE OR ROMUJOCO_BUI
   add_library(romujoco::viewer ALIAS romujoco_viewer)
   set_target_properties(romujoco_viewer PROPERTIES EXPORT_NAME viewer
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES INSTALL_RPATH "$ORIGIN")
+  target_compile_definitions(romujoco_viewer PRIVATE ROMUJOCO_VIEWER_BUILDING_LIBRARY)
   target_link_libraries(romujoco_viewer PUBLIC romujoco)
   if(ROMUJOCO_BUILD_NATIVE_VIEWER)
     target_sources(romujoco_viewer PRIVATE src/viewer/simulate.cpp)
@@ -102,6 +103,7 @@ endif()
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_compile_definitions(romujoco PRIVATE ROMUJOCO_BUILDING_LIBRARY)
 target_link_libraries(romujoco PUBLIC $<BUILD_INTERFACE:mujoco> $<INSTALL_INTERFACE:mujoco::mujoco>)
 target_compile_options(romujoco PRIVATE -Wall -Wextra -Werror)
 set_target_properties(romujoco PROPERTIES
@@ -132,7 +134,7 @@ install(TARGETS romujoco EXPORT romujocoTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(EXPORT romujocoTargets NAMESPACE romujoco::
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
-install(FILES include/romujoco/simulation.hpp include/romujoco/view.hpp
+install(FILES include/romujoco/visibility.hpp include/romujoco/simulation.hpp include/romujoco/view.hpp
   include/romujoco/stepper.hpp
   include/romujoco/timing.hpp
   include/romujoco/model.hpp include/romujoco/joint.hpp include/romujoco/actuator.hpp
@@ -147,7 +149,7 @@ configure_package_config_file(cmake/romujocoConfig.cmake.in
   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco
   PATH_VARS CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR)
 write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/romujocoConfigVersion.cmake"
-  VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+  VERSION ${PROJECT_VERSION} COMPATIBILITY ExactVersion)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfigVersion.cmake"
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
@@ -228,4 +230,23 @@ if(ROMUJOCO_CLANG_FORMAT)
     COMMAND "${ROMUJOCO_CLANG_FORMAT}" --dry-run --Werror --style=file ${romujoco_format_sources}
     COMMENT "Check RoMuJoCo C++ formatting"
     VERBATIM)
+endif()
+
+
+# One public SDK archive per platform. Feature-cropped installs remain useful
+# for source builds and tests, but do not expose a release packaging target.
+if(ROMUJOCO_BUILD_NATIVE_VIEWER AND ROMUJOCO_BUILD_WEB_VIEWER
+    AND ROMUJOCO_BUILD_CAMERA_CAPTURE AND ROMUJOCO_BUILD_LIDAR
+    AND ROMUJOCO_BUILD_MODEL_TOOLS)
+  set(CPACK_GENERATOR "TGZ")
+  set(CPACK_PACKAGE_NAME "romujoco")
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+  string(TOLOWER "${CMAKE_SYSTEM_NAME}" romujoco_package_os)
+  set(CPACK_PACKAGE_FILE_NAME "romujoco-${PROJECT_VERSION}-${romujoco_package_os}-${CMAKE_SYSTEM_PROCESSOR}")
+  set(CPACK_PACKAGE_CHECKSUM SHA256)
+  set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+  set(CPACK_ARCHIVE_COMPONENT_INSTALL OFF)
+  set(CPACK_PACKAGE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/release")
+  set(CPACK_VERBATIM_VARIABLES YES)
+  include(CPack)
 endif()
