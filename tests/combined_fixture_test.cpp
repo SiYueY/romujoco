@@ -1,9 +1,10 @@
 #include <romujoco/lidar.hpp>
 #include <romujoco/stepper.hpp>
 #include <romujoco/viewer/camera_capture.hpp>
-#include <romujoco/viewer/simulate.hpp>
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -11,6 +12,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#include "sync_helper.hpp"
 
 namespace {
 void check(bool value, const char* message) {
@@ -34,7 +36,8 @@ int main(int argc, char** argv) {
     auto independent = romujoco::Simulation::load(argv[1], error);
     check(bool(independent), error.c_str());
     const auto original_timer = mjcb_time;
-    auto native = romujoco::viewer::Simulate::attach(*simulation, "Combined fixed fixture", error);
+    auto native =
+        romujoco::viewer::SimulateViewer::attach(*simulation, "Combined fixed fixture", error);
     check(bool(native), error.c_str());
     std::atomic_bool ui_done{false}, failed{false};
     int steps = 0, captures = 0, scans = 0, publications = 0;
@@ -46,9 +49,9 @@ int main(int argc, char** argv) {
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         check(native->is_ready(), "Combined Native readiness");
         const auto& model = simulation->model();
-        romujoco::viewer::Web::Config config;
+        romujoco::viewer::WebViewer::Config config;
         config.assets_directory = argv[2];
-        auto web = romujoco::viewer::Web::start(*simulation, config, error);
+        auto web = romujoco::viewer::WebViewer::start(*simulation, config, error);
         if (model.nplugin) {
           check(!web && error.find("plugin") != std::string::npos,
                 "Fixed official WASM must diagnose unsupported native plugins");
@@ -56,16 +59,20 @@ int main(int argc, char** argv) {
         } else
           check(bool(web), error.c_str());
         std::unique_ptr<romujoco::viewer::CameraCapture> camera;
+        int camera_id = -1;
         for (int id = 0; id < model.ncam && !camera; ++id) {
-          if (model.cam_projection[id] == mjPROJ_PERSPECTIVE)
-            camera = romujoco::viewer::CameraCapture::create(model, id, 64, 64, error);
+          if (model.cam_projection[id] == mjPROJ_PERSPECTIVE) {
+            const std::array<romujoco::viewer::CameraConfig, 1> configs{{{id, 64, 64}}};
+            camera = romujoco::viewer::CameraCapture::create(model, configs, error);
+            camera_id = id;
+          }
         }
         if (!camera) {
           check(model.ncam == 0, "Available perspective camera failed creation");
           std::cout << "Camera inapplicable: unchanged fixture has no fixed camera\n";
         }
         romujoco::LidarConfig lidar_config;
-        lidar_config.num_samples = 16;
+        lidar_config.num_rays = 16;
         lidar_config.range_min = 0;
         std::unique_ptr<romujoco::Lidar> lidar;
         for (int id = 0; id < model.nsite && !lidar; ++id) {
@@ -82,20 +89,21 @@ int main(int argc, char** argv) {
         std::vector<float> depth(64 * 64);
         std::vector<int> pixels(64 * 64), ids(16);
         std::vector<mjtNum> ranges(16);
-        romujoco::viewer::CameraFrameInfo camera_info{};
+        std::array<romujoco::viewer::CameraFrame, 1> camera_frame{
+            {{camera_id, rgb, depth, pixels, {}}}};
         romujoco::LidarFrameInfo lidar_info{};
         romujoco::Stepper stepper;
         stepper.set_paced(false);
         for (int boundary = 0; boundary < 24; ++boundary) {
-          const auto change = native->sync();
-          check(!change.model_changed, "No model edit in deterministic fixture run");
-          if (change.requires_forward)
+          const auto change = romujoco_test::sync(*native);
+          check(!change.model_properties_changed, "No model edit in deterministic fixture run");
+          if (change.ok)
             simulation->forward();
           if (boundary == 12) {
             simulation->reset();
             stepper.resync(*simulation);
             if (web)
-              check(web->restart_model(error), error.c_str());
+              check(web->refresh_model(error), error.c_str());
           }
           if (model.nbody > 1) {
             check(simulation->data().xfrc_applied[6] == 0, "Native clears old applied wrench");
@@ -107,8 +115,8 @@ int main(int argc, char** argv) {
           ++steps;
           simulation->forward();
           if (camera) {
-            check(camera->capture(simulation->data(), rgb, depth, pixels, camera_info) &&
-                      camera_info.time == simulation->time(),
+            check(camera->capture(simulation->data(), camera_frame) &&
+                      camera_frame[0].info.time == simulation->time(),
                   "Combined Camera freshness");
             ++captures;
           }

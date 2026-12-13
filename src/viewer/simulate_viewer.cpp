@@ -1,4 +1,4 @@
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 
 #include <GLFW/glfw3.h>
 #include <glfw_adapter.h>
@@ -73,7 +73,7 @@ class LockedGlfwAdapter final : public mujoco::GlfwAdapter {
 };
 }  // namespace
 
-struct Simulate::Impl {
+struct SimulateViewer::Impl {
   Simulation* simulation = nullptr;
   std::thread::id ui_thread = std::this_thread::get_id();
   mjfTime old_timer = nullptr;
@@ -99,11 +99,12 @@ struct Simulate::Impl {
   }
 };
 
-Simulate::Simulate() = default;
-Simulate::~Simulate() = default;
+SimulateViewer::SimulateViewer() = default;
+SimulateViewer::~SimulateViewer() = default;
 
-std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_view display_name,
-                                           std::string& error) {
+std::unique_ptr<SimulateViewer> SimulateViewer::attach(Simulation& simulation,
+                                                       std::string_view display_name,
+                                                       std::string& error) {
   error.clear();
   if (display_name.find('\0') != std::string_view::npos ||
       display_name.size() >= mujoco::Simulate::kMaxFilenameLength) {
@@ -171,12 +172,12 @@ std::unique_ptr<Simulate> Simulate::attach(Simulation& simulation, std::string_v
     impl->native->filename[display_name.size()] = '\0';
     impl->native->loadrequest = 2;
   }
-  auto viewer = std::unique_ptr<Simulate>(new Simulate);
+  auto viewer = std::unique_ptr<SimulateViewer>(new SimulateViewer);
   viewer->impl_ = std::move(impl);
   return viewer;
 }
 
-void Simulate::render_loop() {
+void SimulateViewer::render_loop() {
   assert(std::this_thread::get_id() == impl_->ui_thread);
   assert(!impl_->started);
   impl_->started = true;
@@ -186,11 +187,11 @@ void Simulate::render_loop() {
     impl_->platform->release_render();
   } catch (...) {
     impl_->running.store(false);
-    impl_->native->exitrequest.store(1);
     impl_->platform->release_render();
     // Official RenderLoop frees these raw passive resources only on its normal
     // return path. Preserve RAII if a standard allocation exception escapes.
     const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
+    impl_->native->exitrequest.store(1);
     mjv_freeScene(&impl_->native->scn);
     mj_deleteData(impl_->native->d_passive_);
     impl_->native->d_passive_ = nullptr;
@@ -200,7 +201,7 @@ void Simulate::render_loop() {
   }
   impl_->running.store(false);
 }
-bool Simulate::is_ready() const noexcept {
+bool SimulateViewer::is_ready() const noexcept {
   if (!impl_->running.load() || impl_->native->exitrequest.load()) {
     return false;
   }
@@ -208,19 +209,33 @@ bool Simulate::is_ready() const noexcept {
   return impl_->running.load() && !impl_->native->exitrequest.load() &&
          impl_->native->loadrequest == 0 && impl_->native->m_ != nullptr;
 }
-bool Simulate::is_running() const noexcept {
+bool SimulateViewer::is_running() const noexcept {
   return impl_->running.load();
 }
-void Simulate::request_close() noexcept {
-  impl_->native->exitrequest.store(1);
+void SimulateViewer::request_close() noexcept {
+  if (!impl_ || !impl_->native) {
+    return;
+  }
+  try {
+    const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
+    if (impl_->native->exitrequest.load() != 2) {
+      impl_->native->exitrequest.store(1);
+    }
+  } catch (...) {
+  }
 }
 
-Simulate::SyncResult Simulate::sync(bool state_only) {
+bool SimulateViewer::sync(bool& state_reset, bool& model_properties_changed, bool state_only) {
+  state_reset = false;
+  model_properties_changed = false;
   auto& native = *impl_->native;
   const std::lock_guard<std::recursive_mutex> lock(native.mtx);
-  if (!impl_->running.load() || native.exitrequest.load() || native.loadrequest != 0 ||
-      !native.m_) {
-    return {false, false, false};
+  const auto admitted = [&] {
+    return impl_->running.load() && !native.exitrequest.load() && native.loadrequest == 0 &&
+           native.m_ != nullptr;
+  };
+  if (!admitted()) {
+    return false;
   }
   bool unsupported = false;
   if (native.pending_.save_xml) {
@@ -237,16 +252,25 @@ Simulate::SyncResult Simulate::sync(bool state_only) {
   }
   unsupported |= native.uiloadrequest.exchange(0) != 0;
   unsupported |= native.droploadrequest.exchange(0) != 0;
+  const bool valid_key = native.key >= 0 && native.key < native.m_->nkey;
+  if ((native.pending_.load_key || native.pending_.save_key) && !valid_key) {
+    native.pending_.load_key = false;
+    native.pending_.save_key = false;
+    unsupported = true;
+  }
   if (unsupported) {
     mju_warning(
-        "RoMuJoCo Native: Save XML, model reload/load, history scrub and UI threadpool changes are "
-        "unsupported");
+        "RoMuJoCo Native: Save XML, model reload/load, history scrub, UI threadpool changes and "
+        "invalid keyframe requests are unsupported");
+    // A logging handler may have requested close; admission must be rechecked.
+    if (!admitted()) {
+      return false;
+    }
   }
+  const bool reset_pending = native.pending_.reset;
+  const bool load_pending = native.pending_.load_key;
+  const bool save_pending = native.pending_.save_key;
   auto& model = impl_->simulation->model();
-  const auto before_time = impl_->simulation->time();
-  const auto before_timestep = model.opt.timestep;
-  const bool reset_requested = native.pending_.reset || native.pending_.load_key;
-  const bool key_saved = native.pending_.save_key;
   std::array<unsigned char, sizeof(mjOption)> option{};
   std::array<unsigned char, sizeof(mjVisual)> visual{};
   std::array<unsigned char, sizeof(mjStatistic)> statistic{};
@@ -254,11 +278,11 @@ Simulate::SyncResult Simulate::sync(bool state_only) {
   std::memcpy(visual.data(), &model.vis, visual.size());
   std::memcpy(statistic.data(), &model.stat, statistic.size());
   native.Sync(state_only);
-  const bool model_changed = key_saved || std::memcmp(option.data(), &model.opt, option.size()) ||
+  state_reset = reset_pending || load_pending;
+  model_properties_changed = save_pending ||
+                             std::memcmp(option.data(), &model.opt, option.size()) ||
                              std::memcmp(visual.data(), &model.vis, visual.size()) ||
                              std::memcmp(statistic.data(), &model.stat, statistic.size());
-  return {reset_requested || before_time != impl_->simulation->time() ||
-              before_timestep != model.opt.timestep,
-          model_changed, true};
+  return true;
 }
 }  // namespace romujoco::viewer

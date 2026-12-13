@@ -92,7 +92,7 @@ if(ROMUJOCO_MENAGERIE_DIRECTORY OR ROMUJOCO_BCR_DIRECTORY)
     set_tests_properties(web_browsers_bcr PROPERTIES TIMEOUT 360)
   endif()
 endif()
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp" "#include <romujoco/viewer/web.hpp>\nint main() {}\n")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp" "#include <romujoco/viewer/web_viewer.hpp>\nint main() {}\n")
 add_executable(header_web "${CMAKE_CURRENT_BINARY_DIR}/header_web.cpp")
 target_link_libraries(header_web PRIVATE romujoco::viewer)
 target_compile_options(header_web PRIVATE -Wall -Wextra -Werror)
@@ -201,7 +201,7 @@ else()
   add_test(NAME native_web COMMAND "${CMAKE_COMMAND}" -E false)
 endif()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_simulate.cpp"
-  "#include <romujoco/viewer/simulate.hpp>\nint main() {}\n")
+  "#include <romujoco/viewer/simulate_viewer.hpp>\nint main() {}\n")
 add_executable(header_simulate "${CMAKE_CURRENT_BINARY_DIR}/header_simulate.cpp")
 target_link_libraries(header_simulate PRIVATE romujoco::viewer)
 target_compile_options(header_simulate PRIVATE -Wall -Wextra -Werror)
@@ -250,6 +250,23 @@ add_executable(access_test tests/access_test.cpp)
 target_link_libraries(access_test PRIVATE romujoco::romujoco)
 target_compile_options(access_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME access COMMAND access_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/joint_actuator.xml")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/header_all.cpp"
+  "#include <romujoco/visibility.hpp>\n#include <romujoco/simulation.hpp>\n#include <romujoco/model.hpp>\n#include <romujoco/view.hpp>\n#include <romujoco/joint.hpp>\n#include <romujoco/actuator.hpp>\n#include <romujoco/sensor.hpp>\n#include <romujoco/body.hpp>\n#include <romujoco/site.hpp>\n#include <romujoco/camera.hpp>\n#include <romujoco/stepper.hpp>\n#include <romujoco/timing.hpp>\n#include <romujoco/lidar.hpp>\n#include <romujoco/viewer/simulate_viewer.hpp>\n#include <romujoco/viewer/web_viewer.hpp>\n#include <romujoco/viewer/camera_capture.hpp>\nint main() {}\n")
+add_executable(header_all "${CMAKE_CURRENT_BINARY_DIR}/header_all.cpp")
+target_link_libraries(header_all PRIVATE romujoco::viewer)
+target_compile_options(header_all PRIVATE -Wall -Wextra -Werror)
+add_test(NAME header_all COMMAND header_all)
+add_test(NAME header_negative COMMAND "${CMAKE_COMMAND}"
+  "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DINCLUDE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/include"
+  "-DMUJOCO_INCLUDE=${CMAKE_CURRENT_SOURCE_DIR}/third_party/mujoco/include"
+  "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/header-negative"
+  -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/header_negative_test.cmake")
+add_executable(group_test tests/group_test.cpp)
+target_link_libraries(group_test PRIVATE romujoco::romujoco)
+target_compile_options(group_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME group COMMAND group_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/joint_actuator.xml"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/observation.xml"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native.xml")
 add_executable(observation_test tests/observation_test.cpp)
 target_link_libraries(observation_test PRIVATE romujoco::romujoco)
 target_compile_options(observation_test PRIVATE -Wall -Wextra -Werror)

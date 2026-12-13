@@ -1,4 +1,4 @@
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -7,6 +7,7 @@
 #include <string_view>
 #include <thread>
 #include <type_traits>
+#include "sync_helper.hpp"
 
 namespace {
 void check(bool value, const char* message) {
@@ -21,7 +22,7 @@ mjtNum sentinel_timer() {
 int main(int argc, char** argv) {
   if (argc != 3)
     return 1;
-  using Native = romujoco::viewer::Simulate;
+  using Native = romujoco::viewer::SimulateViewer;
   using Clock = std::chrono::steady_clock;
   static_assert(!std::is_default_constructible_v<Native>);
   static_assert(!std::is_copy_constructible_v<Native>);
@@ -48,8 +49,8 @@ int main(int argc, char** argv) {
   check(!Native::attach(*independent, "second", error) && !error.empty(),
         "One active Native per process");
   check(mjcb_time == sentinel_timer, "Attach does not modify timer");
-  const auto not_ready = native->sync();
-  check(!not_ready.requires_forward && !not_ready.model_changed && !not_ready.reset_or_time_change,
+  const auto not_ready = romujoco_test::sync(*native);
+  check(!not_ready.ok && !not_ready.model_properties_changed && !not_ready.state_reset,
         "Sync before ready does not access physics");
   std::atomic_int failure{0};
   std::atomic_int steps{0};
@@ -90,14 +91,19 @@ int main(int argc, char** argv) {
         check(mjcb_time != sentinel_timer, "Readiness synchronizes official timer installation");
         for (int i = 0; i < 20; ++i) {
           simulation->forward();
-          const auto result = native->sync(i % 2 != 0);
-          check(result.requires_forward, "Actual passive Sync reports conservative freshness");
+          const auto result = romujoco_test::sync(*native, i % 2 != 0);
+          check(result.ok, "Actual passive Sync reports conservative freshness");
           simulation->forward();
           simulation->step();
           independent->step();
           ++steps;
           std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
+        const auto before_time = simulation->time();
+        simulation->data().time = before_time + .5;
+        const auto time_only = romujoco_test::sync(*native);
+        check(time_only.ok && !time_only.state_reset && !time_only.model_properties_changed,
+              "A time-only change is not a Reset or model-property change");
         native->request_close();
       } catch (const std::exception& exception) {
         std::cerr << exception.what() << '\n';

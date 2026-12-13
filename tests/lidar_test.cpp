@@ -42,7 +42,7 @@ int main() {
     romujoco::LidarConfig config;
     config.angle_min = 0;
     config.angle_max = 2 * std::acos(-1.0);
-    config.num_samples = 4;
+    config.num_rays = 4;
     std::string error = "stale";
     auto lidar = romujoco::Lidar::create(sim->model(), "lidar", config, error);
     check(lidar && error.empty() && lidar->num_rays() == 4, "factory");
@@ -95,7 +95,7 @@ int main() {
     check(lidar->scan(sim->data(), ranges, info), "optional ids");
     check(lidar->directions().data() == directions.data(), "stable directions");
     // A tilted/translating Site maps local +X to world -Z.
-    config.num_samples = 1;
+    config.num_rays = 1;
     config.angle_min = 0;
     config.angle_max = .5;
     auto tilted = romujoco::Lidar::create(sim->model(), "tilted", config, error);
@@ -126,7 +126,7 @@ int main() {
     sim->forward();
     check(tilted->scan(sim->data(), distance, info), "fresh pose scan");
     near(distance[0], 3.5);
-    config.num_samples = 3;
+    config.num_rays = 3;
     config.angle_min = -.3;
     config.angle_max = .6;
     auto fan = romujoco::Lidar::create(sim->model(), "lidar", config, error);
@@ -140,13 +140,13 @@ int main() {
                 error != "stale",
             "invalid config accepted");
     };
-    config.num_samples = 0;
+    config.num_rays = 0;
     reject(config);
     config = valid;
-    config.num_samples = static_cast<std::size_t>(INT_MAX / 3) + 1;
+    config.num_rays = static_cast<std::size_t>(INT_MAX / 3) + 1;
     reject(config);
     config = valid;
-    config.num_samples = std::numeric_limits<std::size_t>::max();
+    config.num_rays = std::numeric_limits<std::size_t>::max();
     reject(config);
     config = valid;
     config.angle_max = config.angle_min;

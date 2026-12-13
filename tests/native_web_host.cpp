@@ -1,7 +1,7 @@
 // Test-only owner/real-UI driver. No private adapter/session fields are used.
 #include <romujoco/stepper.hpp>
-#include <romujoco/viewer/simulate.hpp>
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3.h>
@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include "sync_helper.hpp"
 
 namespace {
 void check(bool value, const std::string& message) {
@@ -71,7 +72,7 @@ void click(Display* display, Window window, int x, int y) {
 }  // namespace
 int main(int argc, char** argv) {
   using Clock = std::chrono::steady_clock;
-  using Web = romujoco::viewer::Web;
+  using Web = romujoco::viewer::WebViewer;
   check(argc == 5, "usage: native_web_host model assets port mode");
   check(XInitThreads(), "X11 thread initialization");
   std::string error;
@@ -85,7 +86,7 @@ int main(int argc, char** argv) {
   auto web = Web::start(*simulation, config, error);
   check(bool(web), error);
   auto native =
-      romujoco::viewer::Simulate::attach(*simulation, "Native + Web qualification", error);
+      romujoco::viewer::SimulateViewer::attach(*simulation, "Native + Web qualification", error);
   check(bool(native), error);
   auto* window = glfwGetCurrentContext();
   check(window, "Actual Native GLFW context");
@@ -120,20 +121,23 @@ int main(int argc, char** argv) {
     if (!native)
       return;
     const auto previous_force = simulation->data().xfrc_applied[6];
+    const auto previous_time = simulation->time();
+    const auto previous_timestep = simulation->model().opt.timestep;
     simulation->forward();
-    const auto changed = native->sync(false);
+    const auto changed = romujoco_test::sync(*native, false);
     ++syncs;
     force_cleared = previous_force != 0 && simulation->data().xfrc_applied[6] == 0;
-    if (changed.requires_forward)
+    if (changed.ok)
       simulation->forward();
-    reset_changed = changed.reset_or_time_change;
-    model_changed = changed.model_changed;
+    reset_changed = changed.state_reset || simulation->time() != previous_time ||
+                    simulation->model().opt.timestep != previous_timestep;
+    model_changed = changed.model_properties_changed;
     if (reset_changed) {
       stepper.resync(*simulation);
       ++resets;
     }
     if (model_changed && web->state() != Web::State::kStopped) {
-      check(web->restart_model(error), error);
+      check(web->refresh_model(error), error);
       ++restarts;
     }
   };

@@ -2,6 +2,7 @@
 #include <romujoco/simulation.hpp>
 #include <romujoco/viewer/camera_capture.hpp>
 
+#include <array>
 #include <climits>
 #include <iostream>
 #include <stdexcept>
@@ -46,16 +47,17 @@ int main(int argc, char** argv) {
     std::string error;
     auto sim = romujoco::Simulation::load(argv[1], error);
     check(bool(sim), error.c_str());
-    auto camera = romujoco::viewer::CameraCapture::create(sim->model(), 0, 64, 64, error);
+    const std::array<romujoco::viewer::CameraConfig, 1> configs{{{0, 64, 64}}};
+    auto camera = romujoco::viewer::CameraCapture::create(sim->model(), configs, error);
     check(bool(camera), error.c_str());
     restored();
-    check(!romujoco::viewer::CameraCapture::create(sim->model(), 0, INT_MAX, INT_MAX, error) &&
-              !error.empty(),
+    const std::array<romujoco::viewer::CameraConfig, 1> huge{{{0, INT_MAX, INT_MAX}}};
+    check(!romujoco::viewer::CameraCapture::create(sim->model(), huge, error) && !error.empty(),
           "failed create");
     restored();
     std::vector<float> depth(64 * 64);
-    romujoco::viewer::CameraFrameInfo info{};
-    check(camera->capture(sim->data(), {}, depth, {}, info), "capture");
+    std::array<romujoco::viewer::CameraFrame, 1> frames{{{0, {}, depth, {}, {}}}};
+    check(camera->capture(sim->data(), frames), "capture");
     restored();
     camera.reset();
     restored();

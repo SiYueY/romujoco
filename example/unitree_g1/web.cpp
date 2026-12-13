@@ -1,5 +1,5 @@
 #include <romujoco/stepper.hpp>
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 #include "controller.hpp"
 
 #include <sys/resource.h>
@@ -28,7 +28,7 @@ bool number(std::string_view text, int& value) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  using Web = romujoco::viewer::Web;
+  using Web = romujoco::viewer::WebViewer;
   using Clock = std::chrono::steady_clock;
   Web::Config config;
   int rate = 30, seconds = 0;

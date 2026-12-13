@@ -1,6 +1,6 @@
 #include <romujoco/simulation.hpp>
 #ifdef ROMUJOCO_TEST_WEB
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 #endif
 #include <lodepng.h>
 #include <mujoco/mjplugin.h>
@@ -86,20 +86,20 @@ int main(int argc, char** argv) {
     check(!romujoco::Simulation::load("romujoco-resource:model.xml", error) && !error.empty(),
           "Unavailable application provider gives actual load diagnostic");
 #ifdef ROMUJOCO_TEST_WEB
-    romujoco::viewer::Web::Config config;
+    romujoco::viewer::WebViewer::Config config;
     config.assets_directory = argv[1];
     config.port = 18117;
-    auto web = romujoco::viewer::Web::start(*embedded, config, error);
+    auto web = romujoco::viewer::WebViewer::start(*embedded, config, error);
     check(bool(web), error.c_str());
     web->publish();
     web->stop();
     web.reset();
-    check(!romujoco::viewer::Web::start(*borrowed_resources, config, error) && !error.empty(),
+    check(!romujoco::viewer::WebViewer::start(*borrowed_resources, config, error) && !error.empty(),
           "Web diagnoses unavailable by-reference native provider");
     check(borrowed_resources->model().tex_adr[0] < 0, "Web does not mutate authoritative model");
     borrowed_resources->step();
     available = true;
-    web = romujoco::viewer::Web::start(*borrowed_resources, config, error);
+    web = romujoco::viewer::WebViewer::start(*borrowed_resources, config, error);
     check(bool(web) && error.empty(),
           "Provider restored: independent model copy embeds and starts");
     check(borrowed_resources->model().tex_adr[0] < 0, "Successful bootstrap embeds only its copy");

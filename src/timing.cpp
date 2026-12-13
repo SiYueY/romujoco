@@ -17,7 +17,7 @@ void PeriodicTrigger::reset(mjtNum now) noexcept {
   next_index_ = 0;
   fired_ = blocked_ = false;
 }
-bool PeriodicTrigger::due(mjtNum now) noexcept {
+bool PeriodicTrigger::poll_due(mjtNum now) noexcept {
   if (!std::isfinite(now)) {
     return false;
   }

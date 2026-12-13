@@ -1,4 +1,4 @@
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 
 #define GLFW_EXPOSE_NATIVE_X11
 #include <GLFW/glfw3.h>
@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#include "sync_helper.hpp"
 
 namespace {
 std::atomic_int unsupported_warnings{0};
@@ -137,7 +138,8 @@ int main(int argc, char** argv) {
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
-  auto native = romujoco::viewer::Simulate::attach(*simulation, "Native UI qualification", error);
+  auto native =
+      romujoco::viewer::SimulateViewer::attach(*simulation, "Native UI qualification", error);
   check(bool(native), error.c_str());
   GLFWwindow* glfw_window = glfwGetCurrentContext();
   check(glfw_window != nullptr, "Native owns actual GLFW window");
@@ -158,9 +160,8 @@ int main(int argc, char** argv) {
       const auto body = info.body("moving");
       auto wrench = body.xfrc_applied(data);
       wrench[0] = 7;
-      const auto result = native->sync(false);
-      check(result.requires_forward && wrench[0] == 0,
-            "Official passive Sync clears full applied wrench");
+      const auto result = romujoco_test::sync(*native, false);
+      check(result.ok && wrench[0] == 0, "Official passive Sync clears full applied wrench");
       simulation->forward();
       wrench[0] += 1;  // Application explicitly adds its force after UI perturbation.
       simulation->step();
@@ -168,8 +169,8 @@ int main(int argc, char** argv) {
       simulation->reset();
       data.qpos[0] = .75;
       const auto previous_x = body.xpos(data)[0];
-      const auto state_only = native->sync(true);
-      check(state_only.requires_forward && body.xpos(data)[0] == previous_x,
+      const auto state_only = romujoco_test::sync(*native, true);
+      check(state_only.ok && body.xpos(data)[0] == previous_x,
             "state_only Sync does not promise fresh authoritative derived state");
       simulation->forward();
       check(std::abs(body.xpos(data)[0] - .75) < 1e-12, "Explicit forward after state edit");
@@ -179,8 +180,8 @@ int main(int argc, char** argv) {
       bool reset_seen = false;
       const auto reset_deadline = Clock::now() + std::chrono::seconds(2);
       while (Clock::now() < reset_deadline) {
-        const auto change = native->sync();
-        if (change.reset_or_time_change) {
+        const auto change = romujoco_test::sync(*native);
+        if (change.state_reset) {
           reset_seen = true;
           break;
         }
@@ -188,7 +189,7 @@ int main(int argc, char** argv) {
       }
       check(reset_seen && data.time == 0 && data.qpos[0] == 0,
             "Actual Backspace UI reset is reported even when time remains zero");
-      native->sync();
+      romujoco_test::sync(*native);
       simulation->forward();
       click(display, window, 540, 20);
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -198,9 +199,9 @@ int main(int argc, char** argv) {
       const auto edit_deadline = Clock::now() + std::chrono::seconds(2);
       bool edit_seen = false;
       while (Clock::now() < edit_deadline) {
-        const auto change = native->sync(true);
+        const auto change = romujoco_test::sync(*native, true);
         if (data.qpos[0] != 0) {
-          check(change.requires_forward && body.xpos(data)[0] == 0 && data.time == 0,
+          check(change.ok && body.xpos(data)[0] == 0 && data.time == 0,
                 "Actual same-time Joint slider edit leaves authoritative derived pose stale");
           edit_seen = true;
           break;
@@ -227,10 +228,10 @@ int main(int argc, char** argv) {
       bool option_seen = false;
       const auto option_deadline = Clock::now() + std::chrono::seconds(2);
       while (Clock::now() < option_deadline) {
-        const auto change = native->sync();
+        const auto change = romujoco_test::sync(*native);
         if (simulation->model().opt.timestep == .004) {
-          check(change.model_changed && change.reset_or_time_change && change.requires_forward,
-                "Actual Timestep UI mutation must invalidate model and timing");
+          check(change.model_properties_changed && change.ok && !change.state_reset,
+                "Actual Timestep UI mutation must invalidate model properties, not report Reset");
           option_seen = true;
           break;
         }
@@ -249,9 +250,9 @@ int main(int argc, char** argv) {
       bool key_seen = false;
       const auto key_deadline = Clock::now() + std::chrono::seconds(2);
       while (Clock::now() < key_deadline) {
-        const auto change = native->sync();
-        if (change.reset_or_time_change && data.qpos[0] == .5) {
-          check(data.time == 0 && change.requires_forward, "Actual same-time keyframe load");
+        const auto change = romujoco_test::sync(*native);
+        if (change.state_reset && data.qpos[0] == .5) {
+          check(data.time == 0 && change.ok, "Actual same-time keyframe load");
           key_seen = true;
           break;
         }
@@ -260,13 +261,13 @@ int main(int argc, char** argv) {
       check(key_seen, "Actual Load key UI path");
       data.qpos[0] = .25;
       simulation->forward();
-      native->sync();
+      romujoco_test::sync(*native);
       click(display, window, 180, 269);
       bool saved_key = false;
       const auto save_deadline = Clock::now() + std::chrono::seconds(2);
       while (Clock::now() < save_deadline) {
-        const auto change = native->sync();
-        if (change.model_changed && simulation->model().key_qpos[0] == .25) {
+        const auto change = romujoco_test::sync(*native);
+        if (change.model_properties_changed && simulation->model().key_qpos[0] == .25) {
           saved_key = true;
           break;
         }
@@ -286,7 +287,7 @@ int main(int argc, char** argv) {
       bool ctrl_seen = false;
       const auto ctrl_deadline = Clock::now() + std::chrono::seconds(2);
       while (Clock::now() < ctrl_deadline) {
-        native->sync();
+        romujoco_test::sync(*native);
         if (data.ctrl[0] != 0) {
           ctrl_seen = true;
           break;
@@ -297,7 +298,7 @@ int main(int argc, char** argv) {
       auto mocap = info.body("mocap");
       const auto mocap_x = mocap.xpos(data)[0];
       mocap.mocap_pos(data)[0] = .2;
-      native->sync(true);
+      romujoco_test::sync(*native, true);
       check(mocap.xpos(data)[0] == mocap_x,
             "Same-time mocap input still requires explicit forward");
       simulation->forward();
@@ -309,7 +310,7 @@ int main(int argc, char** argv) {
       click(display, window, 60, 50);
       const auto xml_deadline = Clock::now() + std::chrono::seconds(2);
       while (unsupported_warnings.load() == before_warning && Clock::now() < xml_deadline) {
-        native->sync();
+        romujoco_test::sync(*native);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
       }
       check(unsupported_warnings.load() > before_warning &&
@@ -318,7 +319,7 @@ int main(int argc, char** argv) {
       const auto retained_qpos = data.qpos[0];
       send_key(display, window, XK_l, ControlMask);
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
-      native->sync();
+      romujoco_test::sync(*native);
       check(data.qpos[0] == retained_qpos && data.time == 0,
             "Disabled passive Reload has no owner effect");
       native->request_close();

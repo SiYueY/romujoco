@@ -17,7 +17,7 @@ namespace romujoco {
 struct LidarConfig {
   mjtNum angle_min = -3.141592653589793;
   mjtNum angle_max = 3.141592653589793;
-  std::size_t num_samples = 360;
+  std::size_t num_rays = 360;
   mjtNum range_min = 0.05;
   mjtNum range_max = 30;
   std::array<mjtByte, mjNGROUP> geom_group{1, 1, 1, 1, 1, 1};

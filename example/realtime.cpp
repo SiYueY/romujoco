@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
       // Application controller work belongs here, before the actual step.
       // This generic example retains native initial controls; G1 supplies the
       // concrete shared position controller in its separate example.
-      controls += control.due(simulation->time());
+      controls += control.poll_due(simulation->time());
       const auto result = stepper.advance(*simulation);
       if (result != romujoco::Stepper::Status::kOk) {
         std::cerr << "Numerical fault; reset valid state/controller/timing before resume\n";

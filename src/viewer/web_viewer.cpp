@@ -1,4 +1,4 @@
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
 #include <App.h>
 #include <arpa/inet.h>
@@ -210,7 +210,7 @@ Bytes read_asset(const std::filesystem::path& path) {
 }
 }  // namespace
 
-struct Web::Impl {
+struct WebViewer::Impl {
   struct ModelPacket {
     Bytes bytes;
     std::uint32_t crc;
@@ -304,7 +304,7 @@ struct Web::Impl {
   void stop() noexcept;
 };
 
-bool Web::Impl::configure(std::string& error) {
+bool WebViewer::Impl::configure(std::string& error) {
   if (!config.port || config.bind_address.empty() ||
       config.bind_address.find('\0') != std::string::npos ||
       config.assets_directory.find('\0') != std::string::npos) {
@@ -370,7 +370,7 @@ bool Web::Impl::configure(std::string& error) {
   return true;
 }
 
-std::shared_ptr<const Web::Impl::Frame> Web::Impl::capture(const ModelPacket& packet) {
+std::shared_ptr<const WebViewer::Impl::Frame> WebViewer::Impl::capture(const ModelPacket& packet) {
   const auto& native_model = simulation->model();
   const auto& data = simulation->data();
   std::vector<mjtNum> physics(
@@ -399,7 +399,7 @@ std::shared_ptr<const Web::Impl::Frame> Web::Impl::capture(const ModelPacket& pa
       Frame{std::move(bytes), packet.generation, ++frame_sequence});
 }
 
-bool Web::Impl::prepare_model(std::string& error) {
+bool WebViewer::Impl::prepare_model(std::string& error) {
   error.clear();
   // The fixed official web_client target links the engine/resource decoders,
   // not native simulation plugin libraries (upstream web/CMakeLists.txt).
@@ -444,12 +444,12 @@ bool Web::Impl::prepare_model(std::string& error) {
   return true;
 }
 
-bool Web::Impl::allowed(uWS::HttpRequest* request, bool origin) const {
+bool WebViewer::Impl::allowed(uWS::HttpRequest* request, bool origin) const {
   return request->getHeader("host") == authority &&
          (!origin || request->getHeader("origin") == access_origin);
 }
 
-Web::Impl::Page* Web::Impl::page(uWS::HttpRequest* request) {
+WebViewer::Impl::Page* WebViewer::Impl::page(uWS::HttpRequest* request) {
   const auto found = pages.find(std::string(request->getQuery("ticket")));
   if (found == pages.end() || request->getQuery("epoch") != std::to_string(found->second.epoch)) {
     return nullptr;
@@ -465,7 +465,7 @@ Web::Impl::Page* Web::Impl::page(uWS::HttpRequest* request) {
   return &found->second;
 }
 
-void Web::Impl::cancel_epoch(std::uint64_t epoch) {
+void WebViewer::Impl::cancel_epoch(std::uint64_t epoch) {
   const std::lock_guard<std::mutex> lock(handoff);
   events.erase(std::remove_if(events.begin(), events.end(),
                               [epoch](const auto& item) { return item.epoch == epoch; }),
@@ -476,7 +476,7 @@ void Web::Impl::cancel_epoch(std::uint64_t epoch) {
   }
 }
 
-void Web::Impl::invalidate_clients() {
+void WebViewer::Impl::invalidate_clients() {
   while (!clients.empty()) {
     (*clients.begin())->close();
   }
@@ -486,7 +486,7 @@ void Web::Impl::invalidate_clients() {
   pages.clear();
 }
 
-void Web::Impl::send_roster() {
+void WebViewer::Impl::send_roster() {
   const auto roster = "viewers=" + std::to_string(clients.size()) +
                       ";role=spectator;queue_pos=0;queue_len=0;max_spectators=4";
   for (auto it = clients.begin(); it != clients.end();) {
@@ -497,7 +497,7 @@ void Web::Impl::send_roster() {
   }
 }
 
-void Web::Impl::send_frame(Socket* socket) {
+void WebViewer::Impl::send_frame(Socket* socket) {
   auto& client = *socket->getUserData();
   if (client.in_flight || current_state.load() != State::kRunning) {
     return;
@@ -524,8 +524,8 @@ void Web::Impl::send_frame(Socket* socket) {
   client.sent = Clock::now();
 }
 
-void Web::Impl::respond(Response* response, Bytes bytes, std::size_t offset, std::size_t length,
-                        const char* type) {
+void WebViewer::Impl::respond(Response* response, Bytes bytes, std::size_t offset,
+                              std::size_t length, const char* type) {
   if (transfers.size() >= kTransferLimit) {
     response->writeStatus("503 Service Unavailable")->end("HTTP transfer limit");
     return;
@@ -562,7 +562,7 @@ void Web::Impl::respond(Response* response, Bytes bytes, std::size_t offset, std
   });
 }
 
-void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
+void WebViewer::Impl::route(Response* response, uWS::HttpRequest* request) {
   if (!allowed(request, false)) {
     response->writeStatus("403 Forbidden")->end("Host rejected");
     return;
@@ -742,14 +742,14 @@ void Web::Impl::route(Response* response, uWS::HttpRequest* request) {
   respond(response, asset->second, 0, asset->second->size(), type);
 }
 
-void Web::Impl::wake_locked() {
+void WebViewer::Impl::wake_locked() {
   if (loop && !wake_queued) {
     wake_queued = true;
     us_wakeup_loop(reinterpret_cast<us_loop_t*>(loop));
   }
 }
 
-void Web::Impl::tick() {
+void WebViewer::Impl::tick() {
   if (closing) {
     return;
   }
@@ -807,7 +807,7 @@ void Web::Impl::tick() {
   }
 }
 
-void Web::Impl::fail(State state, std::string_view message) {
+void WebViewer::Impl::fail(State state, std::string_view message) {
   {
     const std::lock_guard<std::mutex> lock(handoff);
     // A writer-side capture failure must not downgrade a terminal transport failure.
@@ -827,7 +827,7 @@ void Web::Impl::fail(State state, std::string_view message) {
   changed.notify_all();
 }
 
-void Web::Impl::network() noexcept {
+void WebViewer::Impl::network() noexcept {
   std::unique_ptr<uWS::App> owner;
   try {
     owner = std::make_unique<uWS::App>();
@@ -1031,7 +1031,7 @@ void Web::Impl::network() noexcept {
   owner.reset();
 }
 
-void Web::Impl::stop() noexcept {
+void WebViewer::Impl::stop() noexcept {
   stop_requested.store(true);
   try {
     const std::lock_guard<std::mutex> lock(handoff);
@@ -1052,15 +1052,16 @@ void Web::Impl::stop() noexcept {
   }
 }
 
-Web::Web() = default;
-Web::~Web() {
+WebViewer::WebViewer() = default;
+WebViewer::~WebViewer() {
   stop();
 }
 
-std::unique_ptr<Web> Web::start(Simulation& simulation, const Config& config, std::string& error) {
+std::unique_ptr<WebViewer> WebViewer::start(Simulation& simulation, const Config& config,
+                                            std::string& error) {
   error.clear();
   try {
-    auto web = std::unique_ptr<Web>(new Web);
+    auto web = std::unique_ptr<WebViewer>(new WebViewer);
     web->impl_ = std::make_unique<Impl>();
     auto& impl = *web->impl_;
     impl.simulation = &simulation;
@@ -1090,7 +1091,7 @@ std::unique_ptr<Web> Web::start(Simulation& simulation, const Config& config, st
   }
 }
 
-bool Web::publish() {
+bool WebViewer::publish() {
   auto& impl = *impl_;
   if (impl.current_state.load() != State::kRunning) {
     return false;
@@ -1118,7 +1119,7 @@ bool Web::publish() {
   }
 }
 
-Web::ControlRequest Web::poll_control() {
+WebViewer::ControlRequest WebViewer::poll_control() {
   auto& impl = *impl_;
   const std::lock_guard<std::mutex> lock(impl.handoff);
   ControlRequest request;
@@ -1135,7 +1136,7 @@ Web::ControlRequest Web::poll_control() {
   return request;
 }
 
-bool Web::restart_model(std::string& error) {
+bool WebViewer::refresh_model(std::string& error) {
   error.clear();
   auto& impl = *impl_;
   {
@@ -1187,18 +1188,18 @@ bool Web::restart_model(std::string& error) {
   return true;
 }
 
-void Web::stop() noexcept {
+void WebViewer::stop() noexcept {
   if (impl_) {
     impl_->stop();
   }
 }
-Web::State Web::state() const noexcept {
+WebViewer::State WebViewer::state() const noexcept {
   return impl_->current_state.load();
 }
-std::string Web::url() const {
+std::string WebViewer::url() const {
   return impl_->access_origin;
 }
-std::string Web::last_error() const {
+std::string WebViewer::last_error() const {
   const std::lock_guard<std::mutex> lock(impl_->handoff);
   return impl_->diagnostic;
 }

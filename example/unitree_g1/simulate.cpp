@@ -1,5 +1,5 @@
 #include <romujoco/stepper.hpp>
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 #include "controller.hpp"
 
 #include <algorithm>
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     const auto pelvis = simulation->model_info().body("pelvis");
     // No other MuJoCo calls may overlap attach or final destruction, including
     // calls on other owners: official RenderLoop installs a global timer.
-    auto native = romujoco::viewer::Simulate::attach(*simulation, "Unitree G1", error);
+    auto native = romujoco::viewer::SimulateViewer::attach(*simulation, "Unitree G1", error);
     if (!native) {
       std::cerr << error << '\n';
       return 1;
@@ -75,21 +75,23 @@ int main(int argc, char** argv) {
           if (now >= next_sync) {
             simulation->forward();  // Presentation reads a fresh pre-sync pose.
             const auto start_sync = Clock::now();
-            const auto change = native->sync(false);
+            bool state_reset = false;
+            bool model_properties_changed = false;
+            const bool synced = native->sync(state_reset, model_properties_changed, false);
             const auto sync_cost = std::chrono::duration<double>(Clock::now() - start_sync).count();
             sync_seconds += sync_cost;
             max_sync_seconds = std::max(max_sync_seconds, sync_cost);
             ++syncs;
-            if (change.requires_forward) {
+            if (synced) {
               simulation->forward();
             }
             const auto wrench = pelvis.xfrc_applied(simulation->data());
             std::copy(wrench.begin(), wrench.end(), ui_wrench.begin());
-            if (change.reset_or_time_change) {
+            if (state_reset) {
               stepper.resync(*simulation);
               controller.reset();
             }
-            if (change.model_changed) {
+            if (model_properties_changed) {
               std::cout << "Native model changed; other model consumers must rebuild\n";
             }
             // Rendering/sync may overrun. Do not turn missed UI ticks into

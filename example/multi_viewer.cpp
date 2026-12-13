@@ -1,6 +1,6 @@
 #include <romujoco/stepper.hpp>
-#include <romujoco/viewer/simulate.hpp>
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 #include "unitree_g1/controller.hpp"
 
 #include <algorithm>
@@ -28,7 +28,7 @@ bool number(std::string_view text, int& value) {
 
 int main(int argc, char** argv) {
   using Clock = std::chrono::steady_clock;
-  using Web = romujoco::viewer::Web;
+  using Web = romujoco::viewer::WebViewer;
   Web::Config config;
   int seconds = 0;
   const auto usage = [] {
@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
     }
     // Web's network thread owns bytes/sockets, never MuJoCo. All MuJoCo calls
     // are quiescent during Native creation/start and final timer restoration.
-    auto native = romujoco::viewer::Simulate::attach(*simulation, "G1 Native + Web", error);
+    auto native = romujoco::viewer::SimulateViewer::attach(*simulation, "G1 Native + Web", error);
     if (!native) {
       std::cerr << error << '\n';
       return 1;
@@ -106,21 +106,23 @@ int main(int argc, char** argv) {
       const auto now = Clock::now();
       if (native && now >= next_sync) {
         simulation->forward();
-        const auto change = native->sync(false);
+        bool state_reset = false;
+        bool model_properties_changed = false;
+        const bool synced = native->sync(state_reset, model_properties_changed, false);
         ++syncs;
-        if (change.requires_forward) {
+        if (synced) {
           simulation->forward();
         }
         const auto wrench = pelvis.xfrc_applied(simulation->data());
         std::copy(wrench.begin(), wrench.end(), ui_wrench.begin());
-        if (change.reset_or_time_change) {
+        if (state_reset) {
           stepper.resync(*simulation);
           controller.reset();
           next_publish = Clock::now();
           ++resets;
         }
-        if (change.model_changed) {
-          if (!web->restart_model(error)) {
+        if (model_properties_changed) {
+          if (!web->refresh_model(error)) {
             throw std::runtime_error(error);
           }
           ++restarts;

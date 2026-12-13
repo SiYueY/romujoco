@@ -58,7 +58,7 @@ file(RELATIVE_PATH web_from_lib "/sdk/${CMAKE_INSTALL_LIBDIR}" "/sdk/${CMAKE_INS
 file(RELATIVE_PATH plugins_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${mujoco_prefix}/bin/mujoco_plugin")
 
 add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp
-  src/actuator.cpp src/stepper.cpp src/timing.cpp src/lidar.cpp)
+  src/actuator.cpp src/sensor.cpp src/stepper.cpp src/timing.cpp src/lidar.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
 target_compile_features(romujoco PUBLIC cxx_std_17)
 target_include_directories(romujoco PUBLIC
@@ -73,8 +73,8 @@ romujoco_add_usockets(romujoco_usockets)
 include(cmake/prepare_web_assets.cmake)
 set(ROMUJOCO_WEB_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_DATADIR}/romujoco/web")
 romujoco_prepare_web_assets("${ROMUJOCO_WEB_DIRECTORY}")
-add_library(romujoco_viewer SHARED src/viewer/simulate.cpp src/viewer/camera_capture.cpp
-  src/viewer/web.cpp third_party/mujoco/python/mujoco/experimental/studio/web/state_payload.cc)
+add_library(romujoco_viewer SHARED src/viewer/simulate_viewer.cpp src/viewer/camera_capture.cpp
+  src/viewer/web_viewer.cpp third_party/mujoco/python/mujoco/experimental/studio/web/state_payload.cc)
 add_library(romujoco::viewer ALIAS romujoco_viewer)
 set_target_properties(romujoco_viewer PROPERTIES EXPORT_NAME viewer
   INSTALL_RPATH "$ORIGIN:$ORIGIN/${engine_from_lib}")

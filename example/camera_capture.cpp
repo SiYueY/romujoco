@@ -1,6 +1,7 @@
 #include <romujoco/simulation.hpp>
 #include <romujoco/viewer/camera_capture.hpp>
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -19,7 +20,8 @@ int main(int argc, char** argv) {
   }
   const auto id = mj_name2id(&sim->model(), mjOBJ_CAMERA, argv[2]);
   constexpr int kWidth = 128, kHeight = 80;
-  auto capture = romujoco::viewer::CameraCapture::create(sim->model(), id, kWidth, kHeight, error);
+  const std::array<romujoco::viewer::CameraConfig, 1> configs{{{id, kWidth, kHeight}}};
+  auto capture = romujoco::viewer::CameraCapture::create(sim->model(), configs, error);
   if (!capture) {
     std::cerr << error << '\n';
     return 1;
@@ -27,12 +29,13 @@ int main(int argc, char** argv) {
   std::vector<unsigned char> rgb(3 * kWidth * kHeight);
   std::vector<float> depth(kWidth * kHeight);
   std::vector<int> segmentation(kWidth * kHeight);
-  romujoco::viewer::CameraFrameInfo info{};
+  std::array<romujoco::viewer::CameraFrame, 1> frames{{{id, rgb, depth, segmentation, {}}}};
   // Synchronous capture occupies the application's physics writer boundary.
   sim->forward();
-  if (!capture->capture(sim->data(), rgb, depth, segmentation, info)) {
+  if (!capture->capture(sim->data(), frames)) {
     return 1;
   }
+  const auto info = frames[0].info;
   // Consumer data belongs to this application. Handoff is explicit and complete
   // at the same boundary; do not read live writer data concurrently.
   std::unique_ptr<mjData, decltype(&mj_deleteData)> consumer(mj_makeData(&sim->model()),
@@ -44,10 +47,13 @@ int main(int argc, char** argv) {
   mj_getState(&sim->model(), &sim->data(), state.data(), mjSTATE_INTEGRATION);
   mj_setState(&sim->model(), consumer.get(), state.data(), mjSTATE_INTEGRATION);
   mj_forward(&sim->model(), consumer.get());
-  romujoco::viewer::CameraFrameInfo mirrored{};
   std::vector<float> private_depth(depth.size());
-  if (!capture->capture(*consumer, {}, private_depth, {}, mirrored) || mirrored.time != info.time ||
-      mirrored.world_position != info.world_position ||
+  std::array<romujoco::viewer::CameraFrame, 1> private_frames{{{id, {}, private_depth, {}, {}}}};
+  if (!capture->capture(*consumer, private_frames)) {
+    return 1;
+  }
+  const auto& mirrored = private_frames[0].info;
+  if (mirrored.time != info.time || mirrored.world_position != info.world_position ||
       mirrored.world_from_optical != info.world_from_optical) {
     return 1;
   }

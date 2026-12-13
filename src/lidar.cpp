@@ -23,8 +23,8 @@ std::unique_ptr<Lidar> Lidar::create(const mjModel& model, std::string_view site
     error = "LiDAR angles must define a finite positive span no greater than 2*pi";
     return nullptr;
   }
-  if (!config.num_samples || config.num_samples > static_cast<std::size_t>(INT_MAX / 3) ||
-      config.num_samples > std::numeric_limits<std::size_t>::max() / (3 * sizeof(mjtNum))) {
+  if (!config.num_rays || config.num_rays > static_cast<std::size_t>(INT_MAX / 3) ||
+      config.num_rays > std::numeric_limits<std::size_t>::max() / (3 * sizeof(mjtNum))) {
     error = "LiDAR sample count exceeds native index or workspace bounds";
     return nullptr;
   }
@@ -54,11 +54,11 @@ std::unique_ptr<Lidar> Lidar::create(const mjModel& model, std::string_view site
   lidar->model_ = &model;
   lidar->site_id_ = site_id;
   lidar->config_ = config;
-  lidar->directions_.resize(3 * config.num_samples);
-  lidar->world_directions_.resize(3 * config.num_samples);
-  lidar->geom_ids_.resize(config.num_samples);
-  const auto increment = span / static_cast<mjtNum>(config.num_samples);
-  for (std::size_t i = 0; i < config.num_samples; ++i) {
+  lidar->directions_.resize(3 * config.num_rays);
+  lidar->world_directions_.resize(3 * config.num_rays);
+  lidar->geom_ids_.resize(config.num_rays);
+  const auto increment = span / static_cast<mjtNum>(config.num_rays);
+  for (std::size_t i = 0; i < config.num_rays; ++i) {
     const auto angle = config.angle_min + static_cast<mjtNum>(i) * increment;
     lidar->directions_[3 * i] = std::cos(angle);
     lidar->directions_[3 * i + 1] = std::sin(angle);
@@ -69,7 +69,7 @@ std::unique_ptr<Lidar> Lidar::create(const mjModel& model, std::string_view site
 
 Lidar::~Lidar() = default;
 std::size_t Lidar::num_rays() const noexcept {
-  return config_.num_samples;
+  return config_.num_rays;
 }
 ArrayView<const mjtNum> Lidar::directions() const noexcept {
   return directions_;

@@ -1,5 +1,5 @@
 #include <GLFW/glfw3.h>
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 
 #include <cstdlib>
 #include <iostream>
@@ -77,7 +77,8 @@ int main(int argc, char** argv) {
     allocations_until_failure = 2;
     bool caught = false;
     try {
-      auto viewer = romujoco::viewer::Simulate::attach(*simulation, "allocation failure", error);
+      auto viewer =
+          romujoco::viewer::SimulateViewer::attach(*simulation, "allocation failure", error);
     } catch (const std::bad_alloc&) {
       caught = true;
     }
@@ -90,7 +91,8 @@ int main(int argc, char** argv) {
     check(glfwGetError(nullptr) == GLFW_NOT_INITIALIZED,
           "Failed Native attach must terminate its preflight GLFW initialization");
     check(mjcb_time == sentinel_timer, "Failed attach restores timer and active slot");
-    auto recovered = romujoco::viewer::Simulate::attach(*simulation, "allocation recovery", error);
+    auto recovered =
+        romujoco::viewer::SimulateViewer::attach(*simulation, "allocation recovery", error);
     check(recovered && error.empty(), "Fresh real Native attach after allocation failure");
     recovered->request_close();
     recovered->render_loop();

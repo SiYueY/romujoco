@@ -3,6 +3,7 @@
 #include <romujoco/viewer/camera_capture.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -15,6 +16,9 @@ void check(bool value, const char* message) {
     throw std::runtime_error(message);
 }
 void near(mjtNum a, mjtNum b, mjtNum tolerance = 1e-4) {
+  if (!(std::abs(a - b) < tolerance)) {
+    std::cerr << "near mismatch: " << a << " vs " << b << '\n';
+  }
   check(std::abs(a - b) < tolerance, "numeric geometry mismatch");
 }
 std::unique_ptr<romujoco::Simulation> scene(const std::string& xml) {
@@ -35,26 +39,48 @@ int main(int argc, char** argv) {
   if (argc != 2)
     return 1;
   try {
+    using Config = romujoco::viewer::CameraConfig;
+    using Frame = romujoco::viewer::CameraFrame;
+    using Info = romujoco::viewer::CameraFrameInfo;
+    const auto make = [](const mjModel& model, int camera_id, int width, int height,
+                         std::string& error) {
+      const std::array<Config, 1> configs{{{camera_id, width, height}}};
+      return romujoco::viewer::CameraCapture::create(model, configs, error);
+    };
+    const auto grab = [](romujoco::viewer::CameraCapture& capture, mjData& data, int camera_id,
+                         romujoco::ArrayView<unsigned char> rgb, romujoco::ArrayView<float> depth,
+                         romujoco::ArrayView<int> ids, Info& info) {
+      std::array<Frame, 1> frames{{{camera_id, rgb, depth, ids, {}}}};
+      if (!capture.capture(data, frames)) {
+        return false;
+      }
+      info = frames[0].info;
+      return true;
+    };
     constexpr int kWidth = 128, kHeight = 80;
     auto sim = scene(R"(<mujoco><statistic extent="1"/>
       <visual><global offwidth="128" offheight="80"/><map znear=".01" zfar="50"/></visual>
       <worldbody><camera name="intrinsic" pos="0 0 3" sensorsize=".036 .024" resolution="640 480"
           focal=".04 .03" principal=".0054 -.0024" ipd=".2"/>
         <body mocap="true" pos="1 2 3" quat="1 0 0 1"><camera name="pose"/></body>
+        <camera name="overhead" pos="0 0 3"/>
         <light pos="0 0 4"/>
         <geom name="red" type="sphere" size=".3" rgba="1 0 0 1"/>
         <geom name="green" type="box" pos="-.6 .45 0" size=".12 .12 .1" rgba="0 1 0 1"/>
         <geom name="blue" type="box" pos=".6 -.45 0" size=".12 .12 .1" rgba="0 0 1 1"/>
       </worldbody></mujoco>)");
     std::string error;
-    auto capture = romujoco::viewer::CameraCapture::create(sim->model(), 0, kWidth, kHeight, error);
+    const int pose_id = mj_name2id(&sim->model(), mjOBJ_CAMERA, "pose");
+    const int overhead_id = mj_name2id(&sim->model(), mjOBJ_CAMERA, "overhead");
+    check(pose_id >= 0 && overhead_id >= 0, "fixture cameras");
+    auto capture = make(sim->model(), 0, kWidth, kHeight, error);
     check(bool(capture), error.c_str());
     std::vector<unsigned char> rgb(3 * kWidth * kHeight);
     std::vector<float> depth(kWidth * kHeight);
     std::vector<int> ids(kWidth * kHeight);
     romujoco::viewer::CameraFrameInfo info{};
     sim->data().time = 1.25;
-    check(capture->capture(sim->data(), rgb, depth, ids, info), "intrinsic capture");
+    check(grab(*capture, sim->data(), 0, rgb, depth, ids, info), "intrinsic capture");
     near(info.time, 1.25);
     near(info.world_position[0], 0);
     near(info.world_position[1], 0);
@@ -124,10 +150,10 @@ int main(int argc, char** argv) {
         << " depth=" << depth[48 * kWidth + 44]
         << " native_msaa_boundary_pixels=" << boundary_pixels << '\n';
     capture.reset();
-    auto pose = romujoco::viewer::CameraCapture::create(sim->model(), 1, 64, 64, error);
+    auto pose = make(sim->model(), pose_id, 64, 64, error);
     check(bool(pose), error.c_str());
     std::vector<float> pose_depth(64 * 64);
-    check(pose->capture(sim->data(), {}, pose_depth, {}, info), "pose capture");
+    check(grab(*pose, sim->data(), pose_id, {}, pose_depth, {}, info), "pose capture");
     near(info.world_position[0], 1);
     near(info.world_position[1], 2);
     near(info.world_position[2], 3);
@@ -136,25 +162,25 @@ int main(int argc, char** argv) {
     near(info.world_from_optical[1], 1);
     const auto old_fx = info.fx;
     pose.reset();
-    sim->model().cam_fovy[1] = 30;  // Contract requires explicit recreation.
-    pose = romujoco::viewer::CameraCapture::create(sim->model(), 1, 64, 64, error);
-    check(pose && pose->capture(sim->data(), {}, pose_depth, {}, info), "projection recreate");
+    sim->model().cam_fovy[pose_id] = 30;  // Contract requires explicit recreation.
+    pose = make(sim->model(), pose_id, 64, 64, error);
+    check(pose && grab(*pose, sim->data(), pose_id, {}, pose_depth, {}, info),
+          "projection recreate");
     check(info.fx > old_fx, "projection changed");
     sim->data().mocap_pos[0] = 2;
-    check(pose->capture(sim->data(), {}, pose_depth, {}, info), "stale derived capture");
+    check(grab(*pose, sim->data(), pose_id, {}, pose_depth, {}, info), "stale derived capture");
     near(info.world_position[0], 1);
     sim->forward();
-    check(pose->capture(sim->data(), {}, pose_depth, {}, info), "fresh derived capture");
+    check(grab(*pose, sim->data(), pose_id, {}, pose_depth, {}, info), "fresh derived capture");
     near(info.world_position[0], 2);
     near(info.time, 1.25);
     auto nongeom = scene(R"(<mujoco><worldbody><camera pos="0 0 3"/>
       <site name="a" pos="-.3 0 0"/><site name="b" pos=".3 0 0"/>
       </worldbody><tendon><spatial width=".05"><site site="a"/><site site="b"/></spatial></tendon></mujoco>)");
-    auto tendon_camera =
-        romujoco::viewer::CameraCapture::create(nongeom->model(), 0, 64, 64, error);
+    auto tendon_camera = make(nongeom->model(), 0, 64, 64, error);
     check(bool(tendon_camera), error.c_str());
     std::vector<int> nongeom_ids(64 * 64);
-    check(tendon_camera->capture(nongeom->data(), {}, pose_depth, nongeom_ids, info),
+    check(grab(*tendon_camera, nongeom->data(), 0, {}, pose_depth, nongeom_ids, info),
           "nongeom capture");
     check(std::all_of(nongeom_ids.begin(), nongeom_ids.end(), [](auto id) { return id == -1; }),
           "tendon is not a geom ID");
@@ -169,16 +195,49 @@ int main(int argc, char** argv) {
       large += i % 2 ? "<site site=\"b\"/>" : "<site site=\"a\"/>";
     large += "</spatial></tendon></mujoco>";
     auto crowded = scene(large);
-    auto limited = romujoco::viewer::CameraCapture::create(crowded->model(), 0, 64, 64, error);
+    auto limited = make(crowded->model(), 0, 64, 64, error);
     check(bool(limited), error.c_str());
     std::fill(pose_depth.begin(), pose_depth.end(), 123);
     info.time = 123;
-    check(!limited->capture(crowded->data(), {}, pose_depth, {}, info),
+    check(!grab(*limited, crowded->data(), 0, {}, pose_depth, {}, info),
           "truncated scene published");
     check(info.time == 123 && std::all_of(pose_depth.begin(), pose_depth.end(),
                                           [](auto value) { return value == 123; }),
           "truncation wrote output");
-    std::cout << "Pose/projection recreate/actual native scene-capacity rejection PASS\n";
+    check(!grab(*limited, crowded->data(), 0, {}, pose_depth, {}, info),
+          "failed owner stays invalid");
+    check(info.time == 123 && std::all_of(pose_depth.begin(), pose_depth.end(),
+                                          [](auto value) { return value == 123; }),
+          "invalidated owner does not write");
+    // Heterogeneous multi-camera batch, caller-ordered subset and duplicate rejection.
+    const std::array<Config, 2> multi_configs{{{0, 128, 80}, {overhead_id, 64, 48}}};
+    auto multi = romujoco::viewer::CameraCapture::create(sim->model(), multi_configs, error);
+    check(bool(multi), error.c_str());
+    std::vector<unsigned char> near_rgb(3 * 64 * 48), far_rgb(3 * 128 * 80);
+    std::vector<float> near_depth(64 * 48), far_depth(128 * 80);
+    std::vector<int> near_ids(64 * 48), far_ids(128 * 80);
+    std::array<Frame, 2> multi_frames{
+        {{overhead_id, near_rgb, near_depth, near_ids, {}}, {0, far_rgb, far_depth, far_ids, {}}}};
+    check(multi->capture(sim->data(), multi_frames), "heterogeneous multi-camera batch");
+    check(multi_frames[0].info.time == sim->time() && multi_frames[1].info.time == sim->time(),
+          "multi-camera capture time");
+    check(std::isfinite(multi_frames[0].info.fx) && std::isfinite(multi_frames[1].info.fx) &&
+              multi_frames[0].info.fx > 0 && multi_frames[1].info.fx > 0,
+          "multi-camera intrinsics");
+    const auto near_finite = std::count_if(near_depth.begin(), near_depth.end(),
+                                           [](auto value) { return std::isfinite(value); });
+    const auto far_finite = std::count_if(far_depth.begin(), far_depth.end(),
+                                          [](auto value) { return std::isfinite(value); });
+    check(near_finite > 0 && far_finite > 0, "multi-camera independent scenes");
+    std::array<Frame, 1> subset{{{0, far_rgb, far_depth, far_ids, {}}}};
+    check(multi->capture(sim->data(), subset), "multi-camera subset");
+    far_ids.assign(far_ids.size(), 66);
+    std::array<Frame, 2> duplicate{
+        {{0, far_rgb, far_depth, far_ids, {}}, {0, far_rgb, far_depth, far_ids, {}}}};
+    check(!multi->capture(sim->data(), duplicate) &&
+              std::all_of(far_ids.begin(), far_ids.end(), [](auto value) { return value == 66; }),
+          "duplicate camera ids reject without writes");
+    std::cout << "Pose/projection recreate/capacity/multi-camera subset PASS\n";
   } catch (const std::exception& exception) {
     std::cerr << exception.what() << '\n';
     return 1;

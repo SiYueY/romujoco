@@ -1,4 +1,4 @@
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
 #include <iostream>
 #include <stdexcept>
@@ -14,9 +14,9 @@ int main(int argc, char** argv) {
     throw std::runtime_error("Native cable fixture: " + error);
   simulation->step();
   const auto time = simulation->time();
-  romujoco::viewer::Web::Config config;
+  romujoco::viewer::WebViewer::Config config;
   config.assets_directory = argv[3];
-  auto web = romujoco::viewer::Web::start(*simulation, config, error);
+  auto web = romujoco::viewer::WebViewer::start(*simulation, config, error);
   if (web || error.find("plugin") == std::string::npos)
     throw std::runtime_error("Unsupported official WASM plugin model accepted");
   simulation->step();

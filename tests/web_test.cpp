@@ -1,4 +1,4 @@
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -132,7 +132,7 @@ void operator delete[](void* pointer, const std::nothrow_t&) noexcept {
 }
 
 int main(int argc, char** argv) {
-  using Web = romujoco::viewer::Web;
+  using Web = romujoco::viewer::WebViewer;
   static_assert(!std::is_default_constructible_v<Web> && !std::is_copy_constructible_v<Web> &&
                 !std::is_move_constructible_v<Web>);
   check(argc == 3 || argc == 4, "usage: web_test model assets|- [negative-directory]");
@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
     mj_deleteVFS(&vfs);
     check(decoded && decoded->nq == simulation->model().nq, "native model decode");
     error = "stale";
-    check(web->restart_model(error) && error.empty() && web->last_error().empty(), "restart");
+    check(web->refresh_model(error) && error.empty() && web->last_error().empty(), "restart");
     check(get(config.port, "/model" + query).find("409 Conflict") != std::string::npos,
           "old generation remained valid");
     check(get(config.port, "/").find("generation:\"" + generation + "\"") == std::string::npos,
@@ -260,7 +260,7 @@ int main(int argc, char** argv) {
     check(std::chrono::steady_clock::now() - before_stop < std::chrono::seconds(2),
           "stop waited for idle HTTP timeout");
     check(web->state() == Web::State::kStopped && !web->publish(), "stop idempotence");
-    check(!web->restart_model(error) && !error.empty(), "stopped restart");
+    check(!web->refresh_model(error) && !error.empty(), "stopped restart");
     command = web->poll_control();
     check(command.run == Web::RunIntent::kNone && command.event == Web::Event::kNone,
           "stopped commands");
@@ -286,7 +286,7 @@ int main(int argc, char** argv) {
     }
     check(failing->state() == Web::State::kFailed && !failing->last_error().empty(),
           "network allocation failure must be terminal and diagnosed");
-    check(!failing->restart_model(error) && !error.empty() && !failing->publish(),
+    check(!failing->refresh_model(error) && !error.empty() && !failing->publish(),
           "failed transport must not resume on model restart");
     failing->stop();
     check(failing->state() == Web::State::kStopped, "failed transport must join");

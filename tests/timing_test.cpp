@@ -33,26 +33,29 @@ int main(int argc, char** argv) {
     check(rejected, "Invalid period rejected");
   }
   PeriodicTrigger trigger(.006);
-  check(!trigger.due(std::numeric_limits<mjtNum>::quiet_NaN()),
+  check(!trigger.poll_due(std::numeric_limits<mjtNum>::quiet_NaN()),
         "Nonfinite time does not initialize phase");
-  check(trigger.due(0) && !trigger.due(0), "Initial phase fires once");
-  check(!trigger.due(.002) && !trigger.due(.004) && trigger.due(.006), "Integer decimation");
-  check(trigger.due(.031) && !trigger.due(.031) && !trigger.due(.035) && trigger.due(.036),
+  check(trigger.poll_due(0) && !trigger.poll_due(0), "Initial phase fires once");
+  check(!trigger.poll_due(.002) && !trigger.poll_due(.004) && trigger.poll_due(.006),
+        "Integer decimation");
+  check(trigger.poll_due(.031) && !trigger.poll_due(.031) && !trigger.poll_due(.035) &&
+            trigger.poll_due(.036),
         "Missed periods coalesce without phase drift");
-  check(!trigger.due(.01) && !trigger.due(.04), "Time reversal latches until explicit reset");
+  check(!trigger.poll_due(.01) && !trigger.poll_due(.04),
+        "Time reversal latches until explicit reset");
   trigger.reset(.04);
-  check(trigger.due(.04) && !trigger.due(.04), "Reset first boundary fires once");
+  check(trigger.poll_due(.04) && !trigger.poll_due(.04), "Reset first boundary fires once");
   PeriodicTrigger fractional(.005);
   int ticks = 0;
   for (int i = 0; i < 11; ++i)
-    ticks += fractional.due(i * .002);
+    ticks += fractional.poll_due(i * .002);
   check(ticks == 5, "Noninteger simulation period");
   PeriodicTrigger tiny(std::numeric_limits<mjtNum>::denorm_min());
-  check(!tiny.due(1) && !tiny.due(2), "Unrepresentable next time blocks trigger");
+  check(!tiny.poll_due(1) && !tiny.poll_due(2), "Unrepresentable next time blocks trigger");
   tiny.reset(0);
-  check(tiny.due(0) && !tiny.due(0), "Extreme phase can be explicitly reset");
+  check(tiny.poll_due(0) && !tiny.poll_due(0), "Extreme phase can be explicitly reset");
   PeriodicTrigger huge(std::numeric_limits<mjtNum>::max());
-  check(!huge.due(std::numeric_limits<mjtNum>::max()), "Overflowing next phase is rejected");
+  check(!huge.poll_due(std::numeric_limits<mjtNum>::max()), "Overflowing next phase is rejected");
 
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
@@ -68,7 +71,7 @@ int main(int argc, char** argv) {
     PeriodicTrigger control(3 * simulation->model().opt.timestep);
     while (steps < 31) {
       if (stepper.step_due(*simulation)) {
-        controls += control.due(simulation->time());
+        controls += control.poll_due(simulation->time());
         check(stepper.advance(*simulation) == Stepper::Status::kOk, "Due pacing step");
         ++steps;
       }
@@ -105,7 +108,7 @@ int main(int argc, char** argv) {
   stepper.pause();
   PeriodicTrigger post(.004);
   simulation->forward();
-  check(post.due(simulation->time()) && !post.due(simulation->time()),
+  check(post.poll_due(simulation->time()) && !post.poll_due(simulation->time()),
         "Fresh post-step boundary fires once");
   std::cout << "Absolute pacing, bounded sleep, no catch-up and PeriodicTrigger S06 PASS\n";
 }

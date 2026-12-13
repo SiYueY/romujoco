@@ -1,4 +1,4 @@
-#include <romujoco/viewer/simulate.hpp>
+#include <romujoco/viewer/simulate_viewer.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include "sync_helper.hpp"
 
 int main(int argc, char** argv) {
   if (argc != 3)
@@ -19,7 +20,8 @@ int main(int argc, char** argv) {
   }
   if (simulation->model().nkey)
     simulation->reset(0);
-  auto viewer = romujoco::viewer::Simulate::attach(*simulation, "Native cadence benchmark", error);
+  auto viewer =
+      romujoco::viewer::SimulateViewer::attach(*simulation, "Native cadence benchmark", error);
   if (!viewer) {
     std::cerr << error << '\n';
     return 1;
@@ -45,12 +47,12 @@ int main(int argc, char** argv) {
       if (mode == "every" || mode == "state" || (mode == "cadence" && now >= next_sync)) {
         simulation->forward();
         const auto start = Clock::now();
-        const auto change = viewer->sync(mode == "state");
+        const auto change = romujoco_test::sync(*viewer, mode == "state");
         const auto cost = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
         sync_ms += cost;
         if (cost > max_sync_ms)
           max_sync_ms = cost;
-        if (change.requires_forward)
+        if (change.ok)
           simulation->forward();
         ++syncs;
         next_sync = Clock::now() + std::chrono::milliseconds(20);

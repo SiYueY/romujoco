@@ -1,7 +1,7 @@
 // Test-only process driver. Every SDK call stays on the application owner;
 // requests/WS are exercised externally through the real public transport.
 #include <romujoco/stepper.hpp>
-#include <romujoco/viewer/web.hpp>
+#include <romujoco/viewer/web_viewer.hpp>
 
 #include <iomanip>
 #include <iostream>
@@ -9,7 +9,7 @@
 #include <string>
 
 int main(int argc, char** argv) {
-  using Web = romujoco::viewer::Web;
+  using Web = romujoco::viewer::WebViewer;
   if (argc != 5)
     return 1;
   std::string error;
@@ -108,10 +108,10 @@ int main(int argc, char** argv) {
     } else if (line == "publish")
       ok = web->publish();
     else if (line == "restart")
-      ok = web->restart_model(error);
+      ok = web->refresh_model(error);
     else if (line == "change") {
       simulation->model().opt.timestep *= .5;
-      ok = web->restart_model(error);
+      ok = web->refresh_model(error);
     } else if (line == "bad") {
       auto& model = simulation->model();
       if (!model.ntex || !model.nmesh || model.mesh_pathadr[0] < 0)
@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
       const auto path = model.tex_pathadr[0];
       model.tex_adr[0] = -1;
       model.tex_pathadr[0] = model.mesh_pathadr[0];
-      ok = web->restart_model(error);
+      ok = web->refresh_model(error);
       model.tex_adr[0] = address;
       model.tex_pathadr[0] = path;
     } else if (line.compare(0, 7, "decode ") == 0) {

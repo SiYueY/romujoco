@@ -57,7 +57,7 @@ int main() {
     romujoco::LidarConfig config;
     config.angle_min = 0;
     config.angle_max = .1;
-    config.num_samples = 1;
+    config.num_rays = 1;
     std::array<mjtNum, 1> ranges{};
     std::array<int, 1> ids{};
     romujoco::LidarFrameInfo info{};
@@ -104,7 +104,7 @@ int main() {
     near(ranges[0], -1);
     check(ids[0] == -1, "all groups disabled");
     config = romujoco::LidarConfig{};
-    config.num_samples = 360;
+    config.num_rays = 360;
     auto lidar = romujoco::Lidar::create(sim->model(), "lidar", config, error);
     check(bool(lidar), error.c_str());
     std::array<mjtNum, 360> many_ranges{};

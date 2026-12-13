@@ -45,7 +45,9 @@ EGLDisplay acquire_display(std::string& error) {
 }
 void release_display() {
   const std::lock_guard<std::mutex> lock(display_mutex);
-  assert(display_leases);
+  if (!display_leases) {
+    return;
+  }
   if (--display_leases == 0) {
     if (!eglTerminate(shared_display)) {
       mju_warning("CameraCapture EGL display termination failed");
@@ -109,32 +111,49 @@ bool finite_camera(const mjvGLCamera& camera) {
          camera.frustum_near > 0 && camera.frustum_far > camera.frustum_near &&
          camera.frustum_top > camera.frustum_bottom;
 }
+
+bool same_modality(const ArrayView<unsigned char>& view, std::size_t expected) noexcept {
+  return view.empty() || (view.data() && view.size() == expected);
+}
+bool same_modality(const ArrayView<float>& view, std::size_t expected) noexcept {
+  return view.empty() || (view.data() && view.size() == expected);
+}
+bool same_modality(const ArrayView<int>& view, std::size_t expected) noexcept {
+  return view.empty() || (view.data() && view.size() == expected);
+}
 }  // namespace
 
 struct CameraCapture::Impl {
+  struct Camera {
+    CameraConfig config{};
+    mjvScene scene{};
+    mjvCamera camera{};
+  };
+
   const mjModel* model = nullptr;
-  int camera_id = -1, width = 0, height = 0;
   std::thread::id thread = std::this_thread::get_id();
   EGLDisplay display = EGL_NO_DISPLAY;
   EGLContext context = EGL_NO_CONTEXT;
   EGLSurface surface = EGL_NO_SURFACE;
-  mjvScene scene{};
   mjrContext render{};
   mjvOption option{};
-  mjvCamera camera{};
+  std::vector<Camera> cameras;
+  int max_width = 0, max_height = 0;
   std::vector<unsigned char> rgb;
   std::vector<float> depth;
   std::vector<unsigned char> segmentation_rgb;
   std::vector<int> segmentation_map;
+  bool failed = false;
 
   Impl() {
-    mjv_defaultScene(&scene);
     mjr_defaultContext(&render);
     mjv_defaultOption(&option);
-    mjv_defaultCamera(&camera);
   }
   ~Impl() {
     assert(thread == std::this_thread::get_id());
+    for (auto& camera : cameras) {
+      mjv_freeScene(&camera.scene);
+    }
     if (context != EGL_NO_CONTEXT) {
       CurrentContext current(display, surface, context);
       if (current.valid()) {
@@ -145,7 +164,6 @@ struct CameraCapture::Impl {
       current.restore();
       eglDestroyContext(display, context);
     }
-    mjv_freeScene(&scene);
     if (surface != EGL_NO_SURFACE) {
       eglDestroySurface(display, surface);
     }
@@ -153,27 +171,60 @@ struct CameraCapture::Impl {
       release_display();
     }
   }
+
+  Camera* find(int camera_id) noexcept {
+    for (auto& camera : cameras) {
+      if (camera.config.camera_id == camera_id) {
+        return &camera;
+      }
+    }
+    return nullptr;
+  }
+  const Camera* find(int camera_id) const noexcept {
+    return const_cast<Impl*>(this)->find(camera_id);
+  }
 };
 
 CameraCapture::CameraCapture() = default;
 CameraCapture::~CameraCapture() = default;
 
-std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int camera_id, int width,
-                                                     int height, std::string& error) {
+std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model,
+                                                     ArrayView<const CameraConfig> configs,
+                                                     std::string& error) {
   error.clear();
   static_assert(sizeof(int) == 4, "Camera segmentation requires 32-bit int");
-  if (camera_id < 0 || camera_id >= model.ncam || width <= 0 || height <= 0) {
-    error = "CameraCapture requires a valid camera id and positive dimensions";
+  if (configs.empty()) {
+    error = "CameraCapture requires at least one nonempty camera configuration";
     return nullptr;
   }
-  if (model.cam_projection[camera_id] != mjPROJ_PERSPECTIVE) {
-    error = "CameraCapture supports only mono perspective projection";
-    return nullptr;
-  }
-  const auto w = static_cast<std::size_t>(width), h = static_cast<std::size_t>(height);
-  if (w > std::numeric_limits<std::size_t>::max() / h / (3 * sizeof(float))) {
-    error = "CameraCapture dimensions overflow buffer sizes";
-    return nullptr;
+  int max_width = 0, max_height = 0;
+  for (std::size_t i = 0; i < configs.size(); ++i) {
+    const auto& config = configs[i];
+    if (config.camera_id < 0 || config.camera_id >= model.ncam || config.width <= 0 ||
+        config.height <= 0) {
+      error = "CameraCapture configuration " + std::to_string(i) +
+              " requires a valid camera id and positive dimensions";
+      return nullptr;
+    }
+    if (model.cam_projection[config.camera_id] != mjPROJ_PERSPECTIVE) {
+      error = "CameraCapture supports only mono perspective projection";
+      return nullptr;
+    }
+    for (std::size_t j = 0; j < i; ++j) {
+      if (configs[j].camera_id == config.camera_id) {
+        error = "CameraCapture camera ids must be unique";
+        return nullptr;
+      }
+    }
+    const auto w = static_cast<std::size_t>(config.width);
+    const auto h = static_cast<std::size_t>(config.height);
+    if (w > std::numeric_limits<std::size_t>::max() / h ||
+        w * h > std::numeric_limits<std::size_t>::max() / (3 * sizeof(float))) {
+      error = "CameraCapture dimensions overflow buffer sizes";
+      return nullptr;
+    }
+    max_width = std::max(max_width, config.width);
+    max_height = std::max(max_height, config.height);
   }
   if (eglGetCurrentContext() == EGL_NO_CONTEXT && glGetString(GL_VERSION)) {
     error = "CameraCapture does not support a non-EGL GL context on the same thread";
@@ -183,9 +234,12 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
   result->impl_ = std::make_unique<Impl>();
   auto& impl = *result->impl_;
   impl.model = &model;
-  impl.camera_id = camera_id;
-  impl.width = width;
-  impl.height = height;
+  impl.max_width = max_width;
+  impl.max_height = max_height;
+  impl.cameras.resize(configs.size());
+  for (std::size_t i = 0; i < configs.size(); ++i) {
+    impl.cameras[i].config = configs[i];
+  }
   impl.display = acquire_display(error);
   if (impl.display == EGL_NO_DISPLAY) {
     return nullptr;
@@ -234,7 +288,7 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &max_buffer);
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &max_texture);
   const int limit = std::min(max_buffer, max_texture);
-  if (limit <= 0 || width > limit || height > limit || model.vis.global.offwidth > limit ||
+  if (limit <= 0 || max_width > limit || max_height > limit || model.vis.global.offwidth > limit ||
       model.vis.global.offheight > limit) {
     error = "CameraCapture dimensions exceed actual OpenGL offscreen capability";
     return nullptr;
@@ -245,22 +299,27 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
     error = "CameraCapture scene capacity exceeds native index bounds";
     return nullptr;
   }
-  mjv_makeScene(&model, &impl.scene, static_cast<int>(capacity));
   mjr_makeContext(&model, &impl.render, mjFONTSCALE_100);
-  mjr_resizeOffscreen(width, height, &impl.render);
+  mjr_resizeOffscreen(max_width, max_height, &impl.render);
   mjr_setBuffer(mjFB_OFFSCREEN, &impl.render);
   impl.render.readDepthMap = mjDEPTH_ZERONEAR;
-  if (impl.render.currentBuffer != mjFB_OFFSCREEN || impl.render.offWidth < width ||
-      impl.render.offHeight < height || glGetError() != GL_NO_ERROR) {
+  if (impl.render.currentBuffer != mjFB_OFFSCREEN || impl.render.offWidth < max_width ||
+      impl.render.offHeight < max_height || glGetError() != GL_NO_ERROR) {
     error = "CameraCapture could not allocate requested offscreen framebuffer";
     return nullptr;
   }
-  impl.rgb.resize(3 * w * h);
-  impl.depth.resize(w * h);
-  impl.segmentation_rgb.resize(3 * w * h);
+  const auto pixels = static_cast<std::size_t>(max_width) * static_cast<std::size_t>(max_height);
+  impl.rgb.resize(3 * pixels);
+  impl.depth.resize(pixels);
+  impl.segmentation_rgb.resize(3 * pixels);
   impl.segmentation_map.resize(static_cast<std::size_t>(capacity));
-  impl.camera.type = mjCAMERA_FIXED;
-  impl.camera.fixedcamid = camera_id;
+  for (auto& camera : impl.cameras) {
+    mjv_defaultScene(&camera.scene);
+    mjv_makeScene(&model, &camera.scene, static_cast<int>(capacity));
+    mjv_defaultCamera(&camera.camera);
+    camera.camera.type = mjCAMERA_FIXED;
+    camera.camera.fixedcamid = camera.config.camera_id;
+  }
   if (!current.restore()) {
     error = "CameraCapture could not restore caller context";
     return nullptr;
@@ -268,128 +327,170 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model, int c
   return result;
 }
 
-bool CameraCapture::capture(mjData& data, ArrayView<unsigned char> rgb, ArrayView<float> depth,
-                            ArrayView<int> segmentation, CameraFrameInfo& info) {
+bool CameraCapture::capture(mjData& data, ArrayView<CameraFrame> frames) {
   auto& impl = *impl_;
   if (impl.thread != std::this_thread::get_id()) {
     mju_warning("CameraCapture called from a different thread");
     return false;
   }
-  const auto pixels = impl.depth.size();
-  if ((rgb.empty() && depth.empty() && segmentation.empty()) ||
-      (!rgb.empty() && (rgb.size() != 3 * pixels || !rgb.data())) ||
-      (!depth.empty() && (depth.size() != pixels || !depth.data())) ||
-      (!segmentation.empty() && (segmentation.size() != pixels || !segmentation.data())) ||
-      !std::isfinite(data.time)) {
+  if (impl.failed || frames.empty()) {
     return false;
   }
-  for (int i = 0; i < 3; ++i) {
-    if (!std::isfinite(data.cam_xpos[3 * impl.camera_id + i])) {
+  if (!std::isfinite(data.time)) {
+    return false;
+  }
+  // Preflight the entire batch before writing any output or metadata.
+  for (std::size_t i = 0; i < frames.size(); ++i) {
+    const auto& frame = frames[i];
+    const CameraCapture::Impl::Camera* camera = impl.find(frame.camera_id);
+    if (!camera) {
       return false;
     }
-  }
-  for (int i = 0; i < 9; ++i) {
-    if (!std::isfinite(data.cam_xmat[9 * impl.camera_id + i])) {
+    for (std::size_t j = 0; j < i; ++j) {
+      if (frames[j].camera_id == frame.camera_id) {
+        return false;
+      }
+    }
+    if (frame.rgb.empty() && frame.depth.empty() && frame.geom_ids.empty()) {
       return false;
+    }
+    const auto w = static_cast<std::size_t>(camera->config.width);
+    const auto h = static_cast<std::size_t>(camera->config.height);
+    const auto pixels = w * h;
+    if (!same_modality(frame.rgb, 3 * pixels) || !same_modality(frame.depth, pixels) ||
+        !same_modality(frame.geom_ids, pixels)) {
+      return false;
+    }
+    for (int axis = 0; axis < 3; ++axis) {
+      if (!std::isfinite(data.cam_xpos[3 * frame.camera_id + axis])) {
+        return false;
+      }
+    }
+    for (int axis = 0; axis < 9; ++axis) {
+      if (!std::isfinite(data.cam_xmat[9 * frame.camera_id + axis])) {
+        return false;
+      }
     }
   }
   CurrentContext current(impl.display, impl.surface, impl.context);
   if (!current.valid()) {
+    impl.failed = true;
     mju_warning("CameraCapture could not bind EGL context");
     return false;
   }
-  mjv_updateScene(impl.model, &data, &impl.option, nullptr, &impl.camera, mjCAT_ALL, &impl.scene);
-  if (impl.scene.ngeom >= impl.scene.maxgeom) {
-    mju_warning("CameraCapture scene capacity reached; refusing truncated image");
-    return false;
-  }
-  const auto camera = mjv_averageCamera(&impl.scene.camera[0], &impl.scene.camera[1]);
-  if (!finite_camera(camera) || camera.orthographic) {
-    return false;
-  }
-  impl.scene.camera[0] = impl.scene.camera[1] = camera;
-  impl.scene.stereo = mjSTEREO_NONE;
-  CameraFrameInfo snapshot{};
-  snapshot.time = data.time;
-  mjtNum forward[3], up[3], right[3];
-  for (int i = 0; i < 3; ++i) {
-    snapshot.world_position[i] = camera.pos[i];
-    forward[i] = camera.forward[i];
-    up[i] = camera.up[i];
-  }
-  if (mju_normalize3(forward) < mjMINVAL) {
-    return false;
-  }
-  mju_cross(right, forward, up);
-  if (mju_normalize3(right) < mjMINVAL) {
-    return false;
-  }
-  mju_cross(up, right, forward);
-  for (int i = 0; i < 3; ++i) {
-    snapshot.world_from_optical[3 * i] = right[i];
-    snapshot.world_from_optical[3 * i + 1] = -up[i];
-    snapshot.world_from_optical[3 * i + 2] = forward[i];
-  }
-  const mjtNum n = camera.frustum_near, f = camera.frustum_far;
-  const mjtNum vertical = camera.frustum_top - camera.frustum_bottom;
-  const mjtNum halfwidth =
-      camera.frustum_width ? camera.frustum_width : .5 * impl.width / impl.height * vertical;
-  if (!std::isfinite(halfwidth) || halfwidth <= 0) {
-    return false;
-  }
-  const mjtNum left = camera.frustum_center - halfwidth;
-  snapshot.fx = n * impl.width / (2 * halfwidth);
-  snapshot.fy = n * impl.height / vertical;
-  snapshot.cx = -left * impl.width / (2 * halfwidth);
-  snapshot.cy = camera.frustum_top * impl.height / vertical;
-  const mjrRect viewport{0, 0, impl.width, impl.height};
-  impl.scene.flags[mjRND_SEGMENT] = impl.scene.flags[mjRND_IDCOLOR] = 0;
-  if (!rgb.empty() || !depth.empty()) {
-    mjr_render(viewport, &impl.scene, &impl.render);
-    mjr_readPixels(rgb.empty() ? nullptr : impl.rgb.data(),
-                   depth.empty() ? nullptr : impl.depth.data(), viewport, &impl.render);
-  }
-  if (!segmentation.empty()) {
-    impl.scene.flags[mjRND_SEGMENT] = impl.scene.flags[mjRND_IDCOLOR] = 1;
-    mjr_render(viewport, &impl.scene, &impl.render);
-    mjr_readPixels(impl.segmentation_rgb.data(), nullptr, viewport, &impl.render);
-    std::fill(impl.segmentation_map.begin(), impl.segmentation_map.end(), -1);
-    for (int i = 0; i < impl.scene.ngeom; ++i) {
-      const auto& geom = impl.scene.geoms[i];
-      if (geom.segid >= 0 && geom.segid < impl.scene.maxgeom && geom.objtype == mjOBJ_GEOM) {
-        impl.segmentation_map[geom.segid] = geom.objid;
+  for (auto& frame : frames) {
+    auto& camera = *impl.find(frame.camera_id);
+    const int width = camera.config.width, height = camera.config.height;
+    mjv_updateScene(impl.model, &data, &impl.option, nullptr, &camera.camera, mjCAT_ALL,
+                    &camera.scene);
+    if (camera.scene.ngeom >= camera.scene.maxgeom) {
+      impl.failed = true;
+      mju_warning("CameraCapture scene capacity reached; refusing truncated image");
+      return false;
+    }
+    const auto mono = mjv_averageCamera(&camera.scene.camera[0], &camera.scene.camera[1]);
+    if (!finite_camera(mono) || mono.orthographic) {
+      impl.failed = true;
+      return false;
+    }
+    camera.scene.camera[0] = camera.scene.camera[1] = mono;
+    camera.scene.stereo = mjSTEREO_NONE;
+    CameraFrameInfo snapshot{};
+    snapshot.time = data.time;
+    mjtNum forward[3], up[3], right[3];
+    for (int axis = 0; axis < 3; ++axis) {
+      snapshot.world_position[axis] = mono.pos[axis];
+      forward[axis] = mono.forward[axis];
+      up[axis] = mono.up[axis];
+    }
+    if (mju_normalize3(forward) < mjMINVAL) {
+      impl.failed = true;
+      return false;
+    }
+    mju_cross(right, forward, up);
+    if (mju_normalize3(right) < mjMINVAL) {
+      impl.failed = true;
+      return false;
+    }
+    mju_cross(up, right, forward);
+    for (int axis = 0; axis < 3; ++axis) {
+      snapshot.world_from_optical[3 * axis] = right[axis];
+      snapshot.world_from_optical[3 * axis + 1] = -up[axis];
+      snapshot.world_from_optical[3 * axis + 2] = forward[axis];
+    }
+    const mjtNum n = mono.frustum_near, f = mono.frustum_far;
+    const mjtNum vertical = mono.frustum_top - mono.frustum_bottom;
+    const mjtNum halfwidth =
+        mono.frustum_width ? mono.frustum_width : .5 * width / height * vertical;
+    if (!std::isfinite(halfwidth) || halfwidth <= 0) {
+      impl.failed = true;
+      return false;
+    }
+    const mjtNum left = mono.frustum_center - halfwidth;
+    snapshot.fx = n * width / (2 * halfwidth);
+    snapshot.fy = n * height / vertical;
+    snapshot.cx = -left * width / (2 * halfwidth);
+    snapshot.cy = mono.frustum_top * height / vertical;
+    const mjrRect viewport{0, 0, width, height};
+    camera.scene.flags[mjRND_SEGMENT] = camera.scene.flags[mjRND_IDCOLOR] = 0;
+    if (!frame.rgb.empty() || !frame.depth.empty()) {
+      mjr_render(viewport, &camera.scene, &impl.render);
+      mjr_readPixels(frame.rgb.empty() ? nullptr : impl.rgb.data(),
+                     frame.depth.empty() ? nullptr : impl.depth.data(), viewport, &impl.render);
+    }
+    if (!frame.geom_ids.empty()) {
+      camera.scene.flags[mjRND_SEGMENT] = camera.scene.flags[mjRND_IDCOLOR] = 1;
+      mjr_render(viewport, &camera.scene, &impl.render);
+      mjr_readPixels(impl.segmentation_rgb.data(), nullptr, viewport, &impl.render);
+      std::fill(impl.segmentation_map.begin(), impl.segmentation_map.end(), -1);
+      for (int geom = 0; geom < camera.scene.ngeom; ++geom) {
+        const auto& entry = camera.scene.geoms[geom];
+        if (entry.segid >= 0 && entry.segid < camera.scene.maxgeom && entry.objtype == mjOBJ_GEOM) {
+          impl.segmentation_map[entry.segid] = entry.objid;
+        }
       }
     }
-  }
-  if (glGetError() != GL_NO_ERROR) {
-    mju_warning("CameraCapture OpenGL rendering/readback failed");
-    return false;
+    if (glGetError() != GL_NO_ERROR) {
+      impl.failed = true;
+      mju_warning("CameraCapture OpenGL rendering/readback failed");
+      return false;
+    }
+    for (int row = 0; row < height; ++row) {
+      const auto source = static_cast<std::size_t>(height - 1 - row) * width;
+      const auto destination = static_cast<std::size_t>(row) * width;
+      if (!frame.rgb.empty()) {
+        std::copy_n(impl.rgb.data() + 3 * source, 3 * width, frame.rgb.data() + 3 * destination);
+      }
+      for (int col = 0; col < width; ++col) {
+        if (!frame.depth.empty()) {
+          const auto z = impl.depth[source + col];
+          frame.depth[destination + col] = !std::isfinite(z) || z < 0 || z >= 1
+                                               ? std::numeric_limits<float>::infinity()
+                                               : static_cast<float>(n * f / (f - z * (f - n)));
+        }
+        if (!frame.geom_ids.empty()) {
+          const auto* color = impl.segmentation_rgb.data() + 3 * (source + col);
+          const int segid = color[0] + 256 * color[1] + 65536 * color[2] - 1;
+          frame.geom_ids[destination + col] =
+              segid >= 0 && segid < camera.scene.maxgeom ? impl.segmentation_map[segid] : -1;
+        }
+      }
+    }
+    frame.info = snapshot;
   }
   if (!current.restore()) {
+    impl.failed = true;
     return false;
   }
-  for (int row = 0; row < impl.height; ++row) {
-    const auto source = static_cast<std::size_t>(impl.height - 1 - row) * impl.width;
-    const auto destination = static_cast<std::size_t>(row) * impl.width;
-    if (!rgb.empty()) {
-      std::copy_n(impl.rgb.data() + 3 * source, 3 * impl.width, rgb.data() + 3 * destination);
-    }
-    for (int col = 0; col < impl.width; ++col) {
-      if (!depth.empty()) {
-        const auto z = impl.depth[source + col];
-        depth[destination + col] = !std::isfinite(z) || z < 0 || z >= 1
-                                       ? std::numeric_limits<float>::infinity()
-                                       : static_cast<float>(n * f / (f - z * (f - n)));
-      }
-      if (!segmentation.empty()) {
-        const auto* color = impl.segmentation_rgb.data() + 3 * (source + col);
-        const int segid = color[0] + 256 * color[1] + 65536 * color[2] - 1;
-        segmentation[destination + col] =
-            segid >= 0 && segid < impl.scene.maxgeom ? impl.segmentation_map[segid] : -1;
-      }
-    }
+  return true;
+}
+
+bool CameraCapture::set_scene_option(const mjvOption& option) noexcept {
+  auto& impl = *impl_;
+  if (impl.failed || impl.thread != std::this_thread::get_id()) {
+    return false;
   }
-  info = snapshot;
+  impl.option = option;
   return true;
 }
 

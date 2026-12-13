@@ -12,7 +12,7 @@ namespace romujoco::viewer {
 
 // Non-owning presentation of one authoritative Simulation. Public calls are
 // serialized by its application/physics writer; no network thread accesses it.
-class Web {
+class WebViewer {
  public:
   struct Config {
     std::string bind_address = "127.0.0.1";
@@ -30,14 +30,13 @@ class Web {
     Event event = Event::kNone;
   };
 
-  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<Web> start(Simulation& simulation,
-                                                                         const Config& config,
-                                                                         std::string& error);
-  ROMUJOCO_VIEWER_PUBLIC ~Web();
-  Web(const Web&) = delete;
-  Web& operator=(const Web&) = delete;
-  Web(Web&&) = delete;
-  Web& operator=(Web&&) = delete;
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<WebViewer> start(
+      Simulation& simulation, const Config& config, std::string& error);
+  ROMUJOCO_VIEWER_PUBLIC ~WebViewer();
+  WebViewer(const WebViewer&) = delete;
+  WebViewer& operator=(const WebViewer&) = delete;
+  WebViewer(WebViewer&&) = delete;
+  WebViewer& operator=(WebViewer&&) = delete;
 
   // Freshness and cadence belong to the caller. True means immutable handoff,
   // including with no clients; no socket/ACK wait, implicit step or forward.
@@ -45,7 +44,7 @@ class Web {
   // Claim once per writer boundary and execute immediately; no cached replay.
   ROMUJOCO_VIEWER_PUBLIC ControlRequest poll_control();
   // Same owner/model, explicit mutation: invalidate first, then rebuild.
-  ROMUJOCO_VIEWER_PUBLIC bool restart_model(std::string& error);
+  ROMUJOCO_VIEWER_PUBLIC bool refresh_model(std::string& error);
   // Stop/join before destroying/replacing Simulation; does not stop physics.
   ROMUJOCO_VIEWER_PUBLIC void stop() noexcept;
   ROMUJOCO_VIEWER_PUBLIC State state() const noexcept;
@@ -53,7 +52,7 @@ class Web {
   ROMUJOCO_VIEWER_PUBLIC std::string last_error() const;
 
  private:
-  Web();
+  WebViewer();
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

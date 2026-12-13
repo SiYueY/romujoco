@@ -7,6 +7,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <vector>
 
 namespace romujoco {
 
@@ -17,6 +18,7 @@ class Joint {
   int type() const noexcept { return type_; }
   int qpos_count() const noexcept { return qpos_count_; }
   int dof_count() const noexcept { return dof_count_; }
+
   ArrayView<const mjtNum> qpos(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
@@ -68,6 +70,45 @@ class Joint {
   int id_;
   int type_;
   int qpos_adr_, dof_adr_, qpos_count_, dof_count_;
+};
+
+// Ordered, move-only set of joints bound to one exact model/data pair.
+// Batch reads do not allocate and reject any other data object.
+class JointGroup {
+ public:
+  JointGroup(const JointGroup&) = delete;
+  JointGroup& operator=(const JointGroup&) = delete;
+  ROMUJOCO_PUBLIC JointGroup(JointGroup&& other) noexcept;
+  ROMUJOCO_PUBLIC JointGroup& operator=(JointGroup&& other) noexcept;
+  ROMUJOCO_PUBLIC ~JointGroup();
+
+  ROMUJOCO_PUBLIC std::size_t size() const noexcept;
+  ROMUJOCO_PUBLIC std::size_t qpos_count() const noexcept;
+  ROMUJOCO_PUBLIC std::size_t dof_count() const noexcept;
+
+  ROMUJOCO_PUBLIC ArrayView<const Joint> joints() const& noexcept;
+  ArrayView<const Joint> joints() const&& = delete;
+
+  [[nodiscard]] ROMUJOCO_PUBLIC bool read_qpos(const mjData& data,
+                                               ArrayView<mjtNum> output) const noexcept;
+  [[nodiscard]] ROMUJOCO_PUBLIC bool read_qvel(const mjData& data,
+                                               ArrayView<mjtNum> output) const noexcept;
+  [[nodiscard]] ROMUJOCO_PUBLIC bool read_qacc(const mjData& data,
+                                               ArrayView<mjtNum> output) const noexcept;
+  [[nodiscard]] ROMUJOCO_PUBLIC bool read_qfrc_bias(const mjData& data,
+                                                    ArrayView<mjtNum> output) const noexcept;
+  [[nodiscard]] ROMUJOCO_PUBLIC bool read_qfrc_actuator(const mjData& data,
+                                                        ArrayView<mjtNum> output) const noexcept;
+
+ private:
+  friend class ModelInfo;
+  JointGroup(const mjModel& model, const mjData& data, std::vector<Joint>&& joints) noexcept;
+
+  const mjData* data_ = nullptr;
+  std::vector<Joint> joints_;
+  std::size_t qpos_count_ = 0;
+  std::size_t dof_count_ = 0;
+  bool valid_ = false;
 };
 
 // Output is caller-ordered and must not alias native source blocks.

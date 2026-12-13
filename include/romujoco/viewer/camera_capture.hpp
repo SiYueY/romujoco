@@ -18,6 +18,20 @@ struct CameraFrameInfo {
   mjtNum fx, fy, cx, cy;
 };
 
+struct CameraConfig {
+  int camera_id;
+  int width;
+  int height;
+};
+
+struct CameraFrame {
+  int camera_id;
+  ArrayView<unsigned char> rgb;
+  ArrayView<float> depth;
+  ArrayView<int> geom_ids;
+  CameraFrameInfo info;
+};
+
 // Borrows a compiled model; create/capture/destroy on the same thread.
 // Fresh, correctly paired data and output buffers are exclusively caller-owned.
 // Recreate after model rendering-resource/projection/visual-parameter changes.
@@ -26,20 +40,21 @@ struct CameraFrameInfo {
 class CameraCapture {
  public:
   [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<CameraCapture> create(
-      const mjModel& model, int camera_id, int width, int height, std::string& error);
+      const mjModel& model, ArrayView<const CameraConfig> configs, std::string& error);
   ROMUJOCO_VIEWER_PUBLIC ~CameraCapture();
   CameraCapture(const CameraCapture&) = delete;
   CameraCapture& operator=(const CameraCapture&) = delete;
   CameraCapture(CameraCapture&&) = delete;
   CameraCapture& operator=(CameraCapture&&) = delete;
 
-  // Empty arrays omit that modality; at least one must be requested.
+  // Frames select a nonempty subset of configured cameras in caller order.
+  // For each frame, empty arrays omit that modality; at least one is required.
   // RGB is top-left RGB8; depth is optical Z in meters (+inf background);
-  // segmentation is geom id or -1. Dimensions/finite-state validation fails
-  // without writes. A rendering/context failure logs and invalidates outputs.
-  ROMUJOCO_VIEWER_PUBLIC bool capture(mjData& data, ArrayView<unsigned char> rgb,
-                                      ArrayView<float> depth, ArrayView<int> segmentation,
-                                      CameraFrameInfo& info);
+  // geom_ids is a geom id or -1. Preflight failures write nothing; an execution
+  // failure invalidates the whole owner, which must then be destroyed.
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool capture(mjData& data, ArrayView<CameraFrame> frames);
+  // Copies a valid native option for subsequent captures. Creation thread only.
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool set_scene_option(const mjvOption& option) noexcept;
 
  private:
   CameraCapture();
