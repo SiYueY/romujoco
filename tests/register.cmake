@@ -116,6 +116,7 @@ target_compile_options(camera_geometry_test PRIVATE -Wall -Wextra -Werror)
 add_test(NAME camera_geometry COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
   $<TARGET_FILE:camera_geometry_test> "${CMAKE_CURRENT_BINARY_DIR}/camera-geometry.png")
 set_tests_properties(camera_geometry PROPERTIES TIMEOUT 40)
+add_test(NAME cartpole COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY $<TARGET_FILE:cartpole>)
 add_test(NAME camera_example COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY $<TARGET_FILE:camera_capture>
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/camera.xml" perspective "${CMAKE_CURRENT_BINARY_DIR}/camera-example.ppm")
 add_executable(native_camera_test tests/native_camera_test.cpp)
@@ -367,6 +368,7 @@ foreach(header visibility simulation model view joint actuator sensor body site 
   target_link_libraries(header_${header} PRIVATE romujoco::romujoco)
   target_compile_options(header_${header} PRIVATE -Wall -Wextra -Werror)
 endforeach()
+add_test(NAME mj_spec COMMAND mj_spec)
 add_test(NAME minimal COMMAND minimal "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
 add_test(NAME minimal_sensor COMMAND native_access "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/observation.xml")
 add_test(NAME realtime COMMAND realtime "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")

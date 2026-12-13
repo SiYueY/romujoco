@@ -61,7 +61,7 @@ run("${OUTPUT_ROOT}/build/downstream" "${OUTPUT_ROOT}/consumer/slide.xml")
 # consumers below additionally exercise the enabled Viewer/LiDAR symbols.
 file(GLOB_RECURSE sdk_headers RELATIVE "${prefix}/include" "${prefix}/include/romujoco/*.hpp")
 file(MAKE_DIRECTORY "${OUTPUT_ROOT}/headers")
-set(header_project "cmake_minimum_required(VERSION 3.22)\nproject(installed_headers LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 11)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\nfind_package(romujoco CONFIG REQUIRED)\n")
+set(header_project "cmake_minimum_required(VERSION 3.22)\nproject(installed_headers LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\nfind_package(romujoco CONFIG REQUIRED)\n")
 set(header_body "#include <romujoco/simulation.hpp>\nint main(int argc, char** argv) { if (argc != 2) return 1; std::string error; auto sim = romujoco::Simulation::load(argv[1], error); if (!sim) return 2; sim->step(); return sim->time() > 0 ? 0 : 3; }\n")
 set(combined_includes "")
 set(header_targets "")
@@ -105,7 +105,7 @@ if(EXPECT_VIEWER)
   run("${OUTPUT_ROOT}/required-viewer/downstream" "${OUTPUT_ROOT}/consumer/slide.xml")
   if(EXISTS "${prefix}/include/romujoco/viewer/simulate_viewer.hpp")
     file(MAKE_DIRECTORY "${OUTPUT_ROOT}/viewer-consumer")
-    file(COPY "${source}/tests/native_test.cpp" DESTINATION "${OUTPUT_ROOT}/viewer-consumer")
+    file(COPY "${source}/tests/native_test.cpp" "${source}/tests/sync_helper.hpp" DESTINATION "${OUTPUT_ROOT}/viewer-consumer")
     file(WRITE "${OUTPUT_ROOT}/viewer-consumer/CMakeLists.txt"
       "cmake_minimum_required(VERSION 3.22)\nproject(viewer_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(viewer_consumer native_test.cpp)\ntarget_compile_features(viewer_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(viewer_consumer PRIVATE romujoco::viewer)\n")
     run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/viewer-consumer" -B "${OUTPUT_ROOT}/viewer-build"

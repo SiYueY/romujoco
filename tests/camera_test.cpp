@@ -97,8 +97,12 @@ int main(int argc, char** argv) {
     mjvOption option{};
     mjv_defaultOption(&option);
     check(first->set_scene_option(option), "set default scene option");
-    option.geomgroup[0] = 0;
+    std::fill(std::begin(option.geomgroup), std::end(option.geomgroup), 0);
     check(first->set_scene_option(option), "set group-filtered scene option");
+    check(first->capture(sim->data(), frames), "group-filtered capture");
+    check(std::all_of(ids.begin(), ids.end(), [](auto value) { return value == -1; }) &&
+              std::all_of(depth.begin(), depth.end(), [](auto value) { return std::isinf(value); }),
+          "geom group filter removes scene content");
     bool wrong_thread_option = true;
     std::thread option_worker([&] { wrong_thread_option = first->set_scene_option(option); });
     option_worker.join();

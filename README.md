@@ -91,8 +91,9 @@ cmake --build example-build
 ```
 
 - `minimal`: native model and basic step loop.
-- `native_access`: advanced native data access and state.
+- `native_access`: advanced native data access, contact, state and diagnostics.
 - `realtime`: Stepper and simulation-time scheduling.
+- `mj_spec`: native MjSpec prefix attach, compile and `from_model` handoff.
 - `camera_capture` and `lidar`: perception.
 - `unitree_g1`: shared controller with simulation, Native and Web entry points.
 - `multi_viewer`: simultaneous Native and Web viewers.

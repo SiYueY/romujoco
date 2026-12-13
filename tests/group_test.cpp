@@ -114,7 +114,8 @@ int main(int argc, char** argv) {
     auto moved = std::move(empty);
     check(empty.size() == 0 && !empty.read_qpos(data, {}) && moved.size() == 0,
           "Moved-from group rejects access");
-    moved = std::move(moved);
+    auto& alias = moved;
+    moved = std::move(alias);
     check(moved.size() == 0 && moved.read_qpos(data, {}), "Self-move remains valid");
 
     auto other = romujoco::Simulation::load(argv[1], error);
