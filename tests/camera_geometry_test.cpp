@@ -237,6 +237,48 @@ int main(int argc, char** argv) {
     check(!multi->capture(sim->data(), duplicate) &&
               std::all_of(far_ids.begin(), far_ids.end(), [](auto value) { return value == 66; }),
           "duplicate camera ids reject without writes");
+    // A later invalid frame must not touch even the earlier valid frame.
+    std::fill(far_rgb.begin(), far_rgb.end(), 44);
+    std::fill(far_depth.begin(), far_depth.end(), 44);
+    std::fill(far_ids.begin(), far_ids.end(), 44);
+    std::array<Frame, 2> late_invalid{{
+        {0, far_rgb, far_depth, far_ids, {44, {}, {}, 44, 44, 44, 44}},
+        {overhead_id, {near_rgb.data(), 1}, {}, {}, {}},
+    }};
+    check(!multi->capture(sim->data(), late_invalid) &&
+              std::all_of(far_rgb.begin(), far_rgb.end(), [](auto v) { return v == 44; }) &&
+              std::all_of(far_depth.begin(), far_depth.end(), [](auto v) { return v == 44; }) &&
+              std::all_of(far_ids.begin(), far_ids.end(), [](auto v) { return v == 44; }) &&
+              late_invalid[0].info.time == 44 && late_invalid[0].info.fx == 44,
+          "Later bad frame must leave the entire batch untouched");
+    check(multi->capture(sim->data(), multi_frames), "Preflight failure keeps owner valid");
+
+    auto overlay = scene(R"(<mujoco><worldbody><camera pos="0 0 3"/>
+      <light pos="0 0 4"/><body><joint type="slide" axis="1 0 0"/>
+      <geom size=".3" rgba="1 0 0 1"/><site pos=".6 0 0" size=".15" rgba="0 1 0 1"/>
+      </body></worldbody></mujoco>)");
+    auto overlay_camera = make(overlay->model(), 0, 64, 64, error);
+    check(bool(overlay_camera), error.c_str());
+    std::vector<unsigned char> overlay_rgb(3 * 64 * 64);
+    check(grab(*overlay_camera, overlay->data(), 0, overlay_rgb, pose_depth, nongeom_ids, info),
+          "Default dynamic scene");
+    const auto opaque_rgb = overlay_rgb;
+    mjvOption option;
+    mjv_defaultOption(&option);
+    option.flags[mjVIS_TRANSPARENT] = 1;
+    option.flags[mjVIS_JOINT] = 1;
+    check(overlay_camera->set_scene_option(option), "Set transparency and joint overlay");
+    mjv_defaultOption(&option);  // Owner must have copied, not borrowed, the option.
+    check(grab(*overlay_camera, overlay->data(), 0, overlay_rgb, pose_depth, nongeom_ids, info) &&
+              overlay_rgb != opaque_rgb &&
+              std::all_of(nongeom_ids.begin(), nongeom_ids.end(),
+                          [](auto v) { return v == -1 || v == 0; }),
+          "Actual configured transparent/auxiliary rendering, only model geom IDs");
+    check(
+        overlay_camera->set_scene_option(option) &&
+            grab(*overlay_camera, overlay->data(), 0, overlay_rgb, pose_depth, nongeom_ids, info) &&
+            overlay_rgb == opaque_rgb,
+        "Default option restores rendering");
     std::cout << "Pose/projection recreate/capacity/multi-camera subset PASS\n";
   } catch (const std::exception& exception) {
     std::cerr << exception.what() << '\n';

@@ -15,6 +15,8 @@ def main():
     parser.add_argument("--fixtures", type=pathlib.Path, required=True)
     parser.add_argument("--cache-build", type=pathlib.Path, required=True)
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--mfr3duo", type=pathlib.Path,
+                        help="Fixed MFR3Duo entry for Group and camera integration qualification")
     args = parser.parse_args()
     source = pathlib.Path(__file__).resolve().parent.parent
     output = args.output.resolve()
@@ -71,6 +73,8 @@ def main():
                    f"-DROMUJOCO_MENAGERIE_DIRECTORY={fixtures / 'menagerie'}",
                    f"-DROMUJOCO_BCR_DIRECTORY={fixtures / 'bcr'}",
                    f"-DROMUJOCO_EBIM_DIRECTORY={fixtures / 'ebim'}"] + cached_sources
+        if args.mfr3duo:
+            command.append(f"-DROMUJOCO_MFR3DUO_MODEL={args.mfr3duo.resolve()}")
         stages["configure"] = run(command, build / "configure.log")
         save()
         if stages["configure"]["exit"]:

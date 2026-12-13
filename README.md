@@ -94,7 +94,8 @@ cmake --build example-build
 - `native_access`: advanced native data access, contact, state and diagnostics.
 - `realtime`: Stepper and simulation-time scheduling.
 - `mj_spec`: native MjSpec prefix attach, compile and `from_model` handoff.
-- `cartpole`: fixed 100-tick / 500 RK4-step control and camera capture loop.
+- `cartpole`: pinned Reaf Sim Cartpole model, 100 control ticks / 500 RK4 steps / 100 RGB frames with full native state parity.
+- `model_mutation`: exclusive native parameter updates, scratch Data, fresh snapshot, Camera recreation and optional Web refresh.
 - `camera_capture` and `lidar`: perception.
 - `unitree_g1`: shared controller with simulation, Native and Web entry points.
 - `multi_viewer`: simultaneous Native and Web viewers.

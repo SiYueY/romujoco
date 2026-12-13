@@ -1,5 +1,7 @@
 #include <romujoco/actuator.hpp>
 
+#include "group_layout.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <limits>
@@ -51,10 +53,15 @@ ActuatorGroup::ActuatorGroup(const mjModel& model, const mjData& data,
     : data_(&data), actuators_(std::move(actuators)), valid_(true) {
   std::vector<std::pair<Range, int>> blocks;
   blocks.reserve(actuators_.size());
-  for (const auto& actuator : actuators_) {
-    ctrl_count_ += static_cast<std::size_t>(actuator.ctrl_count());
-    act_count_ += static_cast<std::size_t>(actuator.act_count());
-    out_count_ += static_cast<std::size_t>(actuator.out_count());
+  for (std::size_t i = 0; i < actuators_.size(); ++i) {
+    const auto& actuator = actuators_[i];
+    const int id = actuator.id();
+    detail::checked_span(model.actuator_ctrladr[id], actuator.ctrl_count(), model.nu, ctrl_count_,
+                         "actuator ctrl", id, i);
+    detail::checked_span(model.actuator_actadr[id], actuator.act_count(), model.na, act_count_,
+                         "actuator activation", id, i, true);
+    detail::checked_span(model.actuator_outadr[id], actuator.out_count(), model.nout, out_count_,
+                         "actuator output", id, i);
     if (actuator.ctrl_count() == 0) {
       continue;
     }

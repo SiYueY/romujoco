@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <new>
+#include <numeric>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -12,6 +13,7 @@
 
 namespace {
 bool track_allocations = false;
+bool fail_allocation = false;
 std::size_t allocations = 0;
 void check(bool value, const char* message) {
   if (!value)
@@ -26,8 +28,41 @@ bool throws_invalid(Function&& function) {
   }
   return false;
 }
+// Deliberately alter only isolated fixture metadata during binding; always restore
+// before any native call or access. No invalid span is ever dereferenced.
+template <class F>
+void reject_metadata(int& field, int invalid, F bind) {
+  const int saved = field;
+  field = invalid;
+  bool rejected = false;
+  try {
+    rejected = throws_invalid(bind);
+  } catch (...) {
+    field = saved;
+    throw;
+  }
+  field = saved;
+  check(rejected, "Invalid native span must be rejected during binding");
+}
+
+template <class Group, class Read>
+void check_read(const Group& group, Read read, const mjData& data, const mjData& foreign,
+                const std::vector<mjtNum>& expected) {
+  std::vector<mjtNum> output(expected.size(), -123);
+  check((group.*read)(data, output) && output == expected, "Independent native read oracle");
+  std::fill(output.begin(), output.end(), -123);
+  const auto unchanged = output;
+  check(!(group.*read)(foreign, output) && output == unchanged, "Wrong Data no-write");
+  output.push_back(-123);
+  check(!(group.*read)(data, output) &&
+            std::all_of(output.begin(), output.end(), [](auto x) { return x == -123; }),
+        "Wrong length no-write");
+}
 }  // namespace
 void* operator new(std::size_t size) {
+  if (fail_allocation) {
+    throw std::bad_alloc();
+  }
   if (track_allocations)
     ++allocations;
   if (void* memory = std::malloc(size ? size : 1))
@@ -202,10 +237,143 @@ int main(int argc, char** argv) {
     check(paired_empty.size() == 0 && paired_empty.ctrl_count() == 0,
           "Strict pairing accepts an empty group");
 
+    // Independently populate distinct nonzero native fields, then gather using
+    // native addresses rather than the single-resource accessor under test.
+    auto fill = [](mjtNum* field, mjtSize count, mjtNum base) {
+      for (mjtSize i = 0; i < count; ++i) {
+        field[i] = base + .125 * i;
+      }
+    };
+    auto joint_expected = [&](const mjtNum* field, bool position) {
+      std::vector<mjtNum> expected;
+      for (const auto& joint : joints.joints()) {
+        const int id = joint.id();
+        const int address = position ? model.jnt_qposadr[id] : model.jnt_dofadr[id];
+        const int type = model.jnt_type[id];
+        const int count = type == mjJNT_FREE   ? (position ? 7 : 6)
+                          : type == mjJNT_BALL ? (position ? 4 : 3)
+                                               : 1;
+        expected.insert(expected.end(), field + address, field + address + count);
+      }
+      return expected;
+    };
+    using J = romujoco::JointGroup;
+    fill(data.qpos, model.nq, 10);
+    fill(data.qvel, model.nv, 20);
+    fill(data.qacc, model.nv, 30);
+    fill(data.qfrc_bias, model.nv, 40);
+    fill(data.qfrc_actuator, model.nv, 50);
+    check_read(joints, &J::read_qpos, data, other->data(), joint_expected(data.qpos, true));
+    check_read(joints, &J::read_qvel, data, other->data(), joint_expected(data.qvel, false));
+    check_read(joints, &J::read_qacc, data, other->data(), joint_expected(data.qacc, false));
+    check_read(joints, &J::read_qfrc_bias, data, other->data(),
+               joint_expected(data.qfrc_bias, false));
+    check_read(joints, &J::read_qfrc_actuator, data, other->data(),
+               joint_expected(data.qfrc_actuator, false));
+
+    std::vector<int> all_ids(model.nactuator);
+    std::iota(all_ids.rbegin(), all_ids.rend(), 0);
+    auto all = info.bind_actuators(all_ids);
+    check(all.act_count() > 1 && all.out_count() > 1, "Multi-activation/output fixture");
+    auto actuator_expected = [&](const mjtNum* field, const int* address, const int* count) {
+      std::vector<mjtNum> expected;
+      for (int id : all_ids) {
+        if (count[id]) {
+          expected.insert(expected.end(), field + address[id], field + address[id] + count[id]);
+        }
+      }
+      return expected;
+    };
+    using A = romujoco::ActuatorGroup;
+    fill(data.ctrl, model.nu, 60);
+    fill(data.act, model.na, 70);
+    fill(data.actuator_force, model.nout, 80);
+    fill(data.actuator_length, model.nout, 90);
+    fill(data.actuator_velocity, model.nout, 100);
+    const auto expected_ctrl =
+        actuator_expected(data.ctrl, model.actuator_ctrladr, model.actuator_ctrlnum);
+    check_read(all, &A::read_ctrl, data, other->data(), expected_ctrl);
+    check_read(all, &A::read_act, data, other->data(),
+               actuator_expected(data.act, model.actuator_actadr, model.actuator_actnum));
+    check_read(
+        all, &A::read_force, data, other->data(),
+        actuator_expected(data.actuator_force, model.actuator_outadr, model.actuator_outnum));
+    check_read(
+        all, &A::read_length, data, other->data(),
+        actuator_expected(data.actuator_length, model.actuator_outadr, model.actuator_outnum));
+    check_read(
+        all, &A::read_velocity, data, other->data(),
+        actuator_expected(data.actuator_velocity, model.actuator_outadr, model.actuator_outnum));
+    const std::vector<mjtNum> native_ctrl(data.ctrl, data.ctrl + model.nu);
+    const std::vector<mjtNum> other_ctrl(other->data().ctrl, other->data().ctrl + model.nu);
+    check(!all.write_ctrl(data, {expected_ctrl.data(), expected_ctrl.size() - 1}) &&
+              std::equal(native_ctrl.begin(), native_ctrl.end(), data.ctrl),
+          "Wrong ctrl length no-write");
+    check(!all.write_ctrl(other->data(), expected_ctrl) &&
+              std::equal(other_ctrl.begin(), other_ctrl.end(), other->data().ctrl),
+          "Wrong ctrl Data no-write");
+
+    const std::array<int, 1> one_act{1};
+    const std::array<int, 1> one_joint{info.joint_id("hinge")};
+    const std::array<int, 1> one_sensor{position_id};
+    reject_metadata(model.jnt_qposadr[one_joint[0]], static_cast<int>(model.nq),
+                    [&] { info.bind_joints(one_joint); });
+    reject_metadata(model.jnt_dofadr[one_joint[0]], -1, [&] { info.bind_joints(one_joint); });
+    reject_metadata(model.actuator_ctrladr[1], static_cast<int>(model.nu),
+                    [&] { info.bind_actuators(one_act); });
+    reject_metadata(model.actuator_actadr[1], static_cast<int>(model.na),
+                    [&] { info.bind_actuators(one_act); });
+    reject_metadata(model.actuator_outadr[1], -1, [&] { info.bind_actuators(one_act); });
+    reject_metadata(observation->model().sensor_adr[position_id],
+                    static_cast<int>(observation->model().nsensordata),
+                    [&] { sensor_info.bind_sensors(one_sensor); });
+    reject_metadata(observation->model().sensor_dim[position_id], -1,
+                    [&] { sensor_info.bind_sensors(one_sensor); });
+    fail_allocation = true;
+    bool allocation_failed = false;
+    try {
+      auto unused = info.bind_joints(one_joint);
+      (void)unused;
+    } catch (const std::bad_alloc&) {
+      allocation_failed = true;
+    } catch (...) {
+      fail_allocation = false;
+      throw;
+    }
+    fail_allocation = false;
+    check(allocation_failed, "Binding preserves allocation failure");
+
+    auto all_moved = std::move(all);
+    check(all.size() == 0 && all.act_count() == 0 && !all.read_act(data, {}),
+          "Moved-from ActuatorGroup");
+    all = std::move(all_moved);
+    check(all.act_count() == static_cast<std::size_t>(model.na) &&
+              all.out_count() == static_cast<std::size_t>(model.nout),
+          "ActuatorGroup move counts");
+    auto sensor_moved = std::move(sensors);
+    check(sensors.size() == 0 && sensors.sensordata_count() == 0 &&
+              !sensors.read_sensordata(observation->data(), {}),
+          "Moved-from SensorGroup");
+    sensors = std::move(sensor_moved);
+    check(sensors.sensordata_count() == sensordata.size(), "SensorGroup move counts");
+    auto joints_moved = std::move(joints);
+    check(joints.size() == 0 && joints.dof_count() == 0 && joints.qpos_count() == 0 &&
+              !joints.read_qpos(data, {}),
+          "Moved-from JointGroup");
+    joints = std::move(joints_moved);
+    check(joints.qpos_count() == group_qpos.size() && joints.dof_count() == group_qvel.size(),
+          "JointGroup move counts");
+
+    std::vector<mjtNum> all_ctrl(all.ctrl_count()), all_act(all.act_count()),
+        all_out(all.out_count());
     track_allocations = true;
     for (int i = 0; i < 1000; ++i) {
       check(joints.read_qpos(data, group_qpos) && joints.read_qvel(data, group_qvel) &&
-                actuators.read_ctrl(data, ctrl_read) &&
+                joints.read_qacc(data, group_qvel) && joints.read_qfrc_bias(data, group_qvel) &&
+                joints.read_qfrc_actuator(data, group_qvel) && all.read_ctrl(data, all_ctrl) &&
+                all.write_ctrl(data, all_ctrl) && all.read_act(data, all_act) &&
+                all.read_force(data, all_out) && all.read_length(data, all_out) &&
+                all.read_velocity(data, all_out) &&
                 sensors.read_sensordata(observation->data(), sensordata),
             "Group hot path");
     }

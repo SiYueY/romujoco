@@ -38,3 +38,10 @@ TRUE)
 check_source(negative_nodiscard
 "#include <romujoco/model.hpp>\nvoid f(const romujoco::ModelInfo& info, const mjData& data) { info.bind_joints(romujoco::ArrayView<const int>{}).read_qpos(data, {}); }\n"
 TRUE)
+
+check_source(negative_actuator_group_rvalue
+"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_actuators(romujoco::ArrayView<const int>{}); auto v = std::move(g).actuators(); (void)v; }\n"
+TRUE)
+check_source(negative_sensor_group_rvalue
+"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_sensors(romujoco::ArrayView<const int>{}); auto v = std::move(g).sensors(); (void)v; }\n"
+TRUE)

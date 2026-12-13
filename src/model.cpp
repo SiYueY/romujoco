@@ -23,7 +23,7 @@ int require_id(const mjModel& model, int type, std::string_view name, const char
   return id;
 }
 
-void require_id(int id, int count, const char* category) {
+void require_id(int id, mjtSize count, const char* category) {
   if (id < 0 || id >= count) {
     throw std::invalid_argument(std::string("Invalid ") + category + " id: " + std::to_string(id));
   }
@@ -40,7 +40,10 @@ bool within_subtree(const mjModel& model, int body_id, int root_body_id) noexcep
 }
 
 template <class Predicate>
-std::vector<int> collect_ids(int count, Predicate&& predicate) {
+std::vector<int> collect_ids(mjtSize count, Predicate&& predicate) {
+  if (count < 0 || count > INT_MAX) {
+    throw std::invalid_argument("Resource count exceeds native int ID range");
+  }
   std::vector<int> result;
   for (int id = 0; id < count; ++id) {
     if (predicate(id)) {
@@ -52,6 +55,9 @@ std::vector<int> collect_ids(int count, Predicate&& predicate) {
 
 template <class Build>
 std::vector<int> ids_from_names(ArrayView<const std::string_view> names, Build&& build) {
+  if (names.size() > static_cast<std::size_t>(INT_MAX)) {
+    throw std::invalid_argument("Selection exceeds native ID count");
+  }
   std::vector<int> ids;
   ids.reserve(names.size());
   for (std::size_t i = 0; i < names.size(); ++i) {

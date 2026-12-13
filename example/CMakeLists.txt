@@ -15,3 +15,6 @@ target_link_libraries(cartpole PRIVATE romujoco::viewer)
 add_executable(multi_viewer "${example_dir}/multi_viewer.cpp" "${example_dir}/unitree_g1/controller.cpp")
 target_link_libraries(multi_viewer PRIVATE romujoco::viewer)
 include("${example_dir}/unitree_g1/CMakeLists.txt")
+
+add_executable(model_mutation "${example_dir}/model_mutation.cpp")
+target_link_libraries(model_mutation PRIVATE romujoco::viewer)

@@ -21,9 +21,14 @@
 
 namespace {
 std::atomic_int unsupported_warnings{0};
+thread_local romujoco::viewer::SimulateViewer* close_on_warning = nullptr;
 void capture_log(const mjLogMessage* message) {
-  if (std::strstr(message->subject, "RoMuJoCo Native:"))
+  if (std::strstr(message->subject, "RoMuJoCo Native:")) {
     ++unsupported_warnings;
+    if (close_on_warning) {
+      close_on_warning->request_close();
+    }
+  }
   if (message->level >= mjLOG_WARNING)
     std::cerr << message->subject << '\n';
 }
@@ -322,6 +327,26 @@ int main(int argc, char** argv) {
       romujoco_test::sync(*native);
       check(data.qpos[0] == retained_qpos && data.time == 0,
             "Disabled passive Reload has no owner effect");
+      // Exercise reentrant close while the SDK is processing a real unsupported
+      // UI request. The second admission check must reject the actual Sync.
+      send_key(display, window, XK_f, Mod1Mask);
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      const auto warning_before_close = unsupported_warnings.load();
+      click(display, window, 60, 50);
+      close_on_warning = native.get();
+      bool closed_during_warning = false;
+      const auto close_deadline = Clock::now() + std::chrono::seconds(2);
+      while (Clock::now() < close_deadline) {
+        const auto result = romujoco_test::sync(*native);
+        if (unsupported_warnings.load() > warning_before_close) {
+          closed_during_warning =
+              !result.ok && !result.state_reset && !result.model_properties_changed;
+          break;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
+      close_on_warning = nullptr;
+      check(closed_during_warning, "Reentrant warning close rejects Sync");
       native->request_close();
     } catch (const std::exception& exception) {
       std::cerr << exception.what() << '\n';

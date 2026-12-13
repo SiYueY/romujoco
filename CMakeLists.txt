@@ -184,6 +184,7 @@ if(ROMUJOCO_CLANG_FORMAT)
   file(GLOB_RECURSE romujoco_format_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/example/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/example/*.hpp"

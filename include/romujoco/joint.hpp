@@ -102,7 +102,7 @@ class JointGroup {
 
  private:
   friend class ModelInfo;
-  JointGroup(const mjModel& model, const mjData& data, std::vector<Joint>&& joints) noexcept;
+  JointGroup(const mjModel& model, const mjData& data, std::vector<Joint>&& joints);
 
   const mjData* data_ = nullptr;
   std::vector<Joint> joints_;

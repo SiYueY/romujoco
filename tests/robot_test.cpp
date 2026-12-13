@@ -104,6 +104,22 @@ int main(int argc, char** argv) {
             "Repeated robot access");
     }
   });
+  std::vector<int> joint_ids, actuator_ids;
+  for (const auto& joint : joints) {
+    joint_ids.push_back(joint.id());
+  }
+  for (const auto& actuator : actuators) {
+    actuator_ids.push_back(actuator.id());
+  }
+  auto joint_group = info.bind_joints(joint_ids);
+  auto actuator_group = info.bind_actuators(actuator_ids);
+  const auto group_ms = elapsed_ms([&] {
+    for (int i = 0; i < 10000; ++i) {
+      check(joint_group.read_qpos(data, q) && joint_group.read_qvel(data, v) &&
+                actuator_group.write_ctrl(data, controls),
+            "Repeated group access");
+    }
+  });
   simulation->forward();
   check(std::isfinite(checksum), "Finite robot state");
   for (int id = 0; id < model.nsensor; ++id) {
@@ -136,5 +152,5 @@ int main(int argc, char** argv) {
   std::cout << argv[1] << " nq=" << model.nq << " nv=" << model.nv << " nu=" << model.nu
             << " raw_200_steps_ms=" << raw_ms << " sdk_200_steps_ms=" << sdk_ms
             << " raw_access_ms=" << raw_access_ms << " bound_access_ms=" << bound_access_ms
-            << " gather_scatter_10000_ms=" << gather_ms << '\n';
+            << " gather_scatter_10000_ms=" << gather_ms << " group_10000_ms=" << group_ms << '\n';
 }

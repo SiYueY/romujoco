@@ -66,7 +66,7 @@ class SensorGroup {
 
  private:
   friend class ModelInfo;
-  SensorGroup(const mjModel& model, const mjData& data, std::vector<Sensor>&& sensors) noexcept;
+  SensorGroup(const mjModel& model, const mjData& data, std::vector<Sensor>&& sensors);
 
   const mjData* data_ = nullptr;
   std::vector<Sensor> sensors_;

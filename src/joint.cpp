@@ -1,5 +1,7 @@
 #include <romujoco/joint.hpp>
 
+#include "group_layout.hpp"
+
 #include <algorithm>
 #include <limits>
 
@@ -53,15 +55,20 @@ bool read_group(const std::vector<Joint>& joints, const mjData& bound, const mjD
 }
 }  // namespace
 
-JointGroup::JointGroup(const mjModel& model, const mjData& data,
-                       std::vector<Joint>&& joints) noexcept
+JointGroup::JointGroup(const mjModel& model, const mjData& data, std::vector<Joint>&& joints)
     : data_(&data), joints_(std::move(joints)), valid_(true) {
-  // ModelInfo has already validated each native address and count.
   for (std::size_t i = 0; i < joints_.size(); ++i) {
-    qpos_count_ += static_cast<std::size_t>(joints_[i].qpos_count());
-    dof_count_ += static_cast<std::size_t>(joints_[i].dof_count());
+    const auto& joint = joints_[i];
+    const int id = joint.id();
+    if (joint.type() != mjJNT_FREE && joint.type() != mjJNT_BALL && joint.type() != mjJNT_HINGE &&
+        joint.type() != mjJNT_SLIDE) {
+      throw std::invalid_argument("Invalid joint type at selection index " + std::to_string(i));
+    }
+    detail::checked_span(model.jnt_qposadr[id], joint.qpos_count(), model.nq, qpos_count_,
+                         "joint qpos", id, i);
+    detail::checked_span(model.jnt_dofadr[id], joint.dof_count(), model.nv, dof_count_, "joint dof",
+                         id, i);
   }
-  (void)model;
 }
 JointGroup::JointGroup(JointGroup&& other) noexcept
     : data_(other.data_),

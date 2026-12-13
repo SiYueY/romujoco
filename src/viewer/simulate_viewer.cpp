@@ -1,5 +1,7 @@
 #include <romujoco/viewer/simulate_viewer.hpp>
 
+#include "sync_detail.hpp"
+
 #include <GLFW/glfw3.h>
 #include <glfw_adapter.h>
 #include <simulate.h>
@@ -186,12 +188,14 @@ void SimulateViewer::render_loop() {
     impl_->native->RenderLoop();
     impl_->platform->release_render();
   } catch (...) {
-    impl_->running.store(false);
     impl_->platform->release_render();
     // Official RenderLoop frees these raw passive resources only on its normal
     // return path. Preserve RAII if a standard allocation exception escapes.
     const std::lock_guard<std::recursive_mutex> lock(impl_->native->mtx);
-    impl_->native->exitrequest.store(1);
+    impl_->running.store(false);
+    if (impl_->native->exitrequest.load() != 2) {
+      impl_->native->exitrequest.store(1);
+    }
     mjv_freeScene(&impl_->native->scn);
     mj_deleteData(impl_->native->d_passive_);
     impl_->native->d_passive_ = nullptr;
@@ -253,12 +257,8 @@ bool SimulateViewer::sync(bool& state_reset, bool& model_properties_changed, boo
   }
   unsupported |= native.uiloadrequest.exchange(0) != 0;
   unsupported |= native.droploadrequest.exchange(0) != 0;
-  const bool valid_key = native.key >= 0 && native.key < native.m_->nkey;
-  if ((native.pending_.load_key || native.pending_.save_key) && !valid_key) {
-    native.pending_.load_key = false;
-    native.pending_.save_key = false;
-    unsupported = true;
-  }
+  unsupported |= detail::discard_invalid_keyframe(
+      native.pending_.load_key, native.pending_.save_key, native.key, native.m_->nkey);
   if (unsupported) {
     mju_warning(
         "RoMuJoCo Native: Save XML, model reload/load, history scrub, UI threadpool changes and "

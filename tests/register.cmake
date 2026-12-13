@@ -385,3 +385,52 @@ foreach(test IN LISTS registered)
     set_tests_properties(${test} PROPERTIES LABELS unit)
   endif()
 endforeach()
+
+add_executable(group_robot_test tests/group_robot_test.cpp example/unitree_g1/controller.cpp)
+target_link_libraries(group_robot_test PRIVATE romujoco::viewer)
+target_compile_options(group_robot_test PRIVATE -Wall -Wextra -Werror)
+if(ROMUJOCO_MENAGERIE_DIRECTORY)
+  add_test(NAME group_robot_fr3 COMMAND group_robot_test
+    "${ROMUJOCO_MENAGERIE_DIRECTORY}/franka_fr3_v2/scene.xml" fr3)
+  add_test(NAME group_robot_g1 COMMAND group_robot_test
+    "${ROMUJOCO_MENAGERIE_DIRECTORY}/unitree_g1/scene.xml" g1)
+endif()
+set(ROMUJOCO_MFR3DUO_MODEL "" CACHE FILEPATH "Fixed optional MFR3Duo MJCF qualification fixture")
+if(ROMUJOCO_MFR3DUO_MODEL)
+  add_test(NAME group_robot_duo COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
+    $<TARGET_FILE:group_robot_test> "${ROMUJOCO_MFR3DUO_MODEL}" duo)
+  set_tests_properties(group_robot_duo PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
+endif()
+
+add_executable(camera_failure_test tests/camera_failure_test.cpp)
+target_link_libraries(camera_failure_test PRIVATE romujoco::viewer OpenGL::EGL OpenGL::OpenGL
+  ${CMAKE_DL_LIBS})
+target_compile_options(camera_failure_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME camera_failure COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
+  $<TARGET_FILE:camera_failure_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/camera.xml")
+set_tests_properties(camera_failure PROPERTIES TIMEOUT 40)
+
+add_executable(native_close_test tests/native_close_test.cpp)
+target_link_libraries(native_close_test PRIVATE romujoco::viewer Threads::Threads)
+target_compile_options(native_close_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME native_close_admission COMMAND "${XVFB_RUN}" -a
+  $<TARGET_FILE:native_close_test> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native.xml")
+set_tests_properties(native_close_admission PROPERTIES TIMEOUT 35 RUN_SERIAL TRUE)
+
+add_test(NAME model_mutation COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY
+  $<TARGET_FILE:model_mutation> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/observation.xml"
+  "${ROMUJOCO_WEB_DIRECTORY}")
+set_tests_properties(model_mutation PROPERTIES TIMEOUT 40 RUN_SERIAL TRUE)
+
+add_executable(native_key_contract_test tests/native_key_contract_test.cpp)
+target_link_libraries(native_key_contract_test PRIVATE romujoco::romujoco)
+target_compile_options(native_key_contract_test PRIVATE -Wall -Wextra -Werror)
+add_test(NAME native_key_contract COMMAND native_key_contract_test
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/native.xml")
+
+add_executable(abi_contract tests/abi_contract.cpp)
+target_link_libraries(abi_contract PRIVATE romujoco::viewer ${CMAKE_DL_LIBS})
+target_compile_options(abi_contract PRIVATE -Wall -Wextra -Werror)
+add_test(NAME abi_contract COMMAND abi_contract)
+add_test(NAME abi_exports COMMAND "${Python3_EXECUTABLE}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/abi/check_exports.py" $<TARGET_FILE_DIR:romujoco>)

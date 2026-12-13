@@ -1,16 +1,18 @@
 #include <romujoco/sensor.hpp>
 
+#include "group_layout.hpp"
+
 #include <algorithm>
 
 namespace romujoco {
 
-SensorGroup::SensorGroup(const mjModel& model, const mjData& data,
-                         std::vector<Sensor>&& sensors) noexcept
+SensorGroup::SensorGroup(const mjModel& model, const mjData& data, std::vector<Sensor>&& sensors)
     : data_(&data), sensors_(std::move(sensors)), valid_(true) {
   for (std::size_t i = 0; i < sensors_.size(); ++i) {
-    sensordata_count_ += static_cast<std::size_t>(sensors_[i].dim());
+    const auto& sensor = sensors_[i];
+    detail::checked_span(model.sensor_adr[sensor.id()], sensor.dim(), model.nsensordata,
+                         sensordata_count_, "sensor data", sensor.id(), i);
   }
-  (void)model;
 }
 SensorGroup::SensorGroup(SensorGroup&& other) noexcept
     : data_(other.data_),
