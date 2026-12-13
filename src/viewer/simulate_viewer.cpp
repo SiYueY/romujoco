@@ -226,6 +226,7 @@ void SimulateViewer::request_close() noexcept {
 }
 
 bool SimulateViewer::sync(bool& state_reset, bool& model_properties_changed, bool state_only) {
+  assert(&state_reset != &model_properties_changed);
   state_reset = false;
   model_properties_changed = false;
   auto& native = *impl_->native;
