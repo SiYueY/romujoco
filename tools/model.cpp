@@ -1,5 +1,6 @@
 #include <mujoco/mujoco.h>
 
+#include "initial_state.hpp"
 #include "model_load.hpp"
 
 #include <unistd.h>
@@ -59,23 +60,24 @@ const char* joint_type(int type) {
   }
 }
 
-bool validate(const mjModel& model) {
-  bool valid = true;
-  for (int i = 0; i < model.njnt; ++i) {
-    if (!model.jnt_limited[i] ||
-        (model.jnt_type[i] != mjJNT_HINGE && model.jnt_type[i] != mjJNT_SLIDE)) {
-      continue;
+bool validate(const mjModel& model, std::string_view keyframe) {
+  if (keyframe.empty()) {
+    if (romujoco::detail::validate_scalar_qpos(model, model.qpos0, "default qpos0")) {
+      return true;
     }
-    const auto value = model.qpos0[model.jnt_qposadr[i]];
-    const auto lower = model.jnt_range[2 * i], upper = model.jnt_range[2 * i + 1];
-    if (!std::isfinite(value) || !std::isfinite(lower) || !std::isfinite(upper) || lower > upper ||
-        value < lower || value > upper) {
-      error("limited scalar joint " + std::to_string(i) + " \"" + name(model, mjOBJ_JOINT, i) +
-            "\" default qpos0 is outside its finite range");
-      valid = false;
-    }
+    std::cerr << "Select a named initial state if appropriate; default validation did not pass.\n";
+    romujoco::detail::print_keyframes(model);
+    return false;
   }
-  return valid;
+  const int id = mj_name2id(&model, mjOBJ_KEY, std::string(keyframe).c_str());
+  if (id < 0) {
+    error("Unknown keyframe: " + std::string(keyframe));
+    romujoco::detail::print_keyframes(model);
+    return false;
+  }
+  const auto* qpos =
+      model.nq ? model.key_qpos + static_cast<mjtSize>(id) * model.nq : model.key_qpos;
+  return romujoco::detail::validate_scalar_qpos(model, qpos, "keyframe " + std::string(keyframe));
 }
 
 void resources(const mjModel& model) {
@@ -248,8 +250,11 @@ bool convert(Input& input, const std::filesystem::path& destination) {
 int main(int argc, char** argv) {
   const std::string_view command = argc > 1 ? argv[1] : "";
   if (!((argc == 3 && (command == "inspect" || command == "validate")) ||
-        (argc == 4 && command == "convert"))) {
-    std::cerr << "Usage: romujoco-model inspect INPUT | validate INPUT | convert INPUT OUTPUT\n";
+        (argc == 4 && command == "convert") ||
+        (argc == 5 && command == "validate" && std::string_view(argv[3]) == "--keyframe" &&
+         *argv[4]))) {
+    std::cerr << "Usage: romujoco-model inspect INPUT | validate INPUT [--keyframe NAME] | convert "
+                 "INPUT OUTPUT\n";
     return 2;
   }
   try {
@@ -275,11 +280,11 @@ int main(int argc, char** argv) {
     if (command == "inspect") {
       inspect(*input.model);
     } else {
-      if (!validate(*input.model)) {
+      if (!validate(*input.model, argc == 5 ? argv[4] : "")) {
         return 1;
       }
-      std::cout
-          << "valid: native parse/compile and limited scalar joint default/range checks passed\n";
+      std::cout << "valid: native parse/compile and limited scalar joint "
+                << (argc == 5 ? "selected keyframe" : "default") << "/range checks passed\n";
     }
     return 0;
   } catch (const std::exception& exception) {

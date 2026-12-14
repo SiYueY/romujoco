@@ -175,7 +175,7 @@ run("${CMAKE_COMMAND}" -E env "LD_PRELOAD=${OUTPUT_ROOT}/bad_version.so"
   "${OUTPUT_ROOT}/build/version_mismatch" "${OUTPUT_ROOT}/consumer/slide.xml")
 find_program(readelf readelf REQUIRED)
 foreach(library lib/libromujoco.so third_party/mujoco/lib/libmujoco.so.3.17.0 lib/libromujoco_viewer.so
-    bin/romujoco-model third_party/mujoco/bin/simulate
+    bin/romujoco-model bin/romujoco-run third_party/mujoco/bin/simulate
     third_party/mujoco/bin/mujoco_plugin/libactuator.so
     third_party/mujoco/bin/mujoco_plugin/libelasticity.so
     third_party/mujoco/bin/mujoco_plugin/libsdf_plugin.so
@@ -208,6 +208,12 @@ foreach(library lib/libromujoco.so third_party/mujoco/lib/libmujoco.so.3.17.0 li
     endif()
   endif()
 endforeach()
+set(quick_start "${prefix}/share/romujoco/examples/quick_start")
+run("${CMAKE_COMMAND}" -S "${quick_start}" -B "${OUTPUT_ROOT}/quick-start" "-DCMAKE_PREFIX_PATH=${prefix}")
+run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/quick-start" --parallel 2)
+run("${OUTPUT_ROOT}/quick-start/quick_start" "${quick_start}/scene.xml")
+run("${prefix}/bin/romujoco-model" validate "${quick_start}/scene.xml" --keyframe home)
+run("${prefix}/bin/romujoco-run" "${quick_start}/scene.xml" --keyframe home --steps 100)
 run("${prefix}/bin/romujoco-model" inspect
   "${source}/third_party/mujoco/model/plugin/elasticity/cable.xml")
 run("${CMAKE_COMMAND}" -S "${source}/example" -B "${OUTPUT_ROOT}/examples"

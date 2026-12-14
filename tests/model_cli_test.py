@@ -35,6 +35,14 @@ with tempfile.TemporaryDirectory(prefix="romujoco-cli-") as temporary:
     assert '"outside" default qpos0' in run("validate", outside, success=False).stderr
     # Inspection remains useful for a compiled model that fails the extra default check.
     run("inspect", outside)
+    keyed = directory / "keyed.xml"
+    keyed.write_text('<mujoco><worldbody><body><joint name="slide" type="slide" range="1 2" '
+                     'limited="true"/><geom size=".1"/></body></worldbody>'
+                     '<keyframe><key name="home" qpos="1.5"/><key name="bad" qpos="0"/></keyframe></mujoco>')
+    assert "--keyframe home" in run("validate", keyed, success=False).stderr
+    run("validate", keyed, "--keyframe", "home")
+    assert "Unknown keyframe" in run("validate", keyed, "--keyframe", "absent", success=False).stderr
+    run("validate", keyed, "--keyframe", "bad", success=False)
     ball = directory / "ball.xml"
     ball.write_text('<mujoco><compiler angle="radian"/><worldbody><body><joint type="ball" '
                     'range="0 .2" limited="true"/><geom size=".1"/></body></worldbody></mujoco>')

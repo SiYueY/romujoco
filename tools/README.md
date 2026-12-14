@@ -8,6 +8,7 @@ plugins from the executable-relative SDK path before loading the model.
 ```sh
 romujoco-model inspect robot.xml
 romujoco-model validate robot.urdf
+romujoco-model validate robot.xml --keyframe home
 romujoco-model convert robot.urdf robot.xml
 romujoco-model convert robot.xml robot.mjb
 ```
@@ -30,8 +31,8 @@ For `tests/fixtures/observation.xml`, the frame-position sensor has name
 `"position"`, ID 1, `adr=1 dim=3`; camera `"camera"` has ID 0 on body 1.
 
 `validate` uses native parse/compile (or binary load), checks by-reference
-texture availability and checks default qpos0 against finite ranges for
-limited hinge/slide joints. It does not predict dynamics or controller behavior.
+texture availability and checks default qpos0 (or the explicitly selected named keyframe) against finite ranges for
+limited hinge/slide joints. It does not predict dynamics or controller behavior. Invalid defaults report names of available keyframes without selecting one automatically. Unknown or invalid keyframes fail.
 XML/MJCF, URDF, MJZ/ZIP and MJB follow native loading rules. Compiler warnings
 are explicitly forwarded to stderr and still permit success. Errors return
 nonzero with stderr; usage errors return 2. Success returns 0.

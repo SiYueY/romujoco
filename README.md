@@ -12,6 +12,26 @@ ownership, robot state and control, timing, 2D LiDAR, and visualization.
 The Viewer library links the RoMuJoCo library. Applications that do not link
 Viewer do not load its graphics or network dependencies.
 
+## Quick Start
+
+The installed archive includes a complete small C++20 project and model.
+See [the usage guide](docs/USAGE.md) in the source repository, or
+`share/romujoco/docs/USAGE.md` in the SDK. No external robot assets are
+required for this first run.
+
+```sh
+export SDK=/absolute/path/to/romujoco-3.17.0-linux-x86_64
+export EXAMPLE="$SDK/share/romujoco/examples/quick_start"
+cmake -S "$EXAMPLE" -B quick-start-build -DCMAKE_PREFIX_PATH="$SDK"
+cmake --build quick-start-build --parallel 2
+./quick-start-build/quick_start "$EXAMPLE/scene.xml"
+"$SDK/bin/romujoco-run" "$EXAMPLE/scene.xml" --keyframe home --mode web
+```
+
+The generic runner accepts `--mode headless|native|web`, `--keyframe NAME`,
+`--steps N` and `--seconds N`. Web starts paused. This is a model debugger,
+not a generated robot controller.
+
 ## Use the SDK
 
 Extract the complete `romujoco-3.17.0-linux-x86_64.tar.gz` after checking its
@@ -77,6 +97,7 @@ not support native simulation plugins.
 ```sh
 /path/to/sdk/bin/romujoco-model inspect robot.xml
 /path/to/sdk/bin/romujoco-model validate robot.urdf
+/path/to/sdk/bin/romujoco-model validate robot.xml --keyframe home
 /path/to/sdk/bin/romujoco-model convert robot.xml robot.mjb
 /path/to/sdk/third_party/mujoco/bin/simulate robot.xml
 ```
@@ -87,8 +108,8 @@ native loading, not robot dynamics or control correctness. See
 
 ## Examples
 
-Examples are maintained in the [source repository](https://github.com/SiYueY/romujoco/tree/develop/example),
-not duplicated in the SDK archive. Build all examples against an installed SDK:
+The bundled Quick Start is self-contained. Further examples are maintained in the [source repository](https://github.com/SiYueY/romujoco/tree/develop/example),
+not otherwise duplicated in the SDK archive. Build all examples against an installed SDK:
 
 ```sh
 cmake -S example -B example-build -DCMAKE_PREFIX_PATH=/path/to/sdk

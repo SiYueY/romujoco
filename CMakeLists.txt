@@ -104,6 +104,16 @@ target_compile_options(romujoco-model PRIVATE -Wall -Wextra)
 target_compile_definitions(romujoco-model PRIVATE ROMUJOCO_PLUGIN_INSTALL_RELATIVE="${plugins_from_bin}")
 set_target_properties(romujoco-model PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}"
   INSTALL_RPATH "$ORIGIN/${engine_from_bin}")
+file(RELATIVE_PATH own_lib_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${CMAKE_INSTALL_LIBDIR}")
+add_executable(romujoco-run tools/run.cpp)
+target_include_directories(romujoco-run PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(romujoco-run PRIVATE romujoco::viewer Threads::Threads)
+target_compile_options(romujoco-run PRIVATE -Wall -Wextra)
+target_compile_definitions(romujoco-run PRIVATE ROMUJOCO_PLUGIN_INSTALL_RELATIVE="${plugins_from_bin}")
+set_target_properties(romujoco-run PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}"
+  INSTALL_RPATH "$ORIGIN/${own_lib_from_bin}:$ORIGIN/${engine_from_bin}")
+add_dependencies(romujoco-run actuator elasticity sdf_plugin sensor)
+install(TARGETS romujoco-run RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 set_target_properties(simulate PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${mujoco_prefix}/bin" INSTALL_RPATH "$ORIGIN/../lib")
 # Plugins and the official debugger are release payload, not test-only targets.
 add_custom_target(mujoco_runtime ALL DEPENDS simulate actuator elasticity sdf_plugin sensor)
@@ -147,6 +157,8 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/romujocoConfigVersion.cmake"
   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/romujoco)
 install(FILES LICENSE README.md DESTINATION .)
+install(FILES docs/USAGE.md DESTINATION ${CMAKE_INSTALL_DATADIR}/romujoco/docs)
+install(DIRECTORY example/quick_start DESTINATION ${CMAKE_INSTALL_DATADIR}/romujoco/examples)
 install(FILES third_party/mujoco/LICENSE
   DESTINATION ${mujoco_prefix})
 include(FetchContent)

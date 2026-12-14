@@ -90,7 +90,8 @@ def main():
         (build / "test-inventory.json").write_text(json.dumps(inventory, indent=2))
         names = {test["name"] for test in inventory["tests"]}
         required = {"group_robot_fr3", "group_robot_g1", "group_robot_duo", "abi_contract",
-                    "abi_exports", "span_contract", "header_negative", "native_web", "native_ui"}
+                    "abi_exports", "span_contract", "header_negative", "native_web", "native_ui",
+                    "model_run_headless", "model_run_browser"}
         if not required <= names:
             raise RuntimeError(f"Missing required qualification tests: {required - names}")
         stages["ctest"] = run(["ctest", "--test-dir", build, "--output-on-failure"], build / "ctest.log")

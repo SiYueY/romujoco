@@ -153,6 +153,12 @@ target_compile_options(header_lidar PRIVATE -Wall -Wextra -Werror)
 add_test(NAME model_cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_cli_test.py"
   $<TARGET_FILE:romujoco-model> "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" $<TARGET_FILE:loader_test>)
 set_tests_properties(model_cli PROPERTIES TIMEOUT 40)
+add_test(NAME model_run_headless COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_run_test.py"
+  $<TARGET_FILE:romujoco-run> headless)
+set_tests_properties(model_run_headless PROPERTIES TIMEOUT 20)
+add_test(NAME model_run_browser COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_run_test.py"
+  $<TARGET_FILE:romujoco-run> browser)
+set_tests_properties(model_run_browser PROPERTIES TIMEOUT 60 LABELS "browser")
 add_test(NAME model_convert COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/model_convert_test.py"
   $<TARGET_FILE:romujoco-model> $<TARGET_FILE:loader_test>)
 set_tests_properties(model_convert PROPERTIES TIMEOUT 40)

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(quick_start LANGUAGES CXX)
+find_package(romujoco 3.17.0 EXACT CONFIG REQUIRED)
+add_executable(quick_start main.cpp)
+target_link_libraries(quick_start PRIVATE romujoco::romujoco)
