@@ -1,20 +1,12 @@
 #include <romujoco/simulation.hpp>
 
+#include "model_load.hpp"
+
 #include <utility>
 
 namespace romujoco {
 
 static_assert(mjVERSION_HEADER == 3017000, "RoMuJoCo requires MuJoCo 3.17.0 headers");
-
-namespace {
-struct Vfs {
-  Vfs() { mj_defaultVFS(&value); }
-  ~Vfs() { mj_deleteVFS(&value); }
-  Vfs(const Vfs&) = delete;
-  Vfs& operator=(const Vfs&) = delete;
-  mjVFS value;
-};
-}  // namespace
 
 void ModelDeleter::operator()(mjModel* model) const noexcept {
   mj_deleteModel(model);
@@ -46,54 +38,12 @@ std::unique_ptr<Simulation> Simulation::from_model(mjModelPtr& model, std::strin
 }
 
 std::unique_ptr<Simulation> Simulation::load(std::string_view filename, std::string& error) {
-  error.clear();
-  if (mj_version() != mjVERSION_HEADER) {
-    error = "RoMuJoCo requires MuJoCo header/runtime 3.17.0";
+  detail::NativeInput input;
+  if (!detail::load_native(filename, input, error,
+                           [](const char* warning) { mju_warning("%s", warning); })) {
     return nullptr;
   }
-  if (filename.empty() || filename.find('\0') != std::string_view::npos) {
-    error = "Model path must be nonempty and contain no NUL bytes";
-    return nullptr;
-  }
-  const std::string path(filename);
-  Vfs vfs;
-  char diagnostic[2048]{};
-  mjModelPtr model;
-  std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(nullptr, mj_deleteSpec);
-  if (filename.size() >= 4 && filename.substr(filename.size() - 4) == ".mjb") {
-    model.reset(mj_loadModel(path.c_str(), &vfs.value));
-    if (!model) {
-      error = "MuJoCo could not load MJB: " + path;
-    }
-  } else {
-    spec.reset(mj_parse(path.c_str(), nullptr, &vfs.value, diagnostic, sizeof(diagnostic)));
-    if (!spec) {
-      error = diagnostic[0] ? diagnostic : "MuJoCo could not parse model: " + path;
-      return nullptr;
-    }
-    model.reset(mj_compile(spec.get(), &vfs.value));
-    if (!model) {
-      const char* message = mjs_getError(spec.get());
-      error = message && *message ? message : "MuJoCo could not compile model: " + path;
-    }
-    for (int i = 0; i < mjs_numWarnings(spec.get()); ++i) {
-      mju_warning("%s", mjs_getWarning(spec.get(), i));
-    }
-  }
-  if (!model) {
-    return nullptr;
-  }
-  for (int i = 0; i < model->ntex; ++i) {
-    if (model->tex_adr[i] < 0) {
-      mjModelPtr embedded(mj_embedAssets(model.get(), diagnostic, sizeof(diagnostic)));
-      if (!embedded) {
-        error = diagnostic[0] ? diagnostic : "MuJoCo could not embed model assets: " + path;
-        return nullptr;
-      }
-      model = std::move(embedded);
-      break;
-    }
-  }
+  mjModelPtr model(input.model.release());
   return from_model(model, error);
 }
 

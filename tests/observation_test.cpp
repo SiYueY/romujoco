@@ -1,4 +1,5 @@
 #include <romujoco/simulation.hpp>
+#include <span>
 
 #include <algorithm>
 #include <array>
@@ -22,13 +23,13 @@ int main(int argc, char** argv) {
     return 1;
   static_assert(
       std::is_same_v<decltype(std::declval<romujoco::Sensor>().sensordata(std::declval<mjData&>())),
-                     romujoco::ArrayView<const mjtNum>>);
+                     std::span<const mjtNum>>);
   static_assert(
       std::is_same_v<decltype(std::declval<romujoco::Site>().xmat(std::declval<mjData&>())),
-                     romujoco::ArrayView<const mjtNum>>);
+                     std::span<const mjtNum>>);
   static_assert(
       std::is_same_v<decltype(std::declval<romujoco::Camera>().xpos(std::declval<mjData&>())),
-                     romujoco::ArrayView<const mjtNum>>);
+                     std::span<const mjtNum>>);
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());

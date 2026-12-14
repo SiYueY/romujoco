@@ -1,4 +1,5 @@
 #include <romujoco/simulation.hpp>
+#include <span>
 
 #include <algorithm>
 #include <array>
@@ -99,10 +100,17 @@ int main(int argc, char** argv) {
     std::array<mjtNum, 5> group_qvel{}, gathered_qvel{};
     check(joints.read_qpos(data, group_qpos) && joints.read_qvel(data, group_qvel),
           "JointGroup read");
-    check(romujoco::gather_qpos(joints.joints(), data, gathered_qpos) &&
-              romujoco::gather_qvel(joints.joints(), data, gathered_qvel) &&
-              group_qpos == gathered_qpos && group_qvel == gathered_qvel,
-          "JointGroup equals gather");
+    std::size_t qoffset = 0, voffset = 0;
+    for (const auto name : joint_names) {
+      const int id = mj_name2id(&model, mjOBJ_JOINT, std::string(name).c_str());
+      const int nq = model.jnt_type[id] == mjJNT_BALL ? 4 : 1;
+      const int nv = model.jnt_type[id] == mjJNT_BALL ? 3 : 1;
+      std::copy_n(data.qpos + model.jnt_qposadr[id], nq, gathered_qpos.data() + qoffset);
+      std::copy_n(data.qvel + model.jnt_dofadr[id], nv, gathered_qvel.data() + voffset);
+      qoffset += nq;
+      voffset += nv;
+    }
+    check(group_qpos == gathered_qpos && group_qvel == gathered_qvel, "Native ordered read");
     check(joints.read_qacc(data, group_qvel) && joints.read_qfrc_bias(data, group_qvel) &&
               joints.read_qfrc_actuator(data, group_qvel),
           "JointGroup derived reads");
@@ -142,7 +150,7 @@ int main(int argc, char** argv) {
               zero.write_ctrl(data, {}),
           "Zero-width ctrl blocks may repeat");
 
-    auto empty = info.bind_joints(romujoco::ArrayView<const int>{});
+    auto empty = info.bind_joints(std::span<const int>{});
     check(empty.size() == 0 && empty.qpos_count() == 0 && empty.joints().empty() &&
               empty.read_qpos(data, {}),
           "Valid empty JointGroup");
@@ -232,8 +240,7 @@ int main(int argc, char** argv) {
     const std::array<mjtNum, 1> target{.25};
     check(paired_actuators.write_ctrl(paired->data(), target) && paired->data().ctrl[0] == .25,
           "Strict paired control write");
-    auto paired_empty =
-        paired_info.bind_actuators(paired_info.bind_joints(romujoco::ArrayView<const int>{}));
+    auto paired_empty = paired_info.bind_actuators(paired_info.bind_joints(std::span<const int>{}));
     check(paired_empty.size() == 0 && paired_empty.ctrl_count() == 0,
           "Strict pairing accepts an empty group");
 

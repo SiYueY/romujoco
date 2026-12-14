@@ -94,48 +94,16 @@ int main(int argc, char** argv) {
   check(model.actuator_ctrladr[3] != 3 && model.actuator_outadr[3] != 3,
         "Actuator id is not a slot");
 
-  const std::array<romujoco::Joint, 3> joints{info.joint("hinge"), info.joint("ball"),
-                                              info.joint("hinge")};
-  std::array<mjtNum, 6> qpos{};
-  std::array<mjtNum, 5> qvel{};
-  check(romujoco::gather_qpos(joints, data, qpos) && romujoco::gather_qvel(joints, data, qvel),
-        "Caller-ordered multi-DOF gather");
-  check(qpos[0] == qpos[5] && qpos[1] == 1 && qpos[2] == 0, "Duplicate gather preserves order");
-  qpos.fill(91);
-  check(!romujoco::gather_qpos(joints, data, {qpos.data(), qpos.size() - 1}) &&
-            std::all_of(qpos.begin(), qpos.end(), [](auto x) { return x == 91; }),
-        "Gather size failure no-write");
-  check(romujoco::gather_qpos({}, data, {}) && romujoco::gather_qvel({}, data, {}), "Empty gather");
-
-  const std::array<romujoco::Actuator, 3> actuators{
-      info.actuator("pid"), info.actuator("orientation"), info.actuator("filter")};
-  const std::array<mjtNum, 7> inputs{1, 2, 3, .1, .2, .3, 4};
-  check(romujoco::scatter_ctrl(actuators, inputs, data), "MIMO scatter");
-  check(data.ctrl[model.actuator_ctrladr[4]] == 1 && data.ctrl[model.actuator_ctrladr[2]] == .1 &&
-            data.ctrl[model.actuator_ctrladr[1]] == 4,
-        "Scatter caller order");
-  const std::vector<mjtNum> before(data.ctrl, data.ctrl + model.nu);
-  check(!romujoco::scatter_ctrl(actuators, {inputs.data(), inputs.size() - 1}, data) &&
-            std::equal(before.begin(), before.end(), data.ctrl),
-        "Scatter length failure no-write");
-  const std::array<romujoco::Actuator, 3> duplicate{
-      info.actuator("filter"), info.actuator("orientation"), info.actuator("filter")};
-  const std::array<mjtNum, 5> duplicate_inputs{9, 9, 9, 9, 9};
-  check(!romujoco::scatter_ctrl(duplicate, duplicate_inputs, data) &&
-            std::equal(before.begin(), before.end(), data.ctrl),
-        "Duplicate target failure no-write");
-  const std::array<romujoco::Actuator, 2> empty_duplicates{info.actuator("passive"),
-                                                           info.actuator("passive")};
-  check(romujoco::scatter_ctrl(empty_duplicates, {}, data) && romujoco::scatter_ctrl({}, {}, data),
-        "Empty blocks and empty scatter");
   track_allocations = true;
   for (int i = 0; i < 1000; ++i) {
-    check(romujoco::gather_qpos(joints, data, qpos) && romujoco::gather_qvel(joints, data, qvel) &&
-              romujoco::scatter_ctrl(actuators, inputs, data),
-          "Hot access");
+    for (int id = 0; id < model.njnt; ++id) {
+      const auto joint = info.joint(id);
+      check(joint.qpos(data).data() == data.qpos + model.jnt_qposadr[id] &&
+                joint.qvel(data).data() == data.qvel + model.jnt_dofadr[id],
+            "Native zero-copy access");
+    }
   }
   track_allocations = false;
   check(allocations == 0, "SDK hot access must not allocate");
-  std::cout
-      << "S01/S02 native layouts, atomic gather/scatter and 1000 no-allocation iterations PASS\n";
+  std::cout << "Native single-resource layouts and zero allocation PASS\n";
 }

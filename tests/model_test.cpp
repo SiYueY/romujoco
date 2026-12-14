@@ -1,4 +1,5 @@
 #include <romujoco/simulation.hpp>
+#include <span>
 
 #include <sys/resource.h>
 #include <sys/wait.h>
@@ -66,7 +67,7 @@ int main() {
   static_assert(std::is_trivially_copyable_v<romujoco::Joint>);
   static_assert(
       std::is_same_v<decltype(std::declval<romujoco::Body>().xpos(std::declval<mjData&>())),
-                     romujoco::ArrayView<const mjtNum>>);
+                     std::span<const mjtNum>>);
   auto simulation = make(R"(<mujoco><option gravity="0 0 0"/>
     <worldbody><body name="body"><joint name="joint" type="slide"/>
     <geom name="geom" size=".1"/><site name="site"/><camera name="camera"/>

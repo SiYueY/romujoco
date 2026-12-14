@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--fixtures", type=pathlib.Path, required=True)
     parser.add_argument("--cache-build", type=pathlib.Path, required=True)
     parser.add_argument("--jobs", type=int, default=4)
-    parser.add_argument("--mfr3duo", type=pathlib.Path,
+    parser.add_argument("--mfr3duo", type=pathlib.Path, required=True,
                         help="Fixed MFR3Duo entry for Group and camera integration qualification")
     args = parser.parse_args()
     source = pathlib.Path(__file__).resolve().parent.parent
@@ -24,6 +24,8 @@ def main():
     fixtures = args.fixtures.resolve()
     cache = args.cache_build.resolve()
     wheel = args.wheel.resolve()
+    if not args.mfr3duo.is_file():
+        raise ValueError("Full qualification requires a real MFR3Duo model")
     environment = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
     results = {"source_head": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=source, text=True).strip(),
                "release_gate": "NOT_EVALUATED: test results are evidence, not final release qualification",
@@ -83,6 +85,14 @@ def main():
         save()
         if stages["build"]["exit"]:
             continue
+        inventory = json.loads(subprocess.check_output(
+            ["ctest", "--test-dir", str(build), "--show-only=json-v1"], text=True))
+        (build / "test-inventory.json").write_text(json.dumps(inventory, indent=2))
+        names = {test["name"] for test in inventory["tests"]}
+        required = {"group_robot_fr3", "group_robot_g1", "group_robot_duo", "abi_contract",
+                    "abi_exports", "span_contract", "header_negative", "native_web", "native_ui"}
+        if not required <= names:
+            raise RuntimeError(f"Missing required qualification tests: {required - names}")
         stages["ctest"] = run(["ctest", "--test-dir", build, "--output-on-failure"], build / "ctest.log")
         save()
         if configuration == "Release":

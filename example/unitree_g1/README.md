@@ -17,7 +17,7 @@ build/g1-installed/g1_simulate /path/to/menagerie/unitree_g1/scene.xml --steps 2
 The shared controller validates all 29 scalar position actuator transmissions,
 binds once in caller order, and holds the initial `stand` joint positions.
 Controls are position targets, not torques. The short headless program uses
-array/vector gather/scatter and direct native diagnostics, with one physics
+pre-bound Resource Group and direct native diagnostics, with one physics
 writer. The default is unpaced; `--paced` uses Stepper at 100% real time with
 bounded application sleep and stops on numerical fault. It is an access/control
 example, not a balance or walking algorithm.

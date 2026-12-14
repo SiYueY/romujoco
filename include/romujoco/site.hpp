@@ -1,7 +1,7 @@
 #pragma once
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <cassert>
 
@@ -11,11 +11,11 @@ namespace romujoco {
 class Site {
  public:
   int id() const noexcept { return id_; }
-  ArrayView<const mjtNum> xpos(const mjData& data) const noexcept {
+  std::span<const mjtNum> xpos(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.site_xpos + 3 * id_, 3};
   }
-  ArrayView<const mjtNum> xmat(const mjData& data) const noexcept {
+  std::span<const mjtNum> xmat(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.site_xmat + 9 * id_, 9};
   }

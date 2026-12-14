@@ -33,7 +33,6 @@ int main(int argc, char** argv) {
     auto old = load(argv[1]);
     auto next = load(argv[1]);
     const std::string_view kind(argv[2]);
-    auto old_info = old->model_info();
     auto info = next->model_info();
     auto& model = next->model();
     std::vector<int> ids;
@@ -60,18 +59,25 @@ int main(int argc, char** argv) {
     }
     auto joints = info.bind_joints(ids);
     auto actuators = info.bind_actuators(joints);
-    std::vector<romujoco::Joint> old_joints;
-    std::vector<romujoco::Actuator> old_actuators;
-    for (int id : ids) {
-      old_joints.push_back(old_info.joint(id));
-      const auto direct = old_info.direct_joint_actuator_ids(id);
-      check(direct.size() == 1, "Unique native pair");
-      old_actuators.push_back(old_info.actuator(direct.front()));
+    const auto& native = old->model();
+    std::vector<int> native_actuators;
+    for (int joint_id : ids) {
+      int match = -1;
+      for (int id = 0; id < native.nactuator; ++id) {
+        if ((native.actuator_trntype[id] == mjTRN_JOINT ||
+             native.actuator_trntype[id] == mjTRN_JOINTINPARENT) &&
+            native.actuator_trnid[2 * id] == joint_id) {
+          check(match == -1, "Unique native pair");
+          match = id;
+        }
+      }
+      check(match >= 0 && native.actuator_ctrlnum[match] == 1, "Native scalar control");
+      native_actuators.push_back(match);
     }
     std::vector<mjtNum> controls(ids.size(), .02), q(ids.size()), v(ids.size()), oq(q), ov(v);
     std::unique_ptr<example::G1Controller> controller;
     if (kind == "g1") {
-      controller = std::make_unique<example::G1Controller>(*old);
+      controller = std::make_unique<example::G1Controller>(*next);
       check(joints.read_qpos(next->data(), controls), "G1 position hold");
     } else if (kind == "duo") {
       std::fill(controls.begin(), controls.begin() + 7, .01);
@@ -79,14 +85,16 @@ int main(int argc, char** argv) {
     }
     std::vector<mjtNum> a(mj_stateSize(&model, mjSTATE_INTEGRATION)), b(a.size());
     for (int step = 0; step < 120; ++step) {
-      check(joints.read_qpos(next->data(), q) && joints.read_qvel(next->data(), v) &&
-                romujoco::gather_qpos(old_joints, old->data(), oq) &&
-                romujoco::gather_qvel(old_joints, old->data(), ov) && q == oq && v == ov,
-            "Group/array state reads");
-      check((controller ? controller->update()
-                        : romujoco::scatter_ctrl(old_actuators, controls, old->data())) &&
-                actuators.write_ctrl(next->data(), controls),
-            "Group/array control writes");
+      for (std::size_t i = 0; i < ids.size(); ++i) {
+        oq[i] = old->data().qpos[native.jnt_qposadr[ids[i]]];
+        ov[i] = old->data().qvel[native.jnt_dofadr[ids[i]]];
+        old->data().ctrl[native.actuator_ctrladr[native_actuators[i]]] = controls[i];
+      }
+      check(joints.read_qpos(next->data(), q) && joints.read_qvel(next->data(), v) && q == oq &&
+                v == ov,
+            "Group/native state reads");
+      check(controller ? controller->update() : actuators.write_ctrl(next->data(), controls),
+            "Group/native control writes");
       old->step();
       next->step();
       mj_getState(&old->model(), &old->data(), a.data(), mjSTATE_INTEGRATION);
@@ -118,7 +126,7 @@ int main(int argc, char** argv) {
       check(camera->capture(next->data(), {frames.data() + 1, 2}), "Duo wrist subset");
     }
     std::cout << kind << " " << ids.size()
-              << " pairs: 120 complete integration states exact, group/array PASS\n";
+              << " pairs: 120 complete integration states exact, group/native PASS\n";
   } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';
     return 1;

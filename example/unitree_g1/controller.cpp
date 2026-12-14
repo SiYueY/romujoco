@@ -4,15 +4,15 @@
 #include <stdexcept>
 
 namespace example {
-G1Controller::G1Controller(romujoco::Simulation& simulation)
-    : simulation_(simulation), positions_(29), velocities_(29), targets_(29) {
+namespace {
+romujoco::JointGroup bind_g1_joints(romujoco::Simulation& simulation) {
   const auto& model = simulation.model();
   if (model.nq != 36 || model.nv != 35 || model.nactuator != 29 || model.nu != 29) {
     throw std::invalid_argument("Expected fixed Menagerie 29-actuator G1 model");
   }
   const auto info = simulation.model_info();
-  joints_.reserve(29);
-  actuators_.reserve(29);
+  std::vector<int> ids;
+  ids.reserve(29);
   // Deliberately use caller ordering instead of native actuator ordering.
   for (int id = 28; id >= 0; --id) {
     const auto* actuator_name = mj_id2name(&model, mjOBJ_ACTUATOR, id);
@@ -32,20 +32,29 @@ G1Controller::G1Controller(romujoco::Simulation& simulation)
         model.actuator_gainprm[mjNGAIN * id] != -model.actuator_biasprm[mjNBIAS * id + 1]) {
       throw std::invalid_argument("Expected scalar G1 position actuator semantics");
     }
-    joints_.push_back(joint);
-    actuators_.push_back(actuator);
+    ids.push_back(joint_id);
   }
+  return info.bind_joints(ids);
+}
+}  // namespace
+
+G1Controller::G1Controller(romujoco::Simulation& simulation)
+    : simulation_(simulation),
+      joints_(bind_g1_joints(simulation)),
+      actuators_(simulation.model_info().bind_actuators(joints_)),
+      positions_(29),
+      velocities_(29),
+      targets_(29) {
   reset();
 }
 void G1Controller::reset() {
-  if (!romujoco::gather_qpos(joints_, simulation_.data(), targets_)) {
+  if (!joints_.read_qpos(simulation_.data(), targets_)) {
     throw std::runtime_error("G1 initial target layout mismatch");
   }
 }
 bool G1Controller::update() {
   auto& data = simulation_.data();
-  if (!romujoco::gather_qpos(joints_, data, positions_) ||
-      !romujoco::gather_qvel(joints_, data, velocities_)) {
+  if (!joints_.read_qpos(data, positions_) || !joints_.read_qvel(data, velocities_)) {
     return false;
   }
   for (std::size_t i = 0; i < positions_.size(); ++i) {
@@ -53,6 +62,6 @@ bool G1Controller::update() {
       return false;
     }
   }
-  return romujoco::scatter_ctrl(actuators_, targets_, data);
+  return actuators_.write_ctrl(data, targets_);
 }
 }  // namespace example

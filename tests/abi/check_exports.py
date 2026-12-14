@@ -6,7 +6,7 @@ import sys
 root = pathlib.Path(sys.argv[1])
 for name in ("romujoco", "romujoco_viewer"):
     output = subprocess.check_output(
-        ["nm", "-D", "--defined-only", "-P", root / f"lib{name}.so"], text=True
+        ["nm", "-D", "-g", "--defined-only", "-P", root / f"lib{name}.so"], text=True
     )
     actual = {line.split()[0] for line in output.splitlines() if line.strip()}
     expected = set(pathlib.Path(__file__).with_name(f"{name}.symbols").read_text().splitlines())

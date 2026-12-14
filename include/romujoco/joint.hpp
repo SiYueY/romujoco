@@ -3,7 +3,7 @@
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <cassert>
 #include <cstddef>
@@ -19,39 +19,39 @@ class Joint {
   int qpos_count() const noexcept { return qpos_count_; }
   int dof_count() const noexcept { return dof_count_; }
 
-  ArrayView<const mjtNum> qpos(const mjData& data) const noexcept {
+  std::span<const mjtNum> qpos(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
-  ArrayView<mjtNum> qpos(mjData& data) const noexcept {
+  std::span<mjtNum> qpos(mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
-  ArrayView<const mjtNum> qvel(const mjData& data) const noexcept {
+  std::span<const mjtNum> qvel(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<mjtNum> qvel(mjData& data) const noexcept {
+  std::span<mjtNum> qvel(mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<const mjtNum> qacc(const mjData& data) const noexcept {
+  std::span<const mjtNum> qacc(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qacc + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<const mjtNum> qfrc_bias(const mjData& data) const noexcept {
+  std::span<const mjtNum> qfrc_bias(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qfrc_bias + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<const mjtNum> qfrc_actuator(const mjData& data) const noexcept {
+  std::span<const mjtNum> qfrc_actuator(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qfrc_actuator + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<const mjtNum> qfrc_applied(const mjData& data) const noexcept {
+  std::span<const mjtNum> qfrc_applied(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
-  ArrayView<mjtNum> qfrc_applied(mjData& data) const noexcept {
+  std::span<mjtNum> qfrc_applied(mjData& data) const noexcept {
     assert(&data == bound_data_);
     return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
@@ -86,19 +86,20 @@ class JointGroup {
   ROMUJOCO_PUBLIC std::size_t qpos_count() const noexcept;
   ROMUJOCO_PUBLIC std::size_t dof_count() const noexcept;
 
-  ROMUJOCO_PUBLIC ArrayView<const Joint> joints() const& noexcept;
-  ArrayView<const Joint> joints() const&& = delete;
+  ROMUJOCO_PUBLIC std::span<const Joint> joints() const& noexcept;
+  std::span<const Joint> joints() const&& = delete;
 
+  // Caller buffers must not alias native source/destination blocks.
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_qpos(const mjData& data,
-                                               ArrayView<mjtNum> output) const noexcept;
+                                               std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_qvel(const mjData& data,
-                                               ArrayView<mjtNum> output) const noexcept;
+                                               std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_qacc(const mjData& data,
-                                               ArrayView<mjtNum> output) const noexcept;
+                                               std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_qfrc_bias(const mjData& data,
-                                                    ArrayView<mjtNum> output) const noexcept;
+                                                    std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_qfrc_actuator(const mjData& data,
-                                                        ArrayView<mjtNum> output) const noexcept;
+                                                        std::span<mjtNum> output) const noexcept;
 
  private:
   friend class ModelInfo;
@@ -108,13 +109,6 @@ class JointGroup {
   std::vector<Joint> joints_;
   std::size_t qpos_count_ = 0;
   std::size_t dof_count_ = 0;
-  bool valid_ = false;
 };
-
-// Output is caller-ordered and must not alias native source blocks.
-ROMUJOCO_PUBLIC bool gather_qpos(ArrayView<const Joint> joints, const mjData& data,
-                                 ArrayView<mjtNum> output);
-ROMUJOCO_PUBLIC bool gather_qvel(ArrayView<const Joint> joints, const mjData& data,
-                                 ArrayView<mjtNum> output);
 
 }  // namespace romujoco

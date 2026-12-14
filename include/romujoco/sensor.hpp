@@ -3,7 +3,7 @@
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <cassert>
 #include <cstddef>
@@ -26,11 +26,11 @@ class Sensor {
   int id() const noexcept { return id_; }
   int type() const noexcept { return type_; }
   int dim() const noexcept { return dim_; }
-  ArrayView<const mjtNum> sensordata(const mjData& data) const noexcept {
+  std::span<const mjtNum> sensordata(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = dim_;
-    return count ? ArrayView<const mjtNum>(data.sensordata + adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.sensordata + adr_, count)
+                 : std::span<const mjtNum>{};
   }
 
  private:
@@ -58,11 +58,12 @@ class SensorGroup {
   ROMUJOCO_PUBLIC std::size_t size() const noexcept;
   ROMUJOCO_PUBLIC std::size_t sensordata_count() const noexcept;
 
-  ROMUJOCO_PUBLIC ArrayView<const Sensor> sensors() const& noexcept;
-  ArrayView<const Sensor> sensors() const&& = delete;
+  ROMUJOCO_PUBLIC std::span<const Sensor> sensors() const& noexcept;
+  std::span<const Sensor> sensors() const&& = delete;
 
+  // Caller buffers must not alias native source/destination blocks.
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_sensordata(const mjData& data,
-                                                     ArrayView<mjtNum> output) const noexcept;
+                                                     std::span<mjtNum> output) const noexcept;
 
  private:
   friend class ModelInfo;
@@ -71,7 +72,6 @@ class SensorGroup {
   const mjData* data_ = nullptr;
   std::vector<Sensor> sensors_;
   std::size_t sensordata_count_ = 0;
-  bool valid_ = false;
 };
 
 }  // namespace romujoco

@@ -9,7 +9,7 @@ function(check_source name source expect_failure)
   set(path "${WORK_DIR}/${name}.cpp")
   file(WRITE "${path}" "${source}")
   execute_process(
-    COMMAND "${COMPILER}" -std=c++17 -I${INCLUDE_DIR} -I${MUJOCO_INCLUDE} -Wall -Wextra -Werror
+    COMMAND "${COMPILER}" -std=c++20 -I${INCLUDE_DIR} -I${MUJOCO_INCLUDE} -Wall -Wextra -Werror
             -fsyntax-only "${path}"
     RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
   if(expect_failure)
@@ -24,24 +24,24 @@ function(check_source name source expect_failure)
 endfunction()
 
 check_source(positive_lvalue
-"#include <romujoco/model.hpp>\n#include <vector>\nint main() { std::vector<int> v; romujoco::ArrayView<const int> a(v); (void)a; }\n"
+"#include <romujoco/model.hpp>\n#include <vector>\nint main() { std::vector<int> v; std::span<const int> a(v); (void)a; }\n"
 FALSE)
-check_source(negative_rvalue_vector
-"#include <romujoco/view.hpp>\n#include <vector>\nint main() { romujoco::ArrayView<const int> a(std::vector<int>{1, 2}); (void)a; }\n"
-TRUE)
+check_source(positive_rvalue_vector
+"#include <span>\n#include <vector>\nint main() { auto consume = [](std::span<const int> a) { return a.size(); }; return consume(std::vector<int>{1, 2}) != 2; }\n"
+FALSE)
 check_source(negative_vector_bool
-"#include <romujoco/view.hpp>\n#include <vector>\nint main() { std::vector<bool> v(2); romujoco::ArrayView<const bool> a(v); (void)a; }\n"
+"#include <span>\n#include <vector>\nint main() { std::vector<bool> v(2); std::span<const bool> a(v); (void)a; }\n"
 TRUE)
 check_source(negative_group_rvalue_view
-"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& info) { auto g = info.bind_joints(romujoco::ArrayView<const int>{}); auto j = std::move(g).joints(); (void)j; }\n"
+"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& info) { auto g = info.bind_joints(std::span<const int>{}); auto j = std::move(g).joints(); (void)j; }\n"
 TRUE)
 check_source(negative_nodiscard
-"#include <romujoco/model.hpp>\nvoid f(const romujoco::ModelInfo& info, const mjData& data) { info.bind_joints(romujoco::ArrayView<const int>{}).read_qpos(data, {}); }\n"
+"#include <romujoco/model.hpp>\nvoid f(const romujoco::ModelInfo& info, const mjData& data) { info.bind_joints(std::span<const int>{}).read_qpos(data, {}); }\n"
 TRUE)
 
 check_source(negative_actuator_group_rvalue
-"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_actuators(romujoco::ArrayView<const int>{}); auto v = std::move(g).actuators(); (void)v; }\n"
+"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_actuators(std::span<const int>{}); auto v = std::move(g).actuators(); (void)v; }\n"
 TRUE)
 check_source(negative_sensor_group_rvalue
-"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_sensors(romujoco::ArrayView<const int>{}); auto v = std::move(g).sensors(); (void)v; }\n"
+"#include <romujoco/model.hpp>\n#include <utility>\nvoid f(const romujoco::ModelInfo& i) { auto g = i.bind_sensors(std::span<const int>{}); auto v = std::move(g).sensors(); (void)v; }\n"
 TRUE)

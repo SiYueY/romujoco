@@ -53,6 +53,8 @@ def main():
                   "viewer": compile_identity(unit("src/viewer/simulate_viewer.cpp"))}
     if identities["core"]["stdlib"] != identities["viewer"]["stdlib"]:
         raise SystemExit("Core/Viewer standard library ABI mismatch")
+    if identities["core"]["stdlib"]["__cplusplus"] != "202002L":
+        raise SystemExit("Expected actual C++20 compile mode")
     entries = []
     with tarfile.open(args.archive, "r:gz") as archive:
         for member in sorted(archive.getmembers(), key=lambda m: m.name):
@@ -76,7 +78,7 @@ def main():
             "uWebSockets": git(source / "third_party/uWebSockets", "rev-parse", "HEAD"),
             "uSockets": git(source / "third_party/uWebSockets/uSockets", "rev-parse", "HEAD")},
         "compiler": identities["core"]["compiler"], "architecture": platform.machine(),
-        "cxx_standard": "c++17", "build_type": "Release", "stdlib_abi": identities["core"]["stdlib"],
+        "cxx_standard": "c++20", "build_type": "Release", "stdlib_abi": identities["core"]["stdlib"],
         "compile_identity": identities,
         "archive": {"name": args.archive.name, "sha256": sha(args.archive.read_bytes())},
         "files": entries,

@@ -3,7 +3,7 @@
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <array>
 #include <memory>
@@ -26,9 +26,9 @@ struct CameraConfig {
 
 struct CameraFrame {
   int camera_id;
-  ArrayView<unsigned char> rgb;
-  ArrayView<float> depth;
-  ArrayView<int> geom_ids;
+  std::span<unsigned char> rgb;
+  std::span<float> depth;
+  std::span<int> geom_ids;
   CameraFrameInfo info;
 };
 
@@ -40,7 +40,7 @@ struct CameraFrame {
 class CameraCapture {
  public:
   [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<CameraCapture> create(
-      const mjModel& model, ArrayView<const CameraConfig> configs, std::string& error);
+      const mjModel& model, std::span<const CameraConfig> configs, std::string& error);
   ROMUJOCO_VIEWER_PUBLIC ~CameraCapture();
   CameraCapture(const CameraCapture&) = delete;
   CameraCapture& operator=(const CameraCapture&) = delete;
@@ -52,7 +52,7 @@ class CameraCapture {
   // RGB is top-left RGB8; depth is optical Z in meters (+inf background);
   // geom_ids is a geom id or -1. Preflight failures write nothing; an execution
   // failure invalidates the whole owner, which must then be destroyed.
-  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool capture(mjData& data, ArrayView<CameraFrame> frames);
+  [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool capture(mjData& data, std::span<CameraFrame> frames);
   // Copies a valid native option for subsequent captures. Creation thread only.
   [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool set_scene_option(const mjvOption& option) noexcept;
 

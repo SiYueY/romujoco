@@ -1,4 +1,5 @@
 #include <romujoco/model.hpp>
+#include <span>
 
 #include <climits>
 #include <stdexcept>
@@ -54,7 +55,7 @@ std::vector<int> collect_ids(mjtSize count, Predicate&& predicate) {
 }
 
 template <class Build>
-std::vector<int> ids_from_names(ArrayView<const std::string_view> names, Build&& build) {
+std::vector<int> ids_from_names(std::span<const std::string_view> names, Build&& build) {
   if (names.size() > static_cast<std::size_t>(INT_MAX)) {
     throw std::invalid_argument("Selection exceeds native ID count");
   }
@@ -181,7 +182,7 @@ SensorAssociation ModelInfo::sensor_association(int sensor_id) const {
                            model_->sensor_reftype[sensor_id], model_->sensor_refid[sensor_id]};
 }
 
-JointGroup ModelInfo::bind_joints(ArrayView<const int> ids) const {
+JointGroup ModelInfo::bind_joints(std::span<const int> ids) const {
   if (ids.size() > static_cast<std::size_t>(INT_MAX)) {
     throw std::invalid_argument("JointGroup selection exceeds native id count");
   }
@@ -193,7 +194,7 @@ JointGroup ModelInfo::bind_joints(ArrayView<const int> ids) const {
   }
   return JointGroup(*model_, *data_, std::move(result));
 }
-ActuatorGroup ModelInfo::bind_actuators(ArrayView<const int> ids) const {
+ActuatorGroup ModelInfo::bind_actuators(std::span<const int> ids) const {
   if (ids.size() > static_cast<std::size_t>(INT_MAX)) {
     throw std::invalid_argument("ActuatorGroup selection exceeds native id count");
   }
@@ -205,7 +206,7 @@ ActuatorGroup ModelInfo::bind_actuators(ArrayView<const int> ids) const {
   }
   return ActuatorGroup(*model_, *data_, std::move(result));
 }
-SensorGroup ModelInfo::bind_sensors(ArrayView<const int> ids) const {
+SensorGroup ModelInfo::bind_sensors(std::span<const int> ids) const {
   if (ids.size() > static_cast<std::size_t>(INT_MAX)) {
     throw std::invalid_argument("SensorGroup selection exceeds native id count");
   }
@@ -217,22 +218,22 @@ SensorGroup ModelInfo::bind_sensors(ArrayView<const int> ids) const {
   }
   return SensorGroup(*model_, *data_, std::move(result));
 }
-JointGroup ModelInfo::bind_joints(ArrayView<const std::string_view> names) const {
+JointGroup ModelInfo::bind_joints(std::span<const std::string_view> names) const {
   const auto ids = ids_from_names(names, [this](std::string_view name) { return joint_id(name); });
   return bind_joints(ids);
 }
-ActuatorGroup ModelInfo::bind_actuators(ArrayView<const std::string_view> names) const {
+ActuatorGroup ModelInfo::bind_actuators(std::span<const std::string_view> names) const {
   const auto ids =
       ids_from_names(names, [this](std::string_view name) { return actuator_id(name); });
   return bind_actuators(ids);
 }
-SensorGroup ModelInfo::bind_sensors(ArrayView<const std::string_view> names) const {
+SensorGroup ModelInfo::bind_sensors(std::span<const std::string_view> names) const {
   const auto ids = ids_from_names(names, [this](std::string_view name) { return sensor_id(name); });
   return bind_sensors(ids);
 }
 
 ActuatorGroup ModelInfo::bind_actuators(const JointGroup& joints) const {
-  if (!joints.valid_) {
+  if (!joints.data_) {
     throw std::invalid_argument("bind_actuators requires a live JointGroup");
   }
   if (joints.data_ != data_) {

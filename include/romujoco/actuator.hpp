@@ -3,7 +3,7 @@
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <array>
 #include <cassert>
@@ -26,44 +26,44 @@ class Actuator {
   int act_count() const noexcept { return act_count_; }
   int out_count() const noexcept { return out_count_; }
 
-  ArrayView<const mjtNum> ctrl(const mjData& data) const noexcept {
+  std::span<const mjtNum> ctrl(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = ctrl_count_;
-    return count ? ArrayView<const mjtNum>(data.ctrl + ctrl_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.ctrl + ctrl_adr_, count)
+                 : std::span<const mjtNum>{};
   }
-  ArrayView<mjtNum> ctrl(mjData& data) const noexcept {
+  std::span<mjtNum> ctrl(mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = ctrl_count_;
-    return count ? ArrayView<mjtNum>(data.ctrl + ctrl_adr_, count) : ArrayView<mjtNum>{};
+    return count ? std::span<mjtNum>(data.ctrl + ctrl_adr_, count) : std::span<mjtNum>{};
   }
-  ArrayView<const mjtNum> act(const mjData& data) const noexcept {
+  std::span<const mjtNum> act(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = act_count_;
-    return count ? ArrayView<const mjtNum>(data.act + act_adr_, count) : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.act + act_adr_, count) : std::span<const mjtNum>{};
   }
-  ArrayView<mjtNum> act(mjData& data) const noexcept {
+  std::span<mjtNum> act(mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = act_count_;
-    return count ? ArrayView<mjtNum>(data.act + act_adr_, count) : ArrayView<mjtNum>{};
+    return count ? std::span<mjtNum>(data.act + act_adr_, count) : std::span<mjtNum>{};
   }
-  ArrayView<const mjtNum> force(const mjData& data) const noexcept {
+  std::span<const mjtNum> force(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_force + out_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.actuator_force + out_adr_, count)
+                 : std::span<const mjtNum>{};
   }
-  ArrayView<const mjtNum> length(const mjData& data) const noexcept {
+  std::span<const mjtNum> length(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_length + out_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.actuator_length + out_adr_, count)
+                 : std::span<const mjtNum>{};
   }
-  ArrayView<const mjtNum> velocity(const mjData& data) const noexcept {
+  std::span<const mjtNum> velocity(const mjData& data) const noexcept {
     assert(&data == bound_data_);
     const auto count = out_count_;
-    return count ? ArrayView<const mjtNum>(data.actuator_velocity + out_adr_, count)
-                 : ArrayView<const mjtNum>{};
+    return count ? std::span<const mjtNum>(data.actuator_velocity + out_adr_, count)
+                 : std::span<const mjtNum>{};
   }
 
  private:
@@ -98,21 +98,22 @@ class ActuatorGroup {
   ROMUJOCO_PUBLIC std::size_t act_count() const noexcept;
   ROMUJOCO_PUBLIC std::size_t out_count() const noexcept;
 
-  ROMUJOCO_PUBLIC ArrayView<const Actuator> actuators() const& noexcept;
-  ArrayView<const Actuator> actuators() const&& = delete;
+  ROMUJOCO_PUBLIC std::span<const Actuator> actuators() const& noexcept;
+  std::span<const Actuator> actuators() const&& = delete;
 
+  // Caller buffers must not alias native source/destination blocks.
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_ctrl(const mjData& data,
-                                               ArrayView<mjtNum> output) const noexcept;
+                                               std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool write_ctrl(mjData& data,
-                                                ArrayView<const mjtNum> input) const noexcept;
+                                                std::span<const mjtNum> input) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_force(const mjData& data,
-                                                ArrayView<mjtNum> output) const noexcept;
+                                                std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_act(const mjData& data,
-                                              ArrayView<mjtNum> output) const noexcept;
+                                              std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_length(const mjData& data,
-                                                 ArrayView<mjtNum> output) const noexcept;
+                                                 std::span<mjtNum> output) const noexcept;
   [[nodiscard]] ROMUJOCO_PUBLIC bool read_velocity(const mjData& data,
-                                                   ArrayView<mjtNum> output) const noexcept;
+                                                   std::span<mjtNum> output) const noexcept;
 
  private:
   friend class ModelInfo;
@@ -123,12 +124,6 @@ class ActuatorGroup {
   std::size_t ctrl_count_ = 0;
   std::size_t act_count_ = 0;
   std::size_t out_count_ = 0;
-  bool valid_ = false;
 };
-
-// Validates all lengths and duplicate nonempty targets before any writes.
-// Input must not alias native destination blocks.
-ROMUJOCO_PUBLIC bool scatter_ctrl(ArrayView<const Actuator> actuators,
-                                  ArrayView<const mjtNum> input, mjData& data);
 
 }  // namespace romujoco

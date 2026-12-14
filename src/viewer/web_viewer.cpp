@@ -1,5 +1,7 @@
 #include <romujoco/viewer/web_viewer.hpp>
 
+#include "../model_load.hpp"
+
 #include <App.h>
 #include <arpa/inet.h>
 #include <dlfcn.h>
@@ -407,22 +409,16 @@ bool WebViewer::Impl::prepare_model(std::string& error) {
     error = "Fixed official MuJoCo Web client does not contain native simulation plugins";
     return false;
   }
-  mjModelPtr copy(mj_copyModel(nullptr, &simulation->model()));
+  const auto& native = simulation->model();
+  detail::NativeModel copy =
+      detail::needs_embedding(native)
+          ? detail::embedded_copy(native, error)
+          : detail::NativeModel(mj_copyModel(nullptr, &native), mj_deleteModel);
   if (!copy) {
-    error = "Web could not copy the compiled model";
-    return false;
-  }
-  for (int i = 0; i < copy->ntex; ++i) {
-    if (copy->tex_adr[i] < 0) {
-      char native_error[2048]{};
-      mjModelPtr embedded(mj_embedAssets(copy.get(), native_error, sizeof(native_error)));
-      if (!embedded) {
-        error = native_error[0] ? native_error : "MuJoCo could not embed Web model assets";
-        return false;
-      }
-      copy = std::move(embedded);
-      break;
+    if (error.empty()) {
+      error = "Web could not copy the compiled model";
     }
+    return false;
   }
   const auto length = mj_sizeModel(copy.get());
   if (length <= 0 || static_cast<std::uintmax_t>(length) > kModelLimit) {

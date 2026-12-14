@@ -1,5 +1,6 @@
 #include <romujoco/simulation.hpp>
 #include <romujoco/viewer/camera_capture.hpp>
+#include <span>
 
 #include <algorithm>
 #include <array>
@@ -46,10 +47,10 @@ int main(int argc, char** argv) {
                 !error.empty() && error != "stale",
             "invalid create");
     }
-    check(!romujoco::viewer::CameraCapture::create(sim->model(),
-                                                   romujoco::ArrayView<const Config>{}, error) &&
-              !error.empty(),
-          "empty configuration rejected");
+    check(
+        !romujoco::viewer::CameraCapture::create(sim->model(), std::span<const Config>{}, error) &&
+            !error.empty(),
+        "empty configuration rejected");
     std::vector<unsigned char> rgb(3 * 64 * 64, 99);
     std::vector<float> depth(64 * 64, 99);
     std::vector<int> ids(64 * 64, 99);

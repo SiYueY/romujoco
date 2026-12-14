@@ -14,8 +14,8 @@ class G1Controller {
 
  private:
   romujoco::Simulation& simulation_;
-  std::vector<romujoco::Joint> joints_;
-  std::vector<romujoco::Actuator> actuators_;
+  romujoco::JointGroup joints_;
+  romujoco::ActuatorGroup actuators_;
   std::vector<mjtNum> positions_, velocities_, targets_;
 };
 }  // namespace example

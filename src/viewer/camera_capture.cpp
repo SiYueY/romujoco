@@ -1,4 +1,5 @@
 #include <romujoco/viewer/camera_capture.hpp>
+#include <span>
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -112,14 +113,9 @@ bool finite_camera(const mjvGLCamera& camera) {
          camera.frustum_top > camera.frustum_bottom;
 }
 
-bool same_modality(const ArrayView<unsigned char>& view, std::size_t expected) noexcept {
-  return view.empty() || (view.data() && view.size() == expected);
-}
-bool same_modality(const ArrayView<float>& view, std::size_t expected) noexcept {
-  return view.empty() || (view.data() && view.size() == expected);
-}
-bool same_modality(const ArrayView<int>& view, std::size_t expected) noexcept {
-  return view.empty() || (view.data() && view.size() == expected);
+template <class T>
+bool same_modality(std::span<T> view, std::size_t expected) noexcept {
+  return view.empty() || view.size() == expected;
 }
 }  // namespace
 
@@ -138,7 +134,6 @@ struct CameraCapture::Impl {
   mjrContext render{};
   mjvOption option{};
   std::vector<Camera> cameras;
-  int max_width = 0, max_height = 0;
   std::vector<unsigned char> rgb;
   std::vector<float> depth;
   std::vector<unsigned char> segmentation_rgb;
@@ -180,16 +175,13 @@ struct CameraCapture::Impl {
     }
     return nullptr;
   }
-  const Camera* find(int camera_id) const noexcept {
-    return const_cast<Impl*>(this)->find(camera_id);
-  }
 };
 
 CameraCapture::CameraCapture() = default;
 CameraCapture::~CameraCapture() = default;
 
 std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model,
-                                                     ArrayView<const CameraConfig> configs,
+                                                     std::span<const CameraConfig> configs,
                                                      std::string& error) {
   error.clear();
   static_assert(sizeof(int) == 4, "Camera segmentation requires 32-bit int");
@@ -234,8 +226,6 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model,
   result->impl_ = std::make_unique<Impl>();
   auto& impl = *result->impl_;
   impl.model = &model;
-  impl.max_width = max_width;
-  impl.max_height = max_height;
   impl.cameras.resize(configs.size());
   for (std::size_t i = 0; i < configs.size(); ++i) {
     impl.cameras[i].config = configs[i];
@@ -327,7 +317,7 @@ std::unique_ptr<CameraCapture> CameraCapture::create(const mjModel& model,
   return result;
 }
 
-bool CameraCapture::capture(mjData& data, ArrayView<CameraFrame> frames) {
+bool CameraCapture::capture(mjData& data, std::span<CameraFrame> frames) {
   auto& impl = *impl_;
   if (impl.thread != std::this_thread::get_id()) {
     mju_warning("CameraCapture called from a different thread");

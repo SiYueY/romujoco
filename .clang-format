@@ -1,7 +1,7 @@
 # Applies to RoMuJoCo-owned C++ source, not vendored upstream code.
 BasedOnStyle: Google
 Language: Cpp
-Standard: c++17
+Standard: c++20
 ColumnLimit: 100
 IndentWidth: 2
 ContinuationIndentWidth: 4

@@ -1,5 +1,7 @@
 #include <mujoco/mujoco.h>
 
+#include "model_load.hpp"
+
 #include <unistd.h>
 #include <cerrno>
 #include <cmath>
@@ -15,22 +17,7 @@
 #include <vector>
 
 namespace {
-using Model = std::unique_ptr<mjModel, decltype(&mj_deleteModel)>;
-using Spec = std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)>;
-
-struct Input {
-  Input() : model(nullptr, mj_deleteModel), spec(nullptr, mj_deleteSpec) { mj_defaultVFS(&vfs); }
-  ~Input() {
-    model.reset();
-    spec.reset();
-    mj_deleteVFS(&vfs);
-  }
-  Input(const Input&) = delete;
-  Input& operator=(const Input&) = delete;
-  Model model;
-  Spec spec;
-  mjVFS vfs;
-};
+using Input = romujoco::detail::NativeInput;
 
 void error(std::string_view message) {
   std::cerr << "error: " << message << '\n';
@@ -42,39 +29,12 @@ void error(std::string_view message) {
 }
 
 bool load(const std::string& path, Input& input) {
-  char diagnostic[4096]{};
-  if (std::filesystem::path(path).extension() == ".mjb") {
-    input.model.reset(mj_loadModel(path.c_str(), &input.vfs));
-    if (!input.model) {
-      error("MuJoCo could not load MJB: " + path);
-      return false;
-    }
-  } else {
-    input.spec.reset(mj_parse(path.c_str(), nullptr, &input.vfs, diagnostic, sizeof(diagnostic)));
-    if (!input.spec) {
-      error(diagnostic);
-      return false;
-    }
-    input.model.reset(mj_compile(input.spec.get(), &input.vfs));
-    for (int i = 0; i < mjs_numWarnings(input.spec.get()); ++i) {
-      std::cerr << "warning: " << mjs_getWarning(input.spec.get(), i) << '\n';
-    }
-    if (!input.model) {
-      error(mjs_getError(input.spec.get()));
-      return false;
-    }
-  }
-  for (int i = 0; i < input.model->ntex; ++i) {
-    if (input.model->tex_adr[i] < 0) {
-      Model embedded(mj_embedAssets(input.model.get(), diagnostic, sizeof(diagnostic)),
-                     mj_deleteModel);
-      if (!embedded) {
-        error(diagnostic);
-        return false;
-      }
-      input.model = std::move(embedded);
-      break;
-    }
+  std::string diagnostic;
+  if (!romujoco::detail::load_native(path, input, diagnostic, [](const char* warning) {
+        std::cerr << "warning: " << warning << '\n';
+      })) {
+    error(diagnostic);
+    return false;
   }
   return true;
 }
@@ -240,13 +200,7 @@ bool convert(Input& input, const std::filesystem::path& destination) {
       return false;
     }
   } else {
-    Model embedded(mj_embedAssets(input.model.get(), diagnostic, sizeof(diagnostic)),
-                   mj_deleteModel);
-    if (!embedded) {
-      error(diagnostic);
-      return false;
-    }
-    const auto size = mj_sizeModel(embedded.get());
+    const auto size = mj_sizeModel(input.model.get());
     if (size <= 0 ||
         static_cast<unsigned long long>(size) >
             static_cast<unsigned long long>(std::numeric_limits<std::streamsize>::max())) {
@@ -254,7 +208,7 @@ bool convert(Input& input, const std::filesystem::path& destination) {
       return false;
     }
     std::vector<char> bytes(static_cast<std::size_t>(size));
-    mj_saveModel(embedded.get(), nullptr, bytes.data(), size);
+    mj_saveModel(input.model.get(), nullptr, bytes.data(), size);
     std::ofstream stream(temporary.path, std::ios::binary | std::ios::trunc);
     stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     stream.close();

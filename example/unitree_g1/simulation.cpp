@@ -26,16 +26,16 @@ int main(int argc, char** argv) {
     }
     example::G1Controller controller(*simulation);
     const auto info = simulation->model_info();
-    const std::array<romujoco::Joint, 4> knees{
-        info.joint("left_knee_joint"), info.joint("right_knee_joint"),
-        info.joint("left_ankle_pitch_joint"), info.joint("right_ankle_pitch_joint")};
+    const std::array<std::string_view, 4> knee_names{
+        "left_knee_joint", "right_knee_joint", "left_ankle_pitch_joint", "right_ankle_pitch_joint"};
+    auto knees = info.bind_joints(knee_names);
     std::array<mjtNum, 4> positions{}, velocities{};
     romujoco::Stepper stepper;
     stepper.set_paced(argc == 3);
     for (int steps = 0; steps < 200;) {
       if (stepper.step_due(*simulation)) {
-        if (!controller.update() || !romujoco::gather_qpos(knees, simulation->data(), positions) ||
-            !romujoco::gather_qvel(knees, simulation->data(), velocities)) {
+        if (!controller.update() || !knees.read_qpos(simulation->data(), positions) ||
+            !knees.read_qvel(simulation->data(), velocities)) {
           return 1;
         }
         const auto result = stepper.advance(*simulation);

@@ -1,6 +1,7 @@
 #include <lodepng.h>
 #include <romujoco/simulation.hpp>
 #include <romujoco/viewer/camera_capture.hpp>
+#include <span>
 
 #include <algorithm>
 #include <array>
@@ -48,8 +49,8 @@ int main(int argc, char** argv) {
       return romujoco::viewer::CameraCapture::create(model, configs, error);
     };
     const auto grab = [](romujoco::viewer::CameraCapture& capture, mjData& data, int camera_id,
-                         romujoco::ArrayView<unsigned char> rgb, romujoco::ArrayView<float> depth,
-                         romujoco::ArrayView<int> ids, Info& info) {
+                         std::span<unsigned char> rgb, std::span<float> depth, std::span<int> ids,
+                         Info& info) {
       std::array<Frame, 1> frames{{{camera_id, rgb, depth, ids, {}}}};
       if (!capture.capture(data, frames)) {
         return false;

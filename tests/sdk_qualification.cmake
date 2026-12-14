@@ -44,7 +44,7 @@ if(EXISTS "${prefix}/include/romujoco/lidar.hpp")
   file(MAKE_DIRECTORY "${OUTPUT_ROOT}/lidar-consumer")
   file(COPY "${source}/tests/lidar_test.cpp" DESTINATION "${OUTPUT_ROOT}/lidar-consumer")
   file(WRITE "${OUTPUT_ROOT}/lidar-consumer/CMakeLists.txt"
-    "cmake_minimum_required(VERSION 3.22)\nproject(lidar_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED)\nadd_executable(lidar_consumer lidar_test.cpp)\ntarget_compile_features(lidar_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(lidar_consumer PRIVATE romujoco::romujoco)\n")
+    "cmake_minimum_required(VERSION 3.22)\nproject(lidar_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED)\nadd_executable(lidar_consumer lidar_test.cpp)\ntarget_compile_features(lidar_consumer PRIVATE cxx_std_20)\ntarget_link_libraries(lidar_consumer PRIVATE romujoco::romujoco)\n")
   run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/lidar-consumer" -B "${OUTPUT_ROOT}/lidar-build"
     "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
   run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/lidar-build" --parallel 2)
@@ -56,12 +56,16 @@ run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/consumer" -B "${OUTPUT_ROOT}/build"
   "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
 run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/build" --parallel 2)
 run("${OUTPUT_ROOT}/build/downstream" "${OUTPUT_ROOT}/consumer/slide.xml")
-# Compile the actual installed headers separately and together in strict C++17.
+# Compile the actual installed headers separately and together in strict C++20.
 # Each executable loads/steps through the relocated Core; the component-specific
 # consumers below additionally exercise the enabled Viewer/LiDAR symbols.
 file(GLOB_RECURSE sdk_headers RELATIVE "${prefix}/include" "${prefix}/include/romujoco/*.hpp")
+list(LENGTH sdk_headers sdk_header_count)
+if(NOT sdk_header_count EQUAL 15 OR EXISTS "${prefix}/include/romujoco/view.hpp")
+  message(FATAL_ERROR "Expected exactly 15 new public headers without the legacy view")
+endif()
 file(MAKE_DIRECTORY "${OUTPUT_ROOT}/headers")
-set(header_project "cmake_minimum_required(VERSION 3.22)\nproject(installed_headers LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 17)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\nfind_package(romujoco CONFIG REQUIRED)\n")
+set(header_project "cmake_minimum_required(VERSION 3.22)\nproject(installed_headers LANGUAGES CXX)\nset(CMAKE_CXX_STANDARD 20)\nset(CMAKE_CXX_STANDARD_REQUIRED ON)\nset(CMAKE_CXX_EXTENSIONS OFF)\nfind_package(romujoco CONFIG REQUIRED)\n")
 set(header_body "#include <romujoco/simulation.hpp>\nint main(int argc, char** argv) { if (argc != 2) return 1; std::string error; auto sim = romujoco::Simulation::load(argv[1], error); if (!sim) return 2; sim->step(); return sim->time() > 0 ? 0 : 3; }\n")
 set(combined_includes "")
 set(header_targets "")
@@ -107,7 +111,7 @@ if(EXPECT_VIEWER)
     file(MAKE_DIRECTORY "${OUTPUT_ROOT}/viewer-consumer")
     file(COPY "${source}/tests/native_test.cpp" "${source}/tests/sync_helper.hpp" DESTINATION "${OUTPUT_ROOT}/viewer-consumer")
     file(WRITE "${OUTPUT_ROOT}/viewer-consumer/CMakeLists.txt"
-      "cmake_minimum_required(VERSION 3.22)\nproject(viewer_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(viewer_consumer native_test.cpp)\ntarget_compile_features(viewer_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(viewer_consumer PRIVATE romujoco::viewer)\n")
+      "cmake_minimum_required(VERSION 3.22)\nproject(viewer_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(viewer_consumer native_test.cpp)\ntarget_compile_features(viewer_consumer PRIVATE cxx_std_20)\ntarget_link_libraries(viewer_consumer PRIVATE romujoco::viewer)\n")
     run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/viewer-consumer" -B "${OUTPUT_ROOT}/viewer-build"
       "-DCMAKE_PREFIX_PATH=${prefix}")
     run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/viewer-build" --parallel 2)
@@ -118,7 +122,7 @@ if(EXPECT_VIEWER)
     file(MAKE_DIRECTORY "${OUTPUT_ROOT}/web-consumer")
     file(COPY "${source}/tests/web_test.cpp" DESTINATION "${OUTPUT_ROOT}/web-consumer")
     file(WRITE "${OUTPUT_ROOT}/web-consumer/CMakeLists.txt"
-      "cmake_minimum_required(VERSION 3.22)\nproject(web_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(web_consumer web_test.cpp)\ntarget_compile_features(web_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(web_consumer PRIVATE romujoco::viewer)\n")
+      "cmake_minimum_required(VERSION 3.22)\nproject(web_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(web_consumer web_test.cpp)\ntarget_compile_features(web_consumer PRIVATE cxx_std_20)\ntarget_link_libraries(web_consumer PRIVATE romujoco::viewer)\n")
     run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/web-consumer" -B "${OUTPUT_ROOT}/web-build"
       "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
     run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/web-build" --parallel 2)
@@ -132,7 +136,7 @@ if(EXPECT_VIEWER)
       file(COPY "${source}/example/unitree_g1/web.cpp" "${source}/example/unitree_g1/controller.cpp"
         "${source}/example/unitree_g1/controller.hpp" DESTINATION "${OUTPUT_ROOT}/web-g1-consumer")
       file(WRITE "${OUTPUT_ROOT}/web-g1-consumer/CMakeLists.txt"
-        "cmake_minimum_required(VERSION 3.22)\nproject(g1_web_sdk LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(g1_sdk_example web.cpp controller.cpp)\ntarget_compile_features(g1_sdk_example PRIVATE cxx_std_17)\ntarget_link_libraries(g1_sdk_example PRIVATE romujoco::viewer)\n")
+        "cmake_minimum_required(VERSION 3.22)\nproject(g1_web_sdk LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nadd_executable(g1_sdk_example web.cpp controller.cpp)\ntarget_compile_features(g1_sdk_example PRIVATE cxx_std_20)\ntarget_link_libraries(g1_sdk_example PRIVATE romujoco::viewer)\n")
       run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/web-g1-consumer" -B "${OUTPUT_ROOT}/web-g1-build"
         "-DCMAKE_PREFIX_PATH=${prefix}" -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=TRUE)
       run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/web-g1-build" --parallel 2)
@@ -150,7 +154,7 @@ if(EXPECT_VIEWER)
     file(MAKE_DIRECTORY "${OUTPUT_ROOT}/camera-consumer")
     file(COPY "${source}/tests/camera_test.cpp" "${source}/tests/fixtures/camera.xml" DESTINATION "${OUTPUT_ROOT}/camera-consumer")
     file(WRITE "${OUTPUT_ROOT}/camera-consumer/CMakeLists.txt"
-      "cmake_minimum_required(VERSION 3.22)\nproject(camera_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nfind_package(Threads REQUIRED)\nadd_executable(camera_consumer camera_test.cpp)\ntarget_compile_features(camera_consumer PRIVATE cxx_std_17)\ntarget_link_libraries(camera_consumer PRIVATE romujoco::viewer Threads::Threads)\n")
+      "cmake_minimum_required(VERSION 3.22)\nproject(camera_consumer LANGUAGES CXX)\nfind_package(romujoco CONFIG REQUIRED COMPONENTS viewer)\nfind_package(Threads REQUIRED)\nadd_executable(camera_consumer camera_test.cpp)\ntarget_compile_features(camera_consumer PRIVATE cxx_std_20)\ntarget_link_libraries(camera_consumer PRIVATE romujoco::viewer Threads::Threads)\n")
     run("${CMAKE_COMMAND}" -S "${OUTPUT_ROOT}/camera-consumer" -B "${OUTPUT_ROOT}/camera-build" "-DCMAKE_PREFIX_PATH=${prefix}")
     run("${CMAKE_COMMAND}" --build "${OUTPUT_ROOT}/camera-build" --parallel 2)
     run("${CMAKE_COMMAND}" -E env --unset=DISPLAY "${OUTPUT_ROOT}/camera-build/camera_consumer" "${OUTPUT_ROOT}/camera-consumer/camera.xml")

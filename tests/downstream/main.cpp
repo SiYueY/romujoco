@@ -1,3 +1,4 @@
+static_assert(__cplusplus >= 202002L, "SDK must propagate C++20");
 #include <romujoco/simulation.hpp>
 
 #include <dlfcn.h>

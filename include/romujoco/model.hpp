@@ -1,5 +1,7 @@
 #pragma once
 
+#include <span>
+
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
@@ -59,12 +61,12 @@ class ModelInfo {
 
   // Ordered bindings to this exact model/data pair. Invalid IDs or names throw
   // std::invalid_argument; an empty collection produces a valid empty group.
-  ROMUJOCO_PUBLIC JointGroup bind_joints(ArrayView<const int> ids) const;
-  ROMUJOCO_PUBLIC ActuatorGroup bind_actuators(ArrayView<const int> ids) const;
-  ROMUJOCO_PUBLIC SensorGroup bind_sensors(ArrayView<const int> ids) const;
-  ROMUJOCO_PUBLIC JointGroup bind_joints(ArrayView<const std::string_view> names) const;
-  ROMUJOCO_PUBLIC ActuatorGroup bind_actuators(ArrayView<const std::string_view> names) const;
-  ROMUJOCO_PUBLIC SensorGroup bind_sensors(ArrayView<const std::string_view> names) const;
+  ROMUJOCO_PUBLIC JointGroup bind_joints(std::span<const int> ids) const;
+  ROMUJOCO_PUBLIC ActuatorGroup bind_actuators(std::span<const int> ids) const;
+  ROMUJOCO_PUBLIC SensorGroup bind_sensors(std::span<const int> ids) const;
+  ROMUJOCO_PUBLIC JointGroup bind_joints(std::span<const std::string_view> names) const;
+  ROMUJOCO_PUBLIC ActuatorGroup bind_actuators(std::span<const std::string_view> names) const;
+  ROMUJOCO_PUBLIC SensorGroup bind_sensors(std::span<const std::string_view> names) const;
   // Strict direct-drive pairing for hinge/slide joints with exactly one
   // JOINT/JOINTINPARENT actuator and one control input each.
   ROMUJOCO_PUBLIC ActuatorGroup bind_actuators(const JointGroup& joints) const;

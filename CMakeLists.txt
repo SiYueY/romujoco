@@ -6,7 +6,7 @@ include(CMakePackageConfigHelpers)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -53,14 +53,13 @@ foreach(dir CMAKE_INSTALL_LIBDIR CMAKE_INSTALL_INCLUDEDIR CMAKE_INSTALL_BINDIR C
 endforeach()
 file(RELATIVE_PATH engine_from_lib "/sdk/${CMAKE_INSTALL_LIBDIR}" "/sdk/${mujoco_libdir}")
 file(RELATIVE_PATH engine_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${mujoco_libdir}")
-file(RELATIVE_PATH own_lib_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${CMAKE_INSTALL_LIBDIR}")
 file(RELATIVE_PATH web_from_lib "/sdk/${CMAKE_INSTALL_LIBDIR}" "/sdk/${CMAKE_INSTALL_DATADIR}/romujoco/web")
 file(RELATIVE_PATH plugins_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${mujoco_prefix}/bin/mujoco_plugin")
 
 add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp
   src/actuator.cpp src/sensor.cpp src/stepper.cpp src/timing.cpp src/lidar.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
-target_compile_features(romujoco PUBLIC cxx_std_17)
+target_compile_features(romujoco PUBLIC cxx_std_20)
 target_include_directories(romujoco PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
@@ -99,11 +98,12 @@ endforeach()
 set_target_properties(mujoco PROPERTIES INSTALL_RPATH "$ORIGIN")
 
 add_executable(romujoco-model tools/model.cpp)
-target_link_libraries(romujoco-model PRIVATE romujoco::romujoco)
+target_link_libraries(romujoco-model PRIVATE mujoco)
+target_include_directories(romujoco-model PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(romujoco-model PRIVATE -Wall -Wextra)
 target_compile_definitions(romujoco-model PRIVATE ROMUJOCO_PLUGIN_INSTALL_RELATIVE="${plugins_from_bin}")
 set_target_properties(romujoco-model PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_INSTALL_BINDIR}"
-  INSTALL_RPATH "$ORIGIN/${own_lib_from_bin}:$ORIGIN/${engine_from_bin}")
+  INSTALL_RPATH "$ORIGIN/${engine_from_bin}")
 set_target_properties(simulate PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${mujoco_prefix}/bin" INSTALL_RPATH "$ORIGIN/../lib")
 # Plugins and the official debugger are release payload, not test-only targets.
 add_custom_target(mujoco_runtime ALL DEPENDS simulate actuator elasticity sdf_plugin sensor)

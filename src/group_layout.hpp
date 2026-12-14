@@ -2,11 +2,14 @@
 
 #include <mujoco/mujoco.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace romujoco::detail {
 
@@ -22,6 +25,23 @@ inline void checked_span(mjtSize address, mjtSize count, mjtSize capacity, std::
                                 std::to_string(index) + " (id " + std::to_string(id) + ")");
   }
   total += static_cast<std::size_t>(count);
+}
+
+template <auto accessor, class Resource>
+bool read_group(const std::vector<Resource>& resources, const mjData* bound, const mjData& data,
+                std::size_t count, std::span<mjtNum> output) noexcept {
+  if (bound != &data || output.size() != count) {
+    return false;
+  }
+  std::size_t offset = 0;
+  for (const auto& resource : resources) {
+    const auto block = (resource.*accessor)(data);
+    if (!block.empty()) {
+      std::copy(block.begin(), block.end(), output.data() + offset);
+    }
+    offset += block.size();
+  }
+  return true;
 }
 
 }  // namespace romujoco::detail

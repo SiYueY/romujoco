@@ -4,6 +4,7 @@
 #include <romujoco/viewer/camera_capture.hpp>
 #include <romujoco/viewer/simulate_viewer.hpp>
 #include <romujoco/viewer/web_viewer.hpp>
+#include <span>
 
 #include <link.h>
 
@@ -20,47 +21,56 @@ using namespace romujoco::viewer;
 #define SIGNATURE(Type, Method, Expected) \
   static_assert(std::is_same_v<decltype(&Type::Method), Expected>)
 
-using JointRead = bool (JointGroup::*)(const mjData&, ArrayView<mjtNum>) const noexcept;
+using JointRead = bool (JointGroup::*)(const mjData&, std::span<mjtNum>) const noexcept;
 SIGNATURE(JointGroup, read_qpos, JointRead);
 SIGNATURE(JointGroup, read_qvel, JointRead);
 SIGNATURE(JointGroup, read_qacc, JointRead);
 SIGNATURE(JointGroup, read_qfrc_bias, JointRead);
 SIGNATURE(JointGroup, read_qfrc_actuator, JointRead);
-using ActuatorRead = bool (ActuatorGroup::*)(const mjData&, ArrayView<mjtNum>) const noexcept;
+using ActuatorRead = bool (ActuatorGroup::*)(const mjData&, std::span<mjtNum>) const noexcept;
 SIGNATURE(ActuatorGroup, read_ctrl, ActuatorRead);
 SIGNATURE(ActuatorGroup, read_act, ActuatorRead);
 SIGNATURE(ActuatorGroup, read_force, ActuatorRead);
 SIGNATURE(ActuatorGroup, read_length, ActuatorRead);
 SIGNATURE(ActuatorGroup, read_velocity, ActuatorRead);
 SIGNATURE(ActuatorGroup, write_ctrl,
-          bool (ActuatorGroup::*)(mjData&, ArrayView<const mjtNum>) const noexcept);
+          bool (ActuatorGroup::*)(mjData&, std::span<const mjtNum>) const noexcept);
 SIGNATURE(SensorGroup, read_sensordata,
-          bool (SensorGroup::*)(const mjData&, ArrayView<mjtNum>) const noexcept);
+          bool (SensorGroup::*)(const mjData&, std::span<mjtNum>) const noexcept);
 SIGNATURE(JointGroup, qpos_count, std::size_t (JointGroup::*)() const noexcept);
 SIGNATURE(JointGroup, dof_count, std::size_t (JointGroup::*)() const noexcept);
 SIGNATURE(ActuatorGroup, ctrl_count, std::size_t (ActuatorGroup::*)() const noexcept);
 SIGNATURE(ActuatorGroup, act_count, std::size_t (ActuatorGroup::*)() const noexcept);
 SIGNATURE(ActuatorGroup, out_count, std::size_t (ActuatorGroup::*)() const noexcept);
 SIGNATURE(SensorGroup, sensordata_count, std::size_t (SensorGroup::*)() const noexcept);
-static_assert(std::is_same_v<decltype(static_cast<ArrayView<const Joint> (JointGroup::*)()
+static_assert(std::is_same_v<decltype(static_cast<std::span<const Joint> (JointGroup::*)()
                                                       const& noexcept>(&JointGroup::joints)),
-                             ArrayView<const Joint> (JointGroup::*)() const& noexcept>);
-static_assert(std::is_same_v<decltype(static_cast<ArrayView<const Actuator> (ActuatorGroup::*)()
+                             std::span<const Joint> (JointGroup::*)() const& noexcept>);
+static_assert(std::is_same_v<decltype(static_cast<std::span<const Actuator> (ActuatorGroup::*)()
                                                       const& noexcept>(&ActuatorGroup::actuators)),
-                             ArrayView<const Actuator> (ActuatorGroup::*)() const& noexcept>);
-static_assert(std::is_same_v<decltype(static_cast<ArrayView<const Sensor> (SensorGroup::*)()
+                             std::span<const Actuator> (ActuatorGroup::*)() const& noexcept>);
+static_assert(std::is_same_v<decltype(static_cast<std::span<const Sensor> (SensorGroup::*)()
                                                       const& noexcept>(&SensorGroup::sensors)),
-                             ArrayView<const Sensor> (SensorGroup::*)() const& noexcept>);
+                             std::span<const Sensor> (SensorGroup::*)() const& noexcept>);
 SIGNATURE(CameraCapture, create,
-          std::unique_ptr<CameraCapture> (*)(const mjModel&, ArrayView<const CameraConfig>,
+          std::unique_ptr<CameraCapture> (*)(const mjModel&, std::span<const CameraConfig>,
                                              std::string&));
-SIGNATURE(CameraCapture, capture, bool (CameraCapture::*)(mjData&, ArrayView<CameraFrame>));
+SIGNATURE(CameraCapture, capture, bool (CameraCapture::*)(mjData&, std::span<CameraFrame>));
 SIGNATURE(CameraCapture, set_scene_option, bool (CameraCapture::*)(const mjvOption&) noexcept);
 SIGNATURE(SimulateViewer, sync, bool (SimulateViewer::*)(bool&, bool&, bool));
 SIGNATURE(SimulateViewer, request_close, void (SimulateViewer::*)() noexcept);
 SIGNATURE(WebViewer, refresh_model, bool (WebViewer::*)(std::string&));
 SIGNATURE(PeriodicTrigger, poll_due, bool (PeriodicTrigger::*)(mjtNum) noexcept);
 
+static_assert(std::is_same_v<decltype(static_cast<JointGroup (ModelInfo::*)(std::span<const int>)
+                                                      const>(&ModelInfo::bind_joints)),
+                             JointGroup (ModelInfo::*)(std::span<const int>) const>);
+static_assert(std::is_same_v<decltype(static_cast<ActuatorGroup (ModelInfo::*)(std::span<const int>)
+                                                      const>(&ModelInfo::bind_actuators)),
+                             ActuatorGroup (ModelInfo::*)(std::span<const int>) const>);
+static_assert(std::is_same_v<decltype(static_cast<SensorGroup (ModelInfo::*)(std::span<const int>)
+                                                      const>(&ModelInfo::bind_sensors)),
+                             SensorGroup (ModelInfo::*)(std::span<const int>) const>);
 using Ids = std::vector<int> (ModelInfo::*)(int) const;
 SIGNATURE(ModelInfo, subtree_body_ids, Ids);
 SIGNATURE(ModelInfo, subtree_joint_ids, Ids);
@@ -77,7 +87,11 @@ static_assert(std::is_same_v<decltype(static_cast<ActuatorGroup (ModelInfo::*)(c
 // Compared against the actual Git 9319f77 public declarations by IR.
 #define LAYOUT(Type, Size, Alignment) \
   static_assert(sizeof(Type) == Size && alignof(Type) == Alignment)
-LAYOUT(ArrayView<mjtNum>, 16, 8);
+LAYOUT(std::span<mjtNum>, 16, 8);
+LAYOUT(JointGroup, 48, 8);
+LAYOUT(ActuatorGroup, 56, 8);
+LAYOUT(SensorGroup, 40, 8);
+LAYOUT(CameraFrame, 192, 8);
 LAYOUT(Simulation, 16, 8);
 LAYOUT(ModelInfo, 16, 8);
 LAYOUT(Joint, 32, 8);

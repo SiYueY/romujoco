@@ -1,6 +1,6 @@
 # RoMuJoCo
 
-A lightweight C++17 robotics simulation SDK built on the pinned MuJoCo 3.17.0
+A lightweight C++20 robotics simulation SDK built on the pinned MuJoCo 3.17.0
 engine. Use the native model/data API directly, or use the SDK for simulation
 ownership, robot state and control, timing, 2D LiDAR, and visualization.
 
@@ -60,6 +60,11 @@ cmake --build build
 ./build/robot /path/to/robot.xml
 ```
 
+Use C++20 std::span for contiguous borrowed input/output; bind JointGroup,
+ActuatorGroup and SensorGroup once for ordered bulk access. Individual objects
+provide zero-copy native views. Rebuild consumers against this SDK; do not mix
+with earlier C++17 builds of the same version.
+
 Native model and data are borrowed via `sim->model()` and `sim->data()`.
 Use one writer and destroy dependent viewers/sensors first. `step()` is one
 native physics step; call `forward()` when fresh derived poses or observations
@@ -108,7 +113,7 @@ owns all physics and applies polled control requests at writer boundaries.
 
 ## Build from source
 
-Ubuntu build dependencies: Git, CMake 3.22+, C/C++17 toolchain, GNU Make,
+Ubuntu build dependencies: Git, CMake 3.22+, C11/C++20 toolchain, GNU Make,
 libglfw3-dev, libegl1-mesa-dev and libgl-dev. Initial configure may require
 network access for pinned upstream source dependencies and the fixed official
 Web wheel; `ROMUJOCO_WEB_WHEEL` permits using a verified local wheel.

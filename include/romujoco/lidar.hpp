@@ -3,7 +3,7 @@
 #include <romujoco/visibility.hpp>
 
 #include <mujoco/mujoco.h>
-#include <romujoco/view.hpp>
+#include <span>
 
 #include <array>
 #include <cstddef>
@@ -47,12 +47,12 @@ class Lidar {
 
   ROMUJOCO_PUBLIC std::size_t num_rays() const noexcept;
   // Stable flattened local XY unit directions, half-open azimuth interval.
-  ROMUJOCO_PUBLIC ArrayView<const mjtNum> directions() const noexcept;
+  ROMUJOCO_PUBLIC std::span<const mjtNum> directions() const noexcept;
   // Caller forwards fresh poses; no implicit forward/step. Buffers must not
   // alias native state, internal directions or one another. Dimensions/finite
   // pose/time failures return false before writing caller buffers or info.
-  ROMUJOCO_PUBLIC bool scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
-                            ArrayView<int> geom_ids = {});
+  ROMUJOCO_PUBLIC bool scan(mjData& data, std::span<mjtNum> ranges, LidarFrameInfo& info,
+                            std::span<int> geom_ids = {});
 
  private:
   Lidar() = default;

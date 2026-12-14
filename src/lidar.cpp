@@ -1,4 +1,5 @@
 #include <romujoco/lidar.hpp>
+#include <span>
 
 #include <algorithm>
 #include <climits>
@@ -71,12 +72,12 @@ Lidar::~Lidar() = default;
 std::size_t Lidar::num_rays() const noexcept {
   return config_.num_rays;
 }
-ArrayView<const mjtNum> Lidar::directions() const noexcept {
+std::span<const mjtNum> Lidar::directions() const noexcept {
   return directions_;
 }
 
-bool Lidar::scan(mjData& data, ArrayView<mjtNum> ranges, LidarFrameInfo& info,
-                 ArrayView<int> geom_ids) {
+bool Lidar::scan(mjData& data, std::span<mjtNum> ranges, LidarFrameInfo& info,
+                 std::span<int> geom_ids) {
   const auto count = num_rays();
   if (ranges.size() != count || !ranges.data() ||
       (!geom_ids.empty() && (geom_ids.size() != count || !geom_ids.data()))) {
