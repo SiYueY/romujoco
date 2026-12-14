@@ -6,8 +6,10 @@ Use Ubuntu 22.04 x86_64, GCC 11 or compatible C++20, and CMake 3.22+.
 Verify the downloaded archive SHA256 and extract it; set SDK to its absolute
 directory. Core consumers link no graphics dependencies. Viewer programs
 (including romujoco-run even in headless mode) require the system GLFW, EGL
-and OpenGL runtime. Prefer the exact candidate identified by its manifest
-source_head and SHA256; the historical C++17 3.17.0 SDK is not ABI compatible.
+and OpenGL runtime. Download the C++20 revision from [GitHub Releases](https://github.com/SiYueY/romujoco/releases);
+verify the archive and manifest checksums with `sha256sum -c` before extraction.
+Select the exact release tag and manifest source_head; the historical
+C++17 v3.17.0 SDK is not ABI compatible.
 Rebuild consumers, and never mix headers/libraries from the two packages.
 
 ```sh
@@ -44,7 +46,8 @@ named keyframe or fix the model; the tool does not silently pick one.
 MJCF, URDF, MJB and native archives use MuJoCo's own parser. Resolve ROS
 package:// resources outside the SDK. URDF alone does not define complete
 MuJoCo actuation, sensors, contact settings or scenes. Prefer the robot
-description's native MJCF. For MFR3Duo Description 88861ad, use
+description's native MJCF. For the MFR3Duo Description f8f2baa Vision Kit qualified by the downstream
+robot runtime, use
 mjcf/scene_vision_kit.xml and the reference keyframe; its base/spine motor
 commands and arm/gripper servo targets have different meanings. The
 description's CPU reference example and sensor configuration are authoritative

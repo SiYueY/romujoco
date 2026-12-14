@@ -12,6 +12,26 @@ ownership, robot state and control, timing, 2D LiDAR, and visualization.
 The Viewer library links the RoMuJoCo library. Applications that do not link
 Viewer do not load its graphics or network dependencies.
 
+## V1 status and SDK revisions
+
+V1 development is complete and initial acceptance has passed on Ubuntu 22.04
+x86_64 with GCC 11, including independent robot applications. The current
+C++20 SDK retains MuJoCo 3.17.0, with 15 public headers and no legacy ArrayView
+or standalone gather/scatter API. See [GitHub Releases](https://github.com/SiYueY/romujoco/releases)
+for published archives and their exact qualification status.
+
+**ABI break:** the historical `v3.17.0` release uses the earlier C++17 SDK.
+The C++20 distribution uses a distinct Git release revision
+(`v3.17.0-cxx20`), while CMake and the native engine remain 3.17.0.
+Never mix the packages or reuse old downstream binaries. Select the archive
+by release tag, manifest source commit, and SHA256, and rebuild consumers.
+
+The MFR3Duo Vision Kit runtime has exercised robot control, asynchronous
+camera capture, LiDAR/IMU, Native/Web presentation, and a prepared dual-arm
+grasp/carry/place task without modifying this SDK. Those are application
+integration results, not hardware, full-rate perception, or all-platform
+qualification. RoMuJoCo is now maintained by demonstrated downstream needs.
+
 ## Quick Start
 
 The installed archive includes a complete small C++20 project and model.
@@ -165,7 +185,9 @@ qualification.
 Set BUILD_TESTING=ON to build test programs and examples. Full tests require
 Python 3 with websockets and Pillow, Chrome, Xvfb and X11 development tools.
 For the real-robot tests supply verified fixture directories using
-ROMUJOCO_MENAGERIE_DIRECTORY, ROMUJOCO_BCR_DIRECTORY and ROMUJOCO_EBIM_DIRECTORY.
+ROMUJOCO_MENAGERIE_DIRECTORY, ROMUJOCO_BCR_DIRECTORY, ROMUJOCO_EBIM_DIRECTORY
+and ROMUJOCO_MFR3DUO_MODEL. The CI uses the pinned legacy MFR3Duo MJCF
+fixture for regression; latest Vision Kit integration is qualified separately.
 Absent fixture directories mean that the associated qualification is not run.
 
 ```sh
@@ -179,6 +201,9 @@ cmake --build --preset debug --target format-check
 Use clang-format 14 and the repository's clang-tidy configuration for owned
 source files. Run the installed SDK qualification with
 `cmake -DSDK_ARCHIVE=/absolute/path/to/archive.tar.gz -DOUTPUT_ROOT=/new/absolute/path -P tests/sdk_qualification.cmake`.
+GitHub Actions runs Debug and Release with verified fixed fixtures, and
+qualifies the Release archive after independent relocation. A green workflow
+is necessary for publishing; local tests do not substitute for hosted CI.
 Known independently reproduced upstream MuJoCo diagnostics are recorded
 separately from the SDK's own correctness checks. Third-party source is unchanged.
 

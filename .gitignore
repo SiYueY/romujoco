@@ -67,3 +67,6 @@ vcpkg_installed/
 Testing/
 .cache/
 __pycache__/
+
+# Pinned CI-only external model fixtures
+/.ci-fixtures/

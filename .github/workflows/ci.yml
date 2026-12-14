@@ -1,0 +1,99 @@
+name: SDK qualification
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+      CC: gcc-11
+      CXX: g++-11
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Pinned native dependencies
+        run: |
+          git submodule update --init third_party/mujoco third_party/uWebSockets
+          git -C third_party/uWebSockets submodule update --init uSockets
+          git submodule status third_party/mujoco third_party/uWebSockets
+          git -C third_party/uWebSockets submodule status uSockets
+      - uses: actions/checkout@v4
+        with:
+          repository: SiYueY/mfr3duo_description
+          ref: e1ae879ce66674b9d25b9a1d640df6bfa9d20c6e
+          path: .ci-fixtures/mfr3duo
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-11 g++-11 libglfw3-dev libegl1-mesa-dev libgl-dev libopengl-dev libx11-dev libgl1-mesa-dri zlib1g-dev python3-websockets python3-pil xvfb xauth imagemagick
+          google-chrome --version
+      - name: Verified real-model fixtures
+        run: |
+          for fixture in menagerie bcr ebim; do
+            /usr/bin/python3 tests/fetch_menagerie.py --manifest "tests/fixtures/$fixture.json" --output ".ci-fixtures/$fixture"
+          done
+          test -f .ci-fixtures/mfr3duo/mjcf/scene.xml
+      - name: Configure and build
+        run: |
+          cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DBUILD_TESTING=ON \
+            -DPython3_EXECUTABLE=/usr/bin/python3 \
+            -DROMUJOCO_MENAGERIE_DIRECTORY="$PWD/.ci-fixtures/menagerie" \
+            -DROMUJOCO_BCR_DIRECTORY="$PWD/.ci-fixtures/bcr" \
+            -DROMUJOCO_EBIM_DIRECTORY="$PWD/.ci-fixtures/ebim" \
+            -DROMUJOCO_MFR3DUO_MODEL="$PWD/.ci-fixtures/mfr3duo/mjcf/scene.xml"
+          cmake --build build/ci --parallel 2
+      - name: Required test inventory and regression
+        run: |
+          ctest --test-dir build/ci --show-only=json-v1 > build/ci/test-inventory.json
+          /usr/bin/python3 - <<'PY'
+          import json
+          tests = {t["name"] for t in json.load(open("build/ci/test-inventory.json"))["tests"]}
+          required = {"group_robot_fr3", "group_robot_g1", "group_robot_duo",
+                      "abi_contract", "abi_exports", "span_contract", "header_negative",
+                      "native_web", "native_ui", "model_run_headless", "model_run_browser",
+                      "lidar_bcr", "web_browsers_g1", "web_browsers_fr3", "web_browsers_bcr"}
+          assert required <= tests, required - tests
+          print(len(tests), "registered tests")
+          PY
+          ctest --test-dir build/ci --output-on-failure -j1
+      - name: Release SDK archive and independent installation
+        if: matrix.config == 'Release'
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          cpack --config build/ci/CPackConfig.cmake -G TGZ -B "$RUNNER_TEMP/sdk"
+          a="$RUNNER_TEMP/sdk/romujoco-3.17.0-linux-x86_64.tar.gz"
+          m="$RUNNER_TEMP/sdk/romujoco-3.17.0-linux-x86_64.manifest.json"
+          python3 tests/release_manifest.py --build build/ci --archive "$a" --output "$m"
+          (cd "$RUNNER_TEMP/sdk"; sha256sum "$(basename "$m")" > "$(basename "$m").sha256"; sha256sum -c *.sha256)
+          cmake -DSDK_ARCHIVE="$a" -DOUTPUT_ROOT="$RUNNER_TEMP/installed" \
+            -DG1_MODEL="$PWD/.ci-fixtures/menagerie/unitree_g1/scene.xml" -P tests/sdk_qualification.cmake
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-${{ matrix.config }}
+          path: |
+            build/ci/test-inventory.json
+            build/ci/Testing/Temporary/LastTest.log
+            ${{ runner.temp }}/installed/qualification.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success() && matrix.config == 'Release'
+        with:
+          name: romujoco-linux-x86_64
+          path: |
+            ${{ runner.temp }}/sdk/*.tar.gz
+            ${{ runner.temp }}/sdk/*.json
+            ${{ runner.temp }}/sdk/*.sha256
+          if-no-files-found: error
