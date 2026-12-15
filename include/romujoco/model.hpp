@@ -32,7 +32,7 @@ class ModelInfo {
   ROMUJOCO_PUBLIC int geom_id(std::string_view name) const;
   ROMUJOCO_PUBLIC int keyframe_id(std::string_view name) const;
 
-  // ID overloads require a valid native ID (debug assertions only).
+  // ID overloads require a valid native ID (fail-fast preconditions only).
   // Name overloads throw std::invalid_argument when lookup fails.
   // All returned bindings expire with the original model/data or recompilation.
   ROMUJOCO_PUBLIC Joint joint(int id) const noexcept;

@@ -12,13 +12,15 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   using romujoco::PeriodicTrigger;
   using romujoco::Stepper;
   using Clock = std::chrono::steady_clock;
@@ -47,8 +49,9 @@ int main(int argc, char** argv) {
   check(trigger.poll_due(.04) && !trigger.poll_due(.04), "Reset first boundary fires once");
   PeriodicTrigger fractional(.005);
   int ticks = 0;
-  for (int i = 0; i < 11; ++i)
+  for (int i = 0; i < 11; ++i) {
     ticks += fractional.poll_due(i * .002);
+  }
   check(ticks == 5, "Noninteger simulation period");
   PeriodicTrigger tiny(std::numeric_limits<mjtNum>::denorm_min());
   check(!tiny.poll_due(1) && !tiny.poll_due(2), "Unrepresentable next time blocks trigger");
@@ -75,9 +78,10 @@ int main(int argc, char** argv) {
         check(stepper.advance(*simulation) == Stepper::Status::kOk, "Due pacing step");
         ++steps;
       }
-      if (steps < 31)
+      if (steps < 31) {
         std::this_thread::sleep_until(std::min(stepper.next_step_deadline(*simulation),
                                                Clock::now() + std::chrono::milliseconds(2)));
+      }
     }
     const auto wall = std::chrono::duration<double>(Clock::now() - start).count();
     const auto cpu = double(std::clock() - cpu_start) / CLOCKS_PER_SEC;

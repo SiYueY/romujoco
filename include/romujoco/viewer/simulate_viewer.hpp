@@ -11,7 +11,11 @@
 namespace romujoco::viewer {
 
 // UI-thread attach/render/destruction; writer-thread sync at exclusive boundaries.
-// End all users and join the writer before destruction. Simulation outlives us.
+// Simulation outlives us. MuJoCo calls in the entire process must be quiescent
+// during RenderLoop startup (until is_ready()) and destruction: the official
+// viewer installs/restores the process-global mjcb_time callback. Start all
+// other MuJoCo workers only after readiness; stop/join before destruction.
+// No uncoordinated GLFW owner or callback mutation during this lifetime.
 class SimulateViewer {
  public:
   [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC static std::unique_ptr<SimulateViewer> attach(
@@ -29,7 +33,8 @@ class SimulateViewer {
 
   // Returns true only when the official Sync completed normally. Outputs
   // report an actual Reset/Load Keyframe and actual opt/vis/stat/Save Keyframe
-  // changes. Not-ready/exiting/loading returns false with both outputs false.
+  // changes. Not-ready/exiting/loading or aliased output references return
+  // false with outputs false.
   [[nodiscard]] ROMUJOCO_VIEWER_PUBLIC bool sync(bool& state_reset, bool& model_properties_changed,
                                                  bool state_only = false);
 

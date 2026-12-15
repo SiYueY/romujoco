@@ -300,6 +300,10 @@ struct WebViewer::Impl {
   void respond(Response* response, Bytes bytes, std::size_t offset, std::size_t length,
                const char* type);
   void route(Response* response, uWS::HttpRequest* request);
+  void route_control(Response* response, uWS::HttpRequest* request, std::string_view path);
+  void route_status(Response* response, uWS::HttpRequest* request);
+  void route_model(Response* response, uWS::HttpRequest* request);
+  void route_asset(Response* response, std::string_view path);
   bool allowed(uWS::HttpRequest* request, bool origin) const;
   Page* page(uWS::HttpRequest* request);
   void fail(State state, std::string_view message);
@@ -565,58 +569,7 @@ void WebViewer::Impl::route(Response* response, uWS::HttpRequest* request) {
   }
   const auto method = request->getMethod(), path = request->getUrl();
   if (method == "post" && path.size() > 9 && path.substr(0, 9) == "/control/") {
-    if (!allowed(request, true)) {
-      response->writeStatus("403 Forbidden")->end("Origin rejected");
-      return;
-    }
-    if ((!request->getHeader("content-length").empty() &&
-         request->getHeader("content-length") != "0") ||
-        !request->getHeader("transfer-encoding").empty()) {
-      response->writeStatus("400 Bad Request")->end("Control body must be empty");
-      return;
-    }
-    if (current_state.load() != State::kRunning) {
-      response->writeStatus("503 Service Unavailable")->end("Model unavailable");
-      return;
-    }
-    const auto found = pages.find(std::string(request->getHeader("x-romujoco-ticket")));
-    if (found == pages.end() || !found->second.ready || !found->second.connected ||
-        request->getHeader("x-romujoco-generation") != found->second.generation ||
-        request->getHeader("x-romujoco-epoch") != std::to_string(found->second.epoch) ||
-        request->getHeader("x-romujoco-sid") != found->second.sid) {
-      response->writeStatus("409 Conflict")->end("Ready page epoch required");
-      return;
-    }
-    const auto command = path.substr(9);
-    if (command != "run" && command != "pause" && command != "step" && command != "reset") {
-      response->writeStatus("400 Bad Request")->end("Unknown control");
-      return;
-    }
-    bool full = false, stale = false;
-    {
-      const std::lock_guard<std::mutex> lock(handoff);
-      stale = current_state.load() != State::kRunning || found->second.generation != generation;
-      if (!stale) {
-        if (command == "run" || command == "pause") {
-          run_intent = command == "run" ? RunIntent::kRun : RunIntent::kPause;
-          run_epoch = found->second.epoch;
-        } else if (events.size() >= kQueueLimit) {
-          full = true;
-        } else {
-          events.push_back(
-              {command == "step" ? Event::kSingleStep : Event::kReset, found->second.epoch});
-        }
-      }
-    }
-    if (stale) {
-      response->writeStatus("409 Conflict")->end("Stale generation");
-    } else if (full) {
-      response->writeStatus("429 Too Many Requests")->end("Control queue full");
-    } else {
-      response->writeStatus("202 Accepted")
-          ->writeHeader("Cache-Control", "no-store")
-          ->end("Queued");
-    }
+    route_control(response, request, path);
     return;
   }
   if (method != "get" || path == "/drop" || path == "/ui" || path == "/state") {
@@ -624,79 +577,145 @@ void WebViewer::Impl::route(Response* response, uWS::HttpRequest* request) {
     return;
   }
   if (path == "/status") {
-    const auto* bound = page(request);
-    if (!bound) {
-      response->writeStatus("409 Conflict")->end("Stale page");
-      return;
-    }
-    std::string message;
-    State status;
-    {
-      const std::lock_guard<std::mutex> lock(handoff);
-      message = diagnostic;
-      status = current_state.load();
-    }
-    const bool available = status == State::kRunning;
-    if (!available) {
-      response->writeStatus("503 Service Unavailable");
-    }
-    response->writeHeader("Content-Type", "application/json")
-        ->writeHeader("Cache-Control", "no-store")
-        ->end("{\"generation\":" + json_string(bound->generation) +
-              ",\"epoch\":" + std::to_string(bound->epoch) +
-              ",\"ready\":" + (available && bound->ready ? "true" : "false") + ",\"available\":" +
-              (available ? "true" : "false") + ",\"diagnostic\":" + json_string(message) + "}");
+    route_status(response, request);
     return;
   }
   if (path == "/model") {
-    if (!page(request)) {
-      response->writeStatus("409 Conflict")->end("Stale model page");
-      return;
-    }
-    std::shared_ptr<const ModelPacket> packet;
-    {
-      const std::lock_guard<std::mutex> lock(handoff);
-      packet = model;
-    }
-    if (current_state.load() != State::kRunning || !packet) {
-      response->writeStatus("503 Service Unavailable")->end("Model unavailable");
-      return;
-    }
-    bool total = false, chunk = false;
-    auto query = request->getQuery();
-    while (!query.empty()) {
-      const auto end = query.find('&');
-      const auto field = query.substr(0, end);
-      const auto key = field.substr(0, field.find('='));
-      if (key == "total_bytes") {
-        total = true;
-      }
-      if (key == "offset_bytes" || key == "size_bytes") {
-        chunk = true;
-      }
-      if (end == std::string_view::npos) {
-        break;
-      }
-      query.remove_prefix(end + 1);
-    }
-    if (total) {
-      response->writeHeader("Content-Type", "application/json")
-          ->writeHeader("Cache-Control", "no-store")
-          ->end("{\"total_bytes\":" + std::to_string(packet->bytes->size()) + "}");
-      return;
-    }
-    std::size_t offset = 0, length = packet->bytes->size();
-    if (chunk) {
-      if (!parse_size(request->getQuery("offset_bytes"), offset) ||
-          !parse_size(request->getQuery("size_bytes"), length) || offset > packet->bytes->size() ||
-          !length || length > packet->bytes->size() - offset || length > 64 * 1024 * 1024) {
-        response->writeStatus("400 Bad Request")->end("Invalid model chunk");
-        return;
-      }
-    }
-    respond(response, packet->bytes, offset, length, "application/octet-stream");
+    route_model(response, request);
     return;
   }
+  route_asset(response, path);
+}
+
+void WebViewer::Impl::route_control(Response* response, uWS::HttpRequest* request,
+                                    std::string_view path) {
+  if (!allowed(request, true)) {
+    response->writeStatus("403 Forbidden")->end("Origin rejected");
+    return;
+  }
+  if ((!request->getHeader("content-length").empty() &&
+       request->getHeader("content-length") != "0") ||
+      !request->getHeader("transfer-encoding").empty()) {
+    response->writeStatus("400 Bad Request")->end("Control body must be empty");
+    return;
+  }
+  if (current_state.load() != State::kRunning) {
+    response->writeStatus("503 Service Unavailable")->end("Model unavailable");
+    return;
+  }
+  const auto found = pages.find(std::string(request->getHeader("x-romujoco-ticket")));
+  if (found == pages.end() || !found->second.ready || !found->second.connected ||
+      request->getHeader("x-romujoco-generation") != found->second.generation ||
+      request->getHeader("x-romujoco-epoch") != std::to_string(found->second.epoch) ||
+      request->getHeader("x-romujoco-sid") != found->second.sid) {
+    response->writeStatus("409 Conflict")->end("Ready page epoch required");
+    return;
+  }
+  const auto command = path.substr(9);
+  if (command != "run" && command != "pause" && command != "step" && command != "reset") {
+    response->writeStatus("400 Bad Request")->end("Unknown control");
+    return;
+  }
+  bool full = false, stale = false;
+  {
+    const std::lock_guard<std::mutex> lock(handoff);
+    stale = current_state.load() != State::kRunning || found->second.generation != generation;
+    if (!stale) {
+      if (command == "run" || command == "pause") {
+        run_intent = command == "run" ? RunIntent::kRun : RunIntent::kPause;
+        run_epoch = found->second.epoch;
+      } else if (events.size() >= kQueueLimit) {
+        full = true;
+      } else {
+        events.push_back(
+            {command == "step" ? Event::kSingleStep : Event::kReset, found->second.epoch});
+      }
+    }
+  }
+  if (stale) {
+    response->writeStatus("409 Conflict")->end("Stale generation");
+  } else if (full) {
+    response->writeStatus("429 Too Many Requests")->end("Control queue full");
+  } else {
+    response->writeStatus("202 Accepted")->writeHeader("Cache-Control", "no-store")->end("Queued");
+  }
+}
+
+void WebViewer::Impl::route_status(Response* response, uWS::HttpRequest* request) {
+  const auto* bound = page(request);
+  if (!bound) {
+    response->writeStatus("409 Conflict")->end("Stale page");
+    return;
+  }
+  std::string message;
+  State status;
+  {
+    const std::lock_guard<std::mutex> lock(handoff);
+    message = diagnostic;
+    status = current_state.load();
+  }
+  const bool available = status == State::kRunning;
+  if (!available) {
+    response->writeStatus("503 Service Unavailable");
+  }
+  response->writeHeader("Content-Type", "application/json")
+      ->writeHeader("Cache-Control", "no-store")
+      ->end("{\"generation\":" + json_string(bound->generation) +
+            ",\"epoch\":" + std::to_string(bound->epoch) +
+            ",\"ready\":" + (available && bound->ready ? "true" : "false") + ",\"available\":" +
+            (available ? "true" : "false") + ",\"diagnostic\":" + json_string(message) + "}");
+}
+
+void WebViewer::Impl::route_model(Response* response, uWS::HttpRequest* request) {
+  if (!page(request)) {
+    response->writeStatus("409 Conflict")->end("Stale model page");
+    return;
+  }
+  std::shared_ptr<const ModelPacket> packet;
+  {
+    const std::lock_guard<std::mutex> lock(handoff);
+    packet = model;
+  }
+  if (current_state.load() != State::kRunning || !packet) {
+    response->writeStatus("503 Service Unavailable")->end("Model unavailable");
+    return;
+  }
+  bool total = false, chunk = false;
+  auto query = request->getQuery();
+  while (!query.empty()) {
+    const auto end = query.find('&');
+    const auto field = query.substr(0, end);
+    const auto key = field.substr(0, field.find('='));
+    if (key == "total_bytes") {
+      total = true;
+    }
+    if (key == "offset_bytes" || key == "size_bytes") {
+      chunk = true;
+    }
+    if (end == std::string_view::npos) {
+      break;
+    }
+    query.remove_prefix(end + 1);
+  }
+  if (total) {
+    response->writeHeader("Content-Type", "application/json")
+        ->writeHeader("Cache-Control", "no-store")
+        ->end("{\"total_bytes\":" + std::to_string(packet->bytes->size()) + "}");
+    return;
+  }
+  std::size_t offset = 0, length = packet->bytes->size();
+  if (chunk) {
+    if (!parse_size(request->getQuery("offset_bytes"), offset) ||
+        !parse_size(request->getQuery("size_bytes"), length) || offset > packet->bytes->size() ||
+        !length || length > packet->bytes->size() - offset || length > 64 * 1024 * 1024) {
+      response->writeStatus("400 Bad Request")->end("Invalid model chunk");
+      return;
+    }
+  }
+  respond(response, packet->bytes, offset, length, "application/octet-stream");
+}
+
+void WebViewer::Impl::route_asset(Response* response, std::string_view path) {
   const auto key = path == "/" ? std::string("/index.html") : std::string(path);
   const auto asset = assets.find(key);
   if (asset == assets.end()) {

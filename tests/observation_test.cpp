@@ -10,8 +10,9 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 bool near(mjtNum a, mjtNum b) {
   return std::abs(a - b) < 1e-10;
@@ -19,8 +20,9 @@ bool near(mjtNum a, mjtNum b) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   static_assert(
       std::is_same_v<decltype(std::declval<romujoco::Sensor>().sensordata(std::declval<mjData&>())),
                      std::span<const mjtNum>>);
@@ -78,8 +80,9 @@ int main(int argc, char** argv) {
   check(wrench.size() == 6 && wrench.data() == data.xfrc_applied + 6 * body.id() &&
             body.xfrc_applied(readonly).data() == wrench.data(),
         "Native COM world wrench layout");
-  for (int i = 0; i < 6; ++i)
+  for (int i = 0; i < 6; ++i) {
     wrench[i] = i + 1;
+  }
   simulation->step();
   check(wrench[0] == 1 && wrench[5] == 6, "Applied wrench persists until changed/reset");
   std::fill(wrench.begin(), wrench.end(), 0);
@@ -102,9 +105,10 @@ int main(int argc, char** argv) {
                        native->sensordata + model.sensor_adr[id]),
             "Native sampling/delay/interval parity");
     }
-    if (step >= 2)
+    if (step >= 2) {
       check(near(info.sensor("delayed").sensordata(data)[0], 10 * (step - 1)),
             "Two-step native sensor delay");
+    }
   }
   std::array<mjtNum, 1> output{};
   const auto history = info.sensor("history");

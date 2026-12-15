@@ -21,8 +21,9 @@ int main(int argc, char** argv) {
       return 1;
     }
     std::unique_ptr<mjData, decltype(&mj_deleteData)> data(mj_makeData(model.get()), mj_deleteData);
-    if (!data)
+    if (!data) {
       return 1;
+    }
     mj_step(model.get(), data.get());
     std::cout << "Raw MuJoCo plugin model nplugin=" << model->nplugin << " step time=" << data->time
               << '\n';
@@ -31,19 +32,22 @@ int main(int argc, char** argv) {
   if (argc == 2) {
     std::unique_ptr<mjModel, decltype(&mj_deleteModel)> binary(mj_loadModel(argv[1], nullptr),
                                                                mj_deleteModel);
-    if (!binary)
+    if (!binary) {
       return 1;
+    }
     std::unique_ptr<mjData, decltype(&mj_deleteData)> data(mj_makeData(binary.get()),
                                                            mj_deleteData);
-    if (!data)
+    if (!data) {
       return 1;
+    }
     mj_forward(binary.get(), data.get());
     mj_step(binary.get(), data.get());
     std::cout << "Raw MuJoCo binary zero-DOF step time=" << data->time << '\n';
     return 0;
   }
-  if (argc != 1)
+  if (argc != 1) {
     return 1;
+  }
   char error[2048]{};
   std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(
       mj_parseXMLString("<mujoco/>", nullptr, error, sizeof(error)), mj_deleteSpec);

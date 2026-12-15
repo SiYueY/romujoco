@@ -7,6 +7,16 @@
 
 namespace romujoco {
 
+Sensor::Sensor(const mjModel& model, const mjData& data, int id) noexcept
+    : bound_data_(&data), id_(id) {
+  if (!(id >= 0 && id < model.nsensor)) {
+    std::abort();
+  }
+  type_ = model.sensor_type[id];
+  dim_ = model.sensor_dim[id];
+  adr_ = model.sensor_adr[id];
+}
+
 SensorGroup::SensorGroup(const mjModel& model, const mjData& data, std::vector<Sensor>&& sensors)
     : data_(&data), sensors_(std::move(sensors)) {
   for (std::size_t i = 0; i < sensors_.size(); ++i) {

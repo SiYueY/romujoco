@@ -20,6 +20,9 @@ namespace {
 std::atomic_bool native_active{false};
 
 struct GlfwPreflight {
+  GlfwPreflight() = default;
+  GlfwPreflight(const GlfwPreflight&) = delete;
+  GlfwPreflight& operator=(const GlfwPreflight&) = delete;
   bool owns_initialization = false;
   ~GlfwPreflight() {
     if (owns_initialization) {
@@ -230,7 +233,10 @@ void SimulateViewer::request_close() noexcept {
 }
 
 bool SimulateViewer::sync(bool& state_reset, bool& model_properties_changed, bool state_only) {
-  assert(&state_reset != &model_properties_changed);
+  if (&state_reset == &model_properties_changed) {
+    state_reset = false;
+    return false;
+  }
   state_reset = false;
   model_properties_changed = false;
   auto& native = *impl_->native;

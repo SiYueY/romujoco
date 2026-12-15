@@ -57,7 +57,7 @@ file(RELATIVE_PATH web_from_lib "/sdk/${CMAKE_INSTALL_LIBDIR}" "/sdk/${CMAKE_INS
 file(RELATIVE_PATH plugins_from_bin "/sdk/${CMAKE_INSTALL_BINDIR}" "/sdk/${mujoco_prefix}/bin/mujoco_plugin")
 
 add_library(romujoco SHARED src/simulation.cpp src/model.cpp src/joint.cpp
-  src/actuator.cpp src/sensor.cpp src/stepper.cpp src/timing.cpp src/lidar.cpp)
+  src/actuator.cpp src/sensor.cpp src/body.cpp src/site.cpp src/camera.cpp src/stepper.cpp src/timing.cpp src/lidar.cpp)
 add_library(romujoco::romujoco ALIAS romujoco)
 target_compile_features(romujoco PUBLIC cxx_std_20)
 target_include_directories(romujoco PUBLIC
@@ -200,24 +200,51 @@ if(ROMUJOCO_CLANG_FORMAT)
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/example/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/example/*.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/*.hpp")
   add_custom_target(format-check
     COMMAND "${ROMUJOCO_CLANG_FORMAT}" --dry-run --Werror --style=file ${romujoco_format_sources}
     COMMENT "Check RoMuJoCo C++ formatting"
     VERBATIM)
 endif()
 
-# Analyze only SDK-owned implementation units with the actual build commands.
+# Analyze actual owned compile units, including built examples and tests.
 find_program(ROMUJOCO_CLANG_TIDY NAMES clang-tidy-14 clang-tidy)
-if(ROMUJOCO_CLANG_TIDY)
-  file(GLOB_RECURSE romujoco_tidy_sources CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tools/*.cpp")
+find_program(ROMUJOCO_TIDY_PYTHON NAMES python3)
+if(ROMUJOCO_CLANG_TIDY AND ROMUJOCO_TIDY_PYTHON)
   add_custom_target(tidy-check
-    COMMAND "${ROMUJOCO_CLANG_TIDY}" -p "${CMAKE_CURRENT_BINARY_DIR}" ${romujoco_tidy_sources}
-    COMMENT "Analyze RoMuJoCo implementation"
+    COMMAND "${ROMUJOCO_TIDY_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tidy_owned.py"
+      --build "${CMAKE_CURRENT_BINARY_DIR}" --tidy "${ROMUJOCO_CLANG_TIDY}"
+    COMMENT "Strict owned C++ static analysis"
     VERBATIM)
 endif()
+
+# Bind a clean configuration and completed payload build to its source identity.
+execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  OUTPUT_VARIABLE romujoco_configure_head OUTPUT_STRIP_TRAILING_WHITESPACE
+  COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain
+  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  OUTPUT_VARIABLE romujoco_configure_status OUTPUT_STRIP_TRAILING_WHITESPACE
+  COMMAND_ERROR_IS_FATAL ANY)
+set(romujoco_configure_clean FALSE)
+if(romujoco_configure_status STREQUAL "")
+  set(romujoco_configure_clean TRUE)
+endif()
+set(romujoco_payload_targets romujoco romujoco_viewer romujoco-model romujoco-run
+  mujoco simulate actuator elasticity sdf_plugin sensor)
+set(romujoco_payload_paths "")
+foreach(target IN LISTS romujoco_payload_targets)
+  list(APPEND romujoco_payload_paths "$<TARGET_FILE:${target}>")
+endforeach()
+add_custom_target(build-identity ALL
+  COMMAND "${CMAKE_COMMAND}" "-DGIT=${GIT_EXECUTABLE}" "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}"
+    "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/build-identity.txt"
+    "-DCONFIGURE_HEAD=${romujoco_configure_head}" "-DCONFIGURE_CLEAN=${romujoco_configure_clean}"
+    "-DPAYLOAD=${romujoco_payload_paths}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/record_build_identity.cmake"
+  DEPENDS ${romujoco_payload_targets} VERBATIM)
 
 # Only Release is distributable.
 if(CMAKE_BUILD_TYPE STREQUAL "Release")

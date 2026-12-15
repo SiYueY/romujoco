@@ -9,8 +9,9 @@
 
 namespace {
 void check(bool value) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error("Simulation contract check failed");
+  }
 }
 }  // namespace
 
@@ -18,8 +19,9 @@ int main(int argc, char** argv) {
   static_assert(!std::is_default_constructible_v<romujoco::Simulation>);
   static_assert(!std::is_copy_constructible_v<romujoco::Simulation>);
   static_assert(!std::is_move_constructible_v<romujoco::Simulation>);
-  if (argc != 3)
+  if (argc != 3) {
     return 1;
+  }
   std::string error = "stale";
   romujoco::mjModelPtr empty;
   check(!romujoco::Simulation::from_model(empty, error) && !error.empty() && !empty);
@@ -64,8 +66,9 @@ int main(int argc, char** argv) {
   auto text = romujoco::Simulation::load(
       std::string_view(path_with_suffix.data(), path_with_suffix.size() - 7), error);
   check(text && error.empty());
-  for (int i = 0; i < 1000; ++i)
+  for (int i = 0; i < 1000; ++i) {
     text->step();
+  }
   check(std::abs(text->time() - 2) < 1e-10);
   for (int i = 0; i < 20; ++i) {
     auto owner = romujoco::Simulation::load(argv[1], error);

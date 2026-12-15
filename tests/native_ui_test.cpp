@@ -29,12 +29,14 @@ void capture_log(const mjLogMessage* message) {
       close_on_warning->request_close();
     }
   }
-  if (message->level >= mjLOG_WARNING)
+  if (message->level >= mjLOG_WARNING) {
     std::cerr << message->subject << '\n';
+  }
 }
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 void send_key(Display* display, Window window, KeySym key, unsigned int modifiers = 0) {
   XSetInputFocus(display, window, RevertToParent, CurrentTime);
@@ -49,16 +51,20 @@ void send_key(Display* display, Window window, KeySym key, unsigned int modifier
     event.type = press ? KeyPress : KeyRelease;
     XSendEvent(display, window, True, press ? KeyPressMask : KeyReleaseMask, &event);
   };
-  if (modifiers & Mod1Mask)
+  if (modifiers & Mod1Mask) {
     emit(XK_Alt_L, true, 0);
-  if (modifiers & ControlMask)
+  }
+  if (modifiers & ControlMask) {
     emit(XK_Control_L, true, 0);
+  }
   emit(key, true, modifiers);
   emit(key, false, modifiers);
-  if (modifiers & ControlMask)
+  if (modifiers & ControlMask) {
     emit(XK_Control_L, false, modifiers);
-  if (modifiers & Mod1Mask)
+  }
+  if (modifiers & Mod1Mask) {
     emit(XK_Alt_L, false, modifiers);
+  }
   XFlush(display);
 }
 void click(Display* display, Window window, int x, int y) {
@@ -82,8 +88,9 @@ void click(Display* display, Window window, int x, int y) {
   std::this_thread::sleep_for(std::chrono::milliseconds(40));
 }
 unsigned char channel(unsigned long pixel, unsigned long mask) {
-  if (!mask)
+  if (!mask) {
     return 0;
+  }
   while (!(mask & 1)) {
     mask >>= 1;
     pixel >>= 1;
@@ -97,7 +104,7 @@ void screenshot(Display* display, Window window, const char* path) {
       XGetImage(display, window, 0, 0, attributes.width, attributes.height, AllPlanes, ZPixmap);
   check(image != nullptr, "Actual X11 framebuffer capture");
   std::vector<unsigned char> rgb(3 * attributes.width * attributes.height);
-  for (int y = 0; y < attributes.height; ++y)
+  for (int y = 0; y < attributes.height; ++y) {
     for (int x = 0; x < attributes.width; ++x) {
       const auto pixel = XGetPixel(image, x, y);
       const auto offset = 3 * (y * attributes.width + x);
@@ -105,6 +112,7 @@ void screenshot(Display* display, Window window, const char* path) {
       rgb[offset + 1] = channel(pixel, image->green_mask);
       rgb[offset + 2] = channel(pixel, image->blue_mask);
     }
+  }
   XDestroyImage(image);
   check(lodepng::encode(path, rgb, attributes.width, attributes.height, LCT_RGB) == 0,
         "Screenshot PNG");
@@ -121,11 +129,13 @@ std::array<int, 3> right_headers(Display* display, Window window) {
     const int r = channel(pixel, image->red_mask), g = channel(pixel, image->green_mask),
               b = channel(pixel, image->blue_mask);
     const bool red = r > g + 15 && r > b + 15;
-    if (red && begin < 0)
+    if (red && begin < 0) {
       begin = y;
+    }
     if (!red && begin >= 0) {
-      if (y - begin > 12)
+      if (y - begin > 12) {
         headers[count++] = (begin + y) / 2;
+      }
       begin = -1;
     }
   }
@@ -136,8 +146,9 @@ std::array<int, 3> right_headers(Display* display, Window window) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3)
+  if (argc != 3) {
     return 1;
+  }
   check(XInitThreads(), "X11 test thread support");
   const auto old_log = mju_setLogHandler(capture_log);
   std::string error;
@@ -155,8 +166,9 @@ int main(int argc, char** argv) {
     try {
       using Clock = std::chrono::steady_clock;
       const auto startup_deadline = Clock::now() + std::chrono::seconds(10);
-      while (!native->is_ready() && Clock::now() < startup_deadline)
+      while (!native->is_ready() && Clock::now() < startup_deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
       check(native->is_ready(), "UI startup timeout");
       display = XOpenDisplay(nullptr);
       check(display != nullptr, "UI event connection");
@@ -225,10 +237,12 @@ int main(int argc, char** argv) {
       screenshot(display, window, physics_image.c_str());
       click(display, window, 180, 341);
       send_key(display, window, XK_End);
-      for (int i = 0; i < 8; ++i)
+      for (int i = 0; i < 8; ++i) {
         send_key(display, window, XK_BackSpace);
-      for (KeySym key : {XK_0, XK_period, XK_0, XK_0, XK_4})
+      }
+      for (KeySym key : {XK_0, XK_period, XK_0, XK_0, XK_4}) {
         send_key(display, window, key);
+      }
       send_key(display, window, XK_Return);
       bool option_seen = false;
       const auto option_deadline = Clock::now() + std::chrono::seconds(2);
@@ -280,11 +294,13 @@ int main(int argc, char** argv) {
       }
       check(saved_key, "Save key is a model mutation");
       auto headers = right_headers(display, window);
-      if (headers[1] - headers[0] > 50)
+      if (headers[1] - headers[0] > 50) {
         click(display, window, 540, headers[0]);
+      }
       headers = right_headers(display, window);
-      if (headers[2] - headers[1] < 50)
+      if (headers[2] - headers[1] < 50) {
         click(display, window, 540, headers[1]);
+      }
       headers = right_headers(display, window);
       const auto control_image = std::string(argv[2]) + "-control.png";
       screenshot(display, window, control_image.c_str());
@@ -353,8 +369,9 @@ int main(int argc, char** argv) {
       failed.store(1);
       native->request_close();
     }
-    if (display)
+    if (display) {
       XCloseDisplay(display);
+    }
   });
   try {
     native->render_loop();

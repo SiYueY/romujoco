@@ -8,13 +8,15 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   const auto timer = mjcb_time;
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);

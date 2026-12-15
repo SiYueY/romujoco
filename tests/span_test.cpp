@@ -36,15 +36,17 @@ static_assert(kView.size() == 2 && kView[0] == 3 &&
 
 int main() {
   const auto check = [](bool value) {
-    if (!value)
+    if (!value) {
       throw std::runtime_error("std::span contract failed");
+    }
   };
   std::array<int, 3> values{3, 1, 2};
   std::span<int> view = values;
   std::sort(std::begin(view), std::end(view));
   check(values[0] == 1 && values[2] == 3);
-  for (auto& value : view)
+  for (auto& value : view) {
     value *= 2;
+  }
   std::span<const int> readonly = view;
   check(std::accumulate(readonly.begin(), readonly.end(), 0) == 12);
   const std::span<int> mutable_elements = view;

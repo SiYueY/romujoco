@@ -19,8 +19,9 @@ bool available = true;
 int opened = 0, closed = 0;
 int open_resource(mjResource* resource) {
   const auto found = resources.find(resource->name);
-  if (!available || found == resources.end())
+  if (!available || found == resources.end()) {
     return 0;
+  }
   resource->data = &found->second;
   ++opened;
   return 1;
@@ -35,14 +36,16 @@ void close_resource(mjResource* resource) {
   ++closed;
 }
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   try {
     const std::string xml = R"(<mujoco>
       <compiler passthrough="textures"/>

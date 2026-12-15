@@ -5,13 +5,15 @@
 #include <mujoco/mujoco.h>
 #include <span>
 
-#include <cassert>
 #include <cstddef>
+#include <cstdlib>
 #include <vector>
 
 namespace romujoco {
 
 // Non-owning binding to this exact data and immutable compiled model layout.
+// The data owner must outlive all accesses and returned views. Passing any
+// other data object is a contract violation (terminates in every build mode).
 class Joint {
  public:
   int id() const noexcept { return id_; }
@@ -20,52 +22,63 @@ class Joint {
   int dof_count() const noexcept { return dof_count_; }
 
   std::span<const mjtNum> qpos(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
   std::span<mjtNum> qpos(mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qpos + qpos_adr_, static_cast<std::size_t>(qpos_count_)};
   }
   std::span<const mjtNum> qvel(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<mjtNum> qvel(mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qvel + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<const mjtNum> qacc(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qacc + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<const mjtNum> qfrc_bias(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qfrc_bias + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<const mjtNum> qfrc_actuator(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qfrc_actuator + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<const mjtNum> qfrc_applied(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
   std::span<mjtNum> qfrc_applied(mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     return {data.qfrc_applied + dof_adr_, static_cast<std::size_t>(dof_count_)};
   }
 
  private:
   friend class ModelInfo;
-  Joint(const mjModel& model, const mjData& data, int id) noexcept : bound_data_(&data), id_(id) {
-    assert(id >= 0 && id < model.njnt);
-    type_ = model.jnt_type[id];
-    qpos_adr_ = model.jnt_qposadr[id];
-    dof_adr_ = model.jnt_dofadr[id];
-    qpos_count_ = type_ == mjJNT_FREE ? 7 : type_ == mjJNT_BALL ? 4 : 1;
-    dof_count_ = type_ == mjJNT_FREE ? 6 : type_ == mjJNT_BALL ? 3 : 1;
-  }
+  Joint(const mjModel& model, const mjData& data, int id) noexcept;
   const mjData* bound_data_;
   int id_;
   int type_;

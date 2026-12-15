@@ -70,8 +70,9 @@ may have different resource names, counts and command semantics.
 
 Bind groups once, allocate output arrays by qpos_count/dof_count/ctrl_count/
 sensordata_count, and check every operation. IDs from external input must be
-validated before the single-resource ID overload; that path has debug-only
-assertions. Name lookup returns -1, name binding throws invalid_argument,
+validated before the single-resource ID overload. Invalid numeric IDs and
+wrong Data in single-resource access are fail-fast contract violations in
+every build mode. Name lookup returns -1, name binding throws invalid_argument,
 factory failure returns null with diagnostic, bulk reads/writes return false
 on wrong Data or length. Log expected and actual lengths at the application
 boundary; do not continue after a failed write. A group is bound to one exact
@@ -95,7 +96,11 @@ application if its stream contract requires it. Do not confuse raw native
 IMU or camera outputs with calibrated hardware streams.
 
 Native viewer attach/render/destruction belongs on the UI thread; the
-application writer syncs explicitly and must stop/join before destruction.
+application writer syncs explicitly. All native MuJoCo calls in the process
+must be quiescent during viewer startup until is_ready() and before viewer
+destruction, including separate Model/Data camera workers. The official UI
+changes mjcb_time at RenderLoop startup, and the SDK restores it on destruction.
+Stop/join or drain every participating worker at these boundaries.
 Web publish/poll_control is serialized with the application writer. The
 application must handle reset, forward, model refresh, stop/join and numerical
 faults. See the standalone repository examples for richer combinations.

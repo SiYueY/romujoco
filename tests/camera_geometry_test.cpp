@@ -13,8 +13,9 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 void near(mjtNum a, mjtNum b, mjtNum tolerance = 1e-4) {
   if (!(std::abs(a - b) < tolerance)) {
@@ -37,8 +38,9 @@ std::unique_ptr<romujoco::Simulation> scene(const std::string& xml) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   try {
     using Config = romujoco::viewer::CameraConfig;
     using Frame = romujoco::viewer::CameraFrame;
@@ -95,7 +97,7 @@ int main(int argc, char** argv) {
     near(info.world_from_optical[8], -1);
     double u_sum = 0, v_sum = 0;
     int pixels = 0, boundary_pixels = 0;
-    for (int v = 0; v < kHeight; ++v)
+    for (int v = 0; v < kHeight; ++v) {
       for (int u = 0; u < kWidth; ++u) {
         const auto i = v * kWidth + u;
         check(ids[i] >= -1 && ids[i] <= 2, "non-geom/background mapping");
@@ -108,16 +110,19 @@ int main(int argc, char** argv) {
           // Native color/depth uses MSAA; ID-color explicitly disables it.
           // Their silhouette coverage can differ by one pixel at a geom edge.
           bool adjacent = false;
-          for (int dv = -1; dv <= 1; ++dv)
+          for (int dv = -1; dv <= 1; ++dv) {
             for (int du = -1; du <= 1; ++du) {
               if (v + dv >= 0 && v + dv < kHeight && u + du >= 0 && u + du < kWidth &&
-                  ids[(v + dv) * kWidth + u + du] >= 0)
+                  ids[(v + dv) * kWidth + u + du] >= 0) {
                 adjacent = true;
+              }
             }
+          }
           check(adjacent, "finite depth in clear background");
           ++boundary_pixels;
         }
       }
+    }
     check(pixels > 100, "red sphere pixels");
     check(ids[0] == -1 && std::isinf(depth[0]) && ids.back() == -1 && std::isinf(depth.back()),
           "clear background mapping");
@@ -192,8 +197,9 @@ int main(int argc, char** argv) {
     // conservative scene capacity. This is actual truncation, not a mock.
     std::string large =
         R"(<mujoco><worldbody><camera pos="0 0 3"/><site name="a" pos="0 0 0"/><site name="b" pos=".1 0 0"/></worldbody><tendon><spatial width=".001">)";
-    for (int i = 0; i < 1500; ++i)
+    for (int i = 0; i < 1500; ++i) {
       large += i % 2 ? "<site site=\"b\"/>" : "<site site=\"a\"/>";
+    }
     large += "</spatial></tendon></mujoco>";
     auto crowded = scene(large);
     auto limited = make(crowded->model(), 0, 64, 64, error);

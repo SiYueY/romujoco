@@ -12,16 +12,18 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 mjtNum sentinel_timer() {
   return 123;
 }
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   try {
     std::string error;
     auto sim = romujoco::Simulation::load(argv[1], error);
@@ -37,8 +39,9 @@ int main(int argc, char** argv) {
       try {
         using Clock = std::chrono::steady_clock;
         const auto deadline = Clock::now() + std::chrono::seconds(15);
-        while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline)
+        while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline) {
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
         check(native->is_ready(), "Native readiness timeout/close");
         // Native owns a GLX context on UI/main; both Camera EGL contexts are
         // created, used and destroyed on this one explicit physics writer.
@@ -54,8 +57,9 @@ int main(int argc, char** argv) {
         for (int i = 0; i < 20; ++i) {
           sim->forward();
           const auto change = romujoco_test::sync(*native);
-          if (change.ok)
+          if (change.ok) {
             sim->forward();
+          }
           check(first->capture(sim->data(), frame), "first EGL capture during Native render");
           check(second->capture(sim->data(), frame), "second EGL capture during Native render");
           check(frame[0].info.time == sim->time(), "capture time");

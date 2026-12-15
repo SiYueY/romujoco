@@ -17,8 +17,9 @@ bool track_allocations = false;
 bool fail_allocation = false;
 std::size_t allocations = 0;
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 template <class Function>
 bool throws_invalid(Function&& function) {
@@ -64,10 +65,12 @@ void* operator new(std::size_t size) {
   if (fail_allocation) {
     throw std::bad_alloc();
   }
-  if (track_allocations)
+  if (track_allocations) {
     ++allocations;
-  if (void* memory = std::malloc(size ? size : 1))
+  }
+  if (void* memory = std::malloc(size ? size : 1)) {
     return memory;
+  }
   throw std::bad_alloc();
 }
 void operator delete(void* memory) noexcept {
@@ -78,8 +81,9 @@ void operator delete(void* memory, std::size_t) noexcept {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 4)
+  if (argc != 4) {
     return 1;
+  }
   try {
     std::string error;
     auto simulation = romujoco::Simulation::load(argv[1], error);
@@ -155,6 +159,8 @@ int main(int argc, char** argv) {
               empty.read_qpos(data, {}),
           "Valid empty JointGroup");
     auto moved = std::move(empty);
+    // Defined moved-from contract: empty metadata and failed access, not unspecified use.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     check(empty.size() == 0 && !empty.read_qpos(data, {}) && moved.size() == 0,
           "Moved-from group rejects access");
     auto& alias = moved;
@@ -351,6 +357,8 @@ int main(int argc, char** argv) {
     check(allocation_failed, "Binding preserves allocation failure");
 
     auto all_moved = std::move(all);
+    // Defined moved-from contract: empty metadata and failed access, not unspecified use.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     check(all.size() == 0 && all.act_count() == 0 && !all.read_act(data, {}),
           "Moved-from ActuatorGroup");
     all = std::move(all_moved);
@@ -358,12 +366,16 @@ int main(int argc, char** argv) {
               all.out_count() == static_cast<std::size_t>(model.nout),
           "ActuatorGroup move counts");
     auto sensor_moved = std::move(sensors);
+    // Defined moved-from contract: empty metadata and failed access, not unspecified use.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     check(sensors.size() == 0 && sensors.sensordata_count() == 0 &&
               !sensors.read_sensordata(observation->data(), {}),
           "Moved-from SensorGroup");
     sensors = std::move(sensor_moved);
     check(sensors.sensordata_count() == sensordata.size(), "SensorGroup move counts");
     auto joints_moved = std::move(joints);
+    // Defined moved-from contract: empty metadata and failed access, not unspecified use.
+    // NOLINTNEXTLINE(bugprone-use-after-move)
     check(joints.size() == 0 && joints.dof_count() == 0 && joints.qpos_count() == 0 &&
               !joints.read_qpos(data, {}),
           "Moved-from JointGroup");

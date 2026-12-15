@@ -10,28 +10,33 @@
 
 int main(int argc, char** argv) {
   using Web = romujoco::viewer::WebViewer;
-  if (argc != 5)
+  if (argc != 5) {
     return 1;
+  }
   std::string error;
   std::unique_ptr<romujoco::Simulation> simulation;
   if (std::string(argv[4]) == "reference") {
     char diagnostic[2048]{};
     std::unique_ptr<mjSpec, decltype(&mj_deleteSpec)> spec(
         mj_parse(argv[1], nullptr, nullptr, diagnostic, sizeof(diagnostic)), mj_deleteSpec);
-    if (!spec)
+    if (!spec) {
       throw std::runtime_error(diagnostic);
+    }
     romujoco::mjModelPtr model(mj_compile(spec.get(), nullptr));
     simulation = romujoco::Simulation::from_model(model, error);
-  } else
+  } else {
     simulation = romujoco::Simulation::load(argv[1], error);
-  if (!simulation)
+  }
+  if (!simulation) {
     throw std::runtime_error(error);
+  }
   Web::Config config;
   config.assets_directory = argv[2];
   config.port = static_cast<std::uint16_t>(std::stoi(argv[3]));
   auto web = Web::start(*simulation, config, error);
-  if (!web)
+  if (!web) {
     throw std::runtime_error(error);
+  }
   romujoco::Stepper stepper;
   stepper.set_paced(false);
   stepper.pause();
@@ -39,10 +44,12 @@ int main(int argc, char** argv) {
   int boundaries = 0, advances = 0, resets = 0, pre_steps = 0;
   const auto execute_boundary = [&] {
     ++boundaries;
-    if (claimed.run == Web::RunIntent::kRun)
+    if (claimed.run == Web::RunIntent::kRun) {
       stepper.resume();
-    if (claimed.run == Web::RunIntent::kPause)
+    }
+    if (claimed.run == Web::RunIntent::kPause) {
       stepper.pause();
+    }
     if (claimed.event == Web::Event::kReset) {
       simulation->reset();
       stepper.resync(*simulation);
@@ -54,14 +61,16 @@ int main(int argc, char** argv) {
       }
       if (stepper.step_due(*simulation)) {
         ++pre_steps;
-        if (simulation->model().nu)
+        if (simulation->model().nu) {
           simulation->data().ctrl[0] = 1;
+        }
         const auto outcome = stepper.advance(*simulation);
-        if (outcome == romujoco::Stepper::Status::kOk)
+        if (outcome == romujoco::Stepper::Status::kOk) {
           ++advances;
-        else if (outcome != romujoco::Stepper::Status::kPaused &&
-                 outcome != romujoco::Stepper::Status::kNotDue)
+        } else if (outcome != romujoco::Stepper::Status::kPaused &&
+                   outcome != romujoco::Stepper::Status::kNotDue) {
           stepper.pause();
+        }
       }
     }
     simulation->forward();
@@ -91,13 +100,15 @@ int main(int argc, char** argv) {
       claimed = web->poll_control();
       if (line == "claim_boundary") {
         status(true);
-        if (!std::getline(std::cin, line) || line != "finish_boundary")
+        if (!std::getline(std::cin, line) || line != "finish_boundary") {
           throw std::runtime_error("Incomplete test boundary");
+        }
       }
       execute_boundary();
     } else if (line == "jump") {
-      if (simulation->model().nq != 1)
+      if (simulation->model().nq != 1) {
         throw std::runtime_error("Visual jump requires scalar fixture");
+      }
       simulation->data().qpos[0] = simulation->data().qpos[0] == 0 ? .5 : 0;
       simulation->forward();
       ok = web->publish();
@@ -105,17 +116,18 @@ int main(int argc, char** argv) {
       simulation->step();
       simulation->forward();
       ok = web->publish();
-    } else if (line == "publish")
+    } else if (line == "publish") {
       ok = web->publish();
-    else if (line == "restart")
+    } else if (line == "restart") {
       ok = web->refresh_model(error);
-    else if (line == "change") {
+    } else if (line == "change") {
       simulation->model().opt.timestep *= .5;
       ok = web->refresh_model(error);
     } else if (line == "bad") {
       auto& model = simulation->model();
-      if (!model.ntex || !model.nmesh || model.mesh_pathadr[0] < 0)
+      if (!model.ntex || !model.nmesh || model.mesh_pathadr[0] < 0) {
         throw std::runtime_error("Fixture has no asset failure case");
+      }
       const auto address = model.tex_adr[0];
       const auto path = model.tex_pathadr[0];
       model.tex_adr[0] = -1;
@@ -128,8 +140,9 @@ int main(int argc, char** argv) {
       ok =
           decoded && decoded->nq == simulation->model().nq && decoded->nv == simulation->model().nv;
       if (decoded) {
-        for (int i = 0; i < decoded->ntex; ++i)
+        for (int i = 0; i < decoded->ntex; ++i) {
           ok = ok && decoded->tex_adr[i] >= 0;
+        }
       }
     } else if (line == "stop" || line == "stop_check") {
       web->stop();
@@ -142,8 +155,9 @@ int main(int argc, char** argv) {
       }
       status(ok);
       return ok ? 0 : 1;
-    } else if (line != "status")
+    } else if (line != "status") {
       throw std::runtime_error("Unknown test command");
+    }
     status(ok);
   }
   web->stop();

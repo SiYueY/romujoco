@@ -12,15 +12,18 @@ namespace {
 bool track_allocations = false;
 std::size_t allocations = 0;
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 void* operator new(std::size_t size) {
-  if (track_allocations)
+  if (track_allocations) {
     ++allocations;
-  if (void* memory = std::malloc(size ? size : 1))
+  }
+  if (void* memory = std::malloc(size ? size : 1)) {
     return memory;
+  }
   throw std::bad_alloc();
 }
 void operator delete(void* memory) noexcept {
@@ -31,8 +34,9 @@ void operator delete(void* memory, std::size_t) noexcept {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
@@ -74,14 +78,16 @@ int main(int argc, char** argv) {
       check(actuator.ctrl(data).data() == data.ctrl + model.actuator_ctrladr[id] &&
                 actuator.ctrl(readonly).data() == actuator.ctrl(data).data(),
             "Control block address");
-    } else
+    } else {
       check(actuator.ctrl(data).empty(), "Zero control block");
+    }
     if (actuator.act_count()) {
       check(actuator.act(data).data() == data.act + model.actuator_actadr[id] &&
                 actuator.act(readonly).data() == actuator.act(data).data(),
             "Activation block address");
-    } else
+    } else {
       check(actuator.act(data).empty(), "Stateless block");
+    }
     const auto out = model.actuator_outadr[id];
     check(actuator.force(data).data() == data.actuator_force + out &&
               actuator.length(data).data() == data.actuator_length + out &&

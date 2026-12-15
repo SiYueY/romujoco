@@ -13,20 +13,23 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc != 4)
+  if (argc != 4) {
     return 1;
+  }
   try {
     const bool bcr = std::string_view(argv[3]) == "bcr";
     std::string error;
     auto sim = romujoco::Simulation::load(argv[1], error);
     check(bool(sim), error.c_str());
-    if (!bcr)
+    if (!bcr) {
       check(sim->reset("stand"), "G1 stand");
+    }
     const int site = mj_name2id(&sim->model(), mjOBJ_SITE, argv[2]);
     check(site >= 0, "site");
     romujoco::LidarConfig config;
@@ -59,16 +62,18 @@ int main(int argc, char** argv) {
         }
         check(ids[i] == id, "native ray id mismatch");
         max_ray_error = std::max(max_ray_error, std::abs(ranges[i] - raw));
-        if (ids[i] >= 0 && sim->model().geom_bodyid[ids[i]] > 0)
+        if (ids[i] >= 0 && sim->model().geom_bodyid[ids[i]] > 0) {
           ++self_hits;
+        }
         if (bcr) {
           char name[64];
           std::snprintf(name, sizeof(name), "two_d_lidar-%03d", i);
           const int sensor = mj_name2id(&sim->model(), mjOBJ_SENSOR, name);
           check(sensor >= 0, "native rangefinder");
           auto native = sim->data().sensordata[sim->model().sensor_adr[sensor]];
-          if (native > config.range_max || native < 0)
+          if (native > config.range_max || native < 0) {
             native = -1;
+          }
           max_sensor_error = std::max(max_sensor_error, std::abs(ranges[i] - native));
         }
       }
@@ -79,32 +84,38 @@ int main(int argc, char** argv) {
       config.geom_group[0] = 1;
       auto environment = romujoco::Lidar::create(sim->model(), argv[2], config, error);
       check(environment && environment->scan(sim->data(), ranges, info, ids), "group0 scan");
-      for (auto id : ids)
+      for (auto id : ids) {
         check(id < 0 || sim->model().geom_bodyid[id] == 0, "group0 robot hit");
+      }
       check(self_hits > 0, "expected all-group self hits");
     }
     using Clock = std::chrono::steady_clock;
     const auto begin = Clock::now();
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < 10; ++i) {
       check(lidar->scan(sim->data(), ranges, info, ids), "benchmark scan");
+    }
     const auto scan_ms =
         std::chrono::duration<double, std::milli>(Clock::now() - begin).count() / 10;
     std::unique_ptr<example::G1Controller> controller;
-    if (!bcr)
+    if (!bcr) {
       controller = std::make_unique<example::G1Controller>(*sim);
+    }
     const auto reset = [&] {
-      if (bcr)
+      if (bcr) {
         sim->reset();
-      else
+      } else {
         check(sim->reset("stand"), "stand reset");
-      if (controller)
+      }
+      if (controller) {
         controller->reset();
+      }
     };
     reset();
     const auto physics_start = Clock::now();
     for (int i = 0; i < 100; ++i) {
-      if (controller)
+      if (controller) {
         check(controller->update(), "controller");
+      }
       sim->step();
     }
     const auto physics_ms =
@@ -112,8 +123,9 @@ int main(int argc, char** argv) {
     reset();
     const auto combined_start = Clock::now();
     for (int i = 0; i < 100; ++i) {
-      if (controller)
+      if (controller) {
         check(controller->update(), "controller+scan");
+      }
       sim->step();
       if (i % 10 == 0) {
         sim->forward();

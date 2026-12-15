@@ -46,6 +46,28 @@ def main():
     cache = (args.build / "CMakeCache.txt").read_text()
     if "CMAKE_BUILD_TYPE:STRING=Release" not in cache:
         raise SystemExit("Only Release is distributable")
+    identity_path = args.build / "build-identity.txt"
+    if not identity_path.is_file():
+        raise SystemExit("Missing completed build identity; use a clean isolated configure/build")
+    identity = {}
+    payload = []
+    for line in identity_path.read_text().splitlines():
+        key, value = line.split("=", 1)
+        if key == "file":
+            digest, path = value.split(" ", 1)
+            file = pathlib.Path(path)
+            if not file.is_file() or sha(file.read_bytes()) != digest:
+                raise SystemExit(f"Build payload identity mismatch: {path}")
+            payload.append({"name": file.name, "sha256": digest})
+        else:
+            identity[key] = value
+    head = git(source, "rev-parse", "HEAD")
+    if (identity.get("clean") != "true" or identity.get("source_head") != head
+            or identity.get("configure_head") != head or len(payload) != 10):
+        raise SystemExit("Build identity does not match clean release source")
+    for dep in ("third_party/mujoco", "third_party/uWebSockets", "third_party/uWebSockets/uSockets"):
+        if identity.get(dep) != git(source / dep, "rev-parse", "HEAD"):
+            raise SystemExit(f"Build dependency identity mismatch: {dep}")
     commands = json.loads((args.build / "compile_commands.json").read_text())
     def unit(suffix):
         return next(x for x in commands if x["file"] == str(source / suffix))
@@ -80,6 +102,7 @@ def main():
         "compiler": identities["core"]["compiler"], "architecture": platform.machine(),
         "cxx_standard": "c++20", "build_type": "Release", "stdlib_abi": identities["core"]["stdlib"],
         "compile_identity": identities,
+        "build_payload": payload,
         "archive": {"name": args.archive.name, "sha256": sha(args.archive.read_bytes())},
         "files": entries,
     }

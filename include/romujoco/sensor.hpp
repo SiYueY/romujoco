@@ -5,8 +5,8 @@
 #include <mujoco/mujoco.h>
 #include <span>
 
-#include <cassert>
 #include <cstddef>
+#include <cstdlib>
 #include <vector>
 
 namespace romujoco {
@@ -21,13 +21,17 @@ struct SensorAssociation {
 };
 
 // Non-owning binding to this exact data and immutable compiled model layout.
+// The data owner must outlive all accesses and returned views. Passing any
+// other data object is a contract violation (terminates in every build mode).
 class Sensor {
  public:
   int id() const noexcept { return id_; }
   int type() const noexcept { return type_; }
   int dim() const noexcept { return dim_; }
   std::span<const mjtNum> sensordata(const mjData& data) const noexcept {
-    assert(&data == bound_data_);
+    if (&data != bound_data_) [[unlikely]] {
+      std::abort();
+    }
     const auto count = dim_;
     return count ? std::span<const mjtNum>(data.sensordata + adr_, count)
                  : std::span<const mjtNum>{};
@@ -35,12 +39,7 @@ class Sensor {
 
  private:
   friend class ModelInfo;
-  Sensor(const mjModel& model, const mjData& data, int id) noexcept : bound_data_(&data), id_(id) {
-    assert(id >= 0 && id < model.nsensor);
-    type_ = model.sensor_type[id];
-    dim_ = model.sensor_dim[id];
-    adr_ = model.sensor_adr[id];
-  }
+  Sensor(const mjModel& model, const mjData& data, int id) noexcept;
   const mjData* bound_data_;
   int id_;
   int type_, dim_, adr_;

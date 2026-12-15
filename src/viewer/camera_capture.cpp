@@ -69,6 +69,8 @@ class CurrentContext {
     active_ = true;
     valid_ = eglBindAPI(EGL_OPENGL_API) && eglMakeCurrent(display, surface, surface, context);
   }
+  CurrentContext(const CurrentContext&) = delete;
+  CurrentContext& operator=(const CurrentContext&) = delete;
   ~CurrentContext() {
     if (active_) {
       restore();
@@ -111,6 +113,42 @@ bool finite_camera(const mjvGLCamera& camera) {
          std::isfinite(camera.frustum_center) && std::isfinite(camera.frustum_width) &&
          camera.frustum_near > 0 && camera.frustum_far > camera.frustum_near &&
          camera.frustum_top > camera.frustum_bottom;
+}
+
+bool optical_geometry(const mjvGLCamera& mono, int width, int height,
+                      CameraFrameInfo& snapshot) noexcept {
+  mjtNum forward[3], up[3], right[3];
+  for (int axis = 0; axis < 3; ++axis) {
+    snapshot.world_position[axis] = mono.pos[axis];
+    forward[axis] = mono.forward[axis];
+    up[axis] = mono.up[axis];
+  }
+  if (mju_normalize3(forward) < mjMINVAL) {
+    return false;
+  }
+  mju_cross(right, forward, up);
+  if (mju_normalize3(right) < mjMINVAL) {
+    return false;
+  }
+  mju_cross(up, right, forward);
+  for (int axis = 0; axis < 3; ++axis) {
+    snapshot.world_from_optical[3 * axis] = right[axis];
+    snapshot.world_from_optical[3 * axis + 1] = -up[axis];
+    snapshot.world_from_optical[3 * axis + 2] = forward[axis];
+  }
+  const mjtNum n = mono.frustum_near;
+  const mjtNum vertical = mono.frustum_top - mono.frustum_bottom;
+  const mjtNum halfwidth = mono.frustum_width ? mono.frustum_width : .5 * width / height * vertical;
+  if (!std::isfinite(halfwidth) || halfwidth <= 0) {
+    return false;
+  }
+  const mjtNum left = mono.frustum_center - halfwidth;
+  snapshot.fx = n * width / (2 * halfwidth);
+  snapshot.fy = n * height / vertical;
+  snapshot.cx = -left * width / (2 * halfwidth);
+  snapshot.cy = mono.frustum_top * height / vertical;
+
+  return true;
 }
 
 template <class T>
@@ -387,40 +425,11 @@ bool CameraCapture::capture(mjData& data, std::span<CameraFrame> frames) {
     camera.scene.stereo = mjSTEREO_NONE;
     CameraFrameInfo snapshot{};
     snapshot.time = data.time;
-    mjtNum forward[3], up[3], right[3];
-    for (int axis = 0; axis < 3; ++axis) {
-      snapshot.world_position[axis] = mono.pos[axis];
-      forward[axis] = mono.forward[axis];
-      up[axis] = mono.up[axis];
-    }
-    if (mju_normalize3(forward) < mjMINVAL) {
+    if (!optical_geometry(mono, width, height, snapshot)) {
       impl.failed = true;
       return false;
-    }
-    mju_cross(right, forward, up);
-    if (mju_normalize3(right) < mjMINVAL) {
-      impl.failed = true;
-      return false;
-    }
-    mju_cross(up, right, forward);
-    for (int axis = 0; axis < 3; ++axis) {
-      snapshot.world_from_optical[3 * axis] = right[axis];
-      snapshot.world_from_optical[3 * axis + 1] = -up[axis];
-      snapshot.world_from_optical[3 * axis + 2] = forward[axis];
     }
     const mjtNum n = mono.frustum_near, f = mono.frustum_far;
-    const mjtNum vertical = mono.frustum_top - mono.frustum_bottom;
-    const mjtNum halfwidth =
-        mono.frustum_width ? mono.frustum_width : .5 * width / height * vertical;
-    if (!std::isfinite(halfwidth) || halfwidth <= 0) {
-      impl.failed = true;
-      return false;
-    }
-    const mjtNum left = mono.frustum_center - halfwidth;
-    snapshot.fx = n * width / (2 * halfwidth);
-    snapshot.fy = n * height / vertical;
-    snapshot.cx = -left * width / (2 * halfwidth);
-    snapshot.cy = mono.frustum_top * height / vertical;
     const mjrRect viewport{0, 0, width, height};
     camera.scene.flags[mjRND_SEGMENT] = camera.scene.flags[mjRND_IDCOLOR] = 0;
     if (!frame.rgb.empty() || !frame.depth.empty()) {

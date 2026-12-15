@@ -212,3 +212,9 @@ separately from the SDK's own correctness checks. Third-party source is unchange
 See LICENSE. The native dependency's license and notices live under
 third_party/mujoco, the browser assets have their own notices, and other bundled
 dependencies are documented under share/romujoco/licenses.
+
+Developer implementation rules: [C++20 coding and maintenance contract](docs/CODING.md).
+
+For full qualification, install the exact test-only dependencies in a private
+Python environment (tests/requirements.txt), and pass its interpreter via
+-DPython3_EXECUTABLE. The runtime SDK does not depend on Python.

@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import time
 
 
@@ -51,7 +52,7 @@ def main():
         return result
 
     for fixture in ("menagerie", "bcr", "ebim"):
-        result = run(["/usr/bin/python3", source / "tests/fetch_menagerie.py", "--manifest",
+        result = run([sys.executable, source / "tests/fetch_menagerie.py", "--manifest",
                       source / f"tests/fixtures/{fixture}.json", "--output", fixtures / fixture],
                      output / f"verify-{fixture}.log")
         if result["exit"]:
@@ -71,7 +72,7 @@ def main():
         stages = results["configurations"][configuration.lower()] = {}
         command = ["cmake", "-S", source, "-B", build, f"-DCMAKE_BUILD_TYPE={configuration}",
                    "-DBUILD_TESTING=ON", f"-DROMUJOCO_WEB_WHEEL={wheel}",
-                   "-DPython3_EXECUTABLE=/usr/bin/python3",
+                   f"-DPython3_EXECUTABLE={sys.executable}",
                    f"-DROMUJOCO_MENAGERIE_DIRECTORY={fixtures / 'menagerie'}",
                    f"-DROMUJOCO_BCR_DIRECTORY={fixtures / 'bcr'}",
                    f"-DROMUJOCO_EBIM_DIRECTORY={fixtures / 'ebim'}"] + cached_sources
@@ -91,7 +92,7 @@ def main():
         names = {test["name"] for test in inventory["tests"]}
         required = {"group_robot_fr3", "group_robot_g1", "group_robot_duo", "abi_contract",
                     "abi_exports", "span_contract", "header_negative", "native_web", "native_ui",
-                    "model_run_headless", "model_run_browser"}
+                    "model_run_headless", "model_run_browser", "mixed_consumer"}
         if not required <= names:
             raise RuntimeError(f"Missing required qualification tests: {required - names}")
         stages["ctest"] = run(["ctest", "--test-dir", build, "--output-on-failure"], build / "ctest.log")

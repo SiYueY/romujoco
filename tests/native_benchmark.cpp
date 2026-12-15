@@ -11,8 +11,9 @@
 #include "sync_helper.hpp"
 
 int main(int argc, char** argv) {
-  if (argc != 3 && argc != 4)
+  if (argc != 3 && argc != 4) {
     return 1;
+  }
   const std::string_view mode(argv[2]);
   const int step_count = argc == 4 ? std::stoi(argv[3]) : 160;
   if (step_count <= 0 || (mode != "every" && mode != "state" && mode != "cadence")) {
@@ -24,8 +25,9 @@ int main(int argc, char** argv) {
     std::cerr << error << '\n';
     return 1;
   }
-  if (simulation->model().nkey)
+  if (simulation->model().nkey) {
     simulation->reset(0);
+  }
   auto viewer =
       romujoco::viewer::SimulateViewer::attach(*simulation, "Native cadence benchmark", error);
   if (!viewer) {
@@ -41,8 +43,9 @@ int main(int argc, char** argv) {
   std::thread writer([&] {
     using Clock = std::chrono::steady_clock;
     const auto startup = Clock::now() + std::chrono::seconds(15);
-    while (!viewer->is_ready() && !done.load() && Clock::now() < startup)
+    while (!viewer->is_ready() && !done.load() && Clock::now() < startup) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
     if (!viewer->is_ready()) {
       failed.store(true);
       viewer->request_close();
@@ -65,10 +68,12 @@ int main(int argc, char** argv) {
         }
         samples.push_back(cost);
         sync_ms += cost;
-        if (cost > max_sync_ms)
+        if (cost > max_sync_ms) {
           max_sync_ms = cost;
-        if (change.ok)
+        }
+        if (change.ok) {
           simulation->forward();
+        }
         ++syncs;
         next_sync += .02;
       }
@@ -88,8 +93,9 @@ int main(int argc, char** argv) {
   done.store(true);
   writer.join();
   viewer.reset();
-  if (failed.load() || ((mode == "every" || mode == "state") && syncs != step_count))
+  if (failed.load() || ((mode == "every" || mode == "state") && syncs != step_count)) {
     return 1;
+  }
   if (samples.empty() || (mode == "cadence" && samples.size() < 2)) {
     return 1;
   }

@@ -8,8 +8,9 @@
 
 namespace {
 void check(bool value, const char* diagnostic) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(diagnostic);
+  }
 }
 std::vector<mjtNum> state(const romujoco::Simulation& simulation) {
   std::vector<mjtNum> values(mj_stateSize(&simulation.model(), mjSTATE_INTEGRATION));
@@ -19,8 +20,9 @@ std::vector<mjtNum> state(const romujoco::Simulation& simulation) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   std::string error;
   auto simulation = romujoco::Simulation::load(argv[1], error);
   check(bool(simulation), error.c_str());
@@ -46,8 +48,9 @@ int main(int argc, char** argv) {
   }
   simulation->data().qvel[0] = 1;
   const auto saved = state(*simulation);
-  for (int i = 0; i < 10; ++i)
+  for (int i = 0; i < 10; ++i) {
     simulation->step();
+  }
   simulation->forward();
   check(simulation->data().xpos[3] > 0, "Moved derived pose");
   mj_setState(&simulation->model(), &simulation->data(), saved.data(), mjSTATE_INTEGRATION);

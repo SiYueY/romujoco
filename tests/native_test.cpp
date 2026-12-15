@@ -11,8 +11,9 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 mjtNum sentinel_timer() {
   return 123;
@@ -20,8 +21,9 @@ mjtNum sentinel_timer() {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 3)
+  if (argc != 3) {
     return 1;
+  }
   using Native = romujoco::viewer::SimulateViewer;
   using Clock = std::chrono::steady_clock;
   static_assert(!std::is_default_constructible_v<Native>);
@@ -64,10 +66,12 @@ int main(int argc, char** argv) {
     // readiness wait; no blocking official Load/condition-variable wait exists.
     std::thread waiter([&] {
       const auto deadline = Clock::now() + std::chrono::milliseconds(20);
-      while (!native->is_ready() && Clock::now() < deadline)
+      while (!native->is_ready() && Clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
-      if (native->is_ready())
+      }
+      if (native->is_ready()) {
         failure.store(1);
+      }
       native->request_close();
     });
     waiter.join();
@@ -89,6 +93,8 @@ int main(int argc, char** argv) {
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         check(mjcb_time != sentinel_timer, "Readiness synchronizes official timer installation");
+        bool aliased = true;
+        check(!native->sync(aliased, aliased) && !aliased, "Aliased Sync output rejected");
         for (int i = 0; i < 20; ++i) {
           simulation->forward();
           const auto result = romujoco_test::sync(*native, i % 2 != 0);

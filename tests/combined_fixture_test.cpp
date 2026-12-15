@@ -16,8 +16,9 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 }  // namespace
 
@@ -25,11 +26,13 @@ void check(bool value, const char* message) {
 // the unchanged fixture. Models without a fixed camera/named site report that
 // boundary explicitly; the small observation fixture requires both modalities.
 int main(int argc, char** argv) {
-  if (argc != 3 && argc != 4)
+  if (argc != 3 && argc != 4) {
     return 1;
+  }
   try {
-    if (argc == 4)
+    if (argc == 4) {
       mj_loadPluginLibrary(argv[3]);
+    }
     std::string error;
     auto simulation = romujoco::Simulation::load(argv[1], error);
     check(bool(simulation), error.c_str());
@@ -45,8 +48,9 @@ int main(int argc, char** argv) {
       try {
         using Clock = std::chrono::steady_clock;
         const auto deadline = Clock::now() + std::chrono::seconds(30);
-        while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline)
+        while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline) {
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
         check(native->is_ready(), "Combined Native readiness");
         const auto& model = simulation->model();
         romujoco::viewer::WebViewer::Config config;
@@ -56,8 +60,9 @@ int main(int argc, char** argv) {
           check(!web && error.find("plugin") != std::string::npos,
                 "Fixed official WASM must diagnose unsupported native plugins");
           std::cout << "Web unavailable: " << error << '\n';
-        } else
+        } else {
           check(bool(web), error.c_str());
+        }
         std::unique_ptr<romujoco::viewer::CameraCapture> camera;
         int camera_id = -1;
         for (int id = 0; id < model.ncam && !camera; ++id) {
@@ -77,12 +82,14 @@ int main(int argc, char** argv) {
         std::unique_ptr<romujoco::Lidar> lidar;
         for (int id = 0; id < model.nsite && !lidar; ++id) {
           const auto* name = mj_id2name(&model, mjOBJ_SITE, id);
-          if (name)
+          if (name) {
             lidar = romujoco::Lidar::create(model, name, lidar_config, error);
+          }
         }
         if (!lidar) {
-          for (int id = 0; id < model.nsite; ++id)
+          for (int id = 0; id < model.nsite; ++id) {
             check(!mj_id2name(&model, mjOBJ_SITE, id), "Named site failed LiDAR creation");
+          }
           std::cout << "LiDAR inapplicable: unchanged fixture has no named site\n";
         }
         std::vector<unsigned char> rgb(3 * 64 * 64);
@@ -97,13 +104,15 @@ int main(int argc, char** argv) {
         for (int boundary = 0; boundary < 24; ++boundary) {
           const auto change = romujoco_test::sync(*native);
           check(!change.model_properties_changed, "No model edit in deterministic fixture run");
-          if (change.ok)
+          if (change.ok) {
             simulation->forward();
+          }
           if (boundary == 12) {
             simulation->reset();
             stepper.resync(*simulation);
-            if (web)
+            if (web) {
               check(web->refresh_model(error), error.c_str());
+            }
           }
           if (model.nbody > 1) {
             check(simulation->data().xfrc_applied[6] == 0, "Native clears old applied wrench");
@@ -145,8 +154,9 @@ int main(int argc, char** argv) {
             ++publications;
           }
         }
-        if (web)
+        if (web) {
           web->stop();
+        }
         // Writer-owned Camera contexts, Web network thread and scan workspace
         // all disappear before the UI returns and the global timer is restored.
       } catch (const std::exception& exception) {

@@ -11,6 +11,19 @@
 #include <utility>
 
 namespace romujoco {
+
+Actuator::Actuator(const mjModel& model, const mjData& data, int id) noexcept
+    : bound_data_(&data), id_(id) {
+  if (!(id >= 0 && id < model.nactuator)) {
+    std::abort();
+  }
+  ctrl_adr_ = model.actuator_ctrladr[id];
+  ctrl_count_ = model.actuator_ctrlnum[id];
+  act_adr_ = model.actuator_actadr[id];
+  act_count_ = model.actuator_actnum[id];
+  out_adr_ = model.actuator_outadr[id];
+  out_count_ = model.actuator_outnum[id];
+}
 namespace {
 using Range = std::pair<std::int64_t, std::int64_t>;
 

@@ -240,9 +240,10 @@ ActuatorGroup ModelInfo::bind_actuators(const JointGroup& joints) const {
     throw std::invalid_argument("JointGroup is bound to a different mjData");
   }
   std::vector<Actuator> result;
-  result.reserve(joints.joints_.size());
-  for (std::size_t i = 0; i < joints.joints_.size(); ++i) {
-    const Joint& joint = joints.joints_[i];
+  const auto resources = joints.joints();
+  result.reserve(resources.size());
+  for (std::size_t i = 0; i < resources.size(); ++i) {
+    const Joint& joint = resources[i];
     if (joint.type() != mjJNT_HINGE && joint.type() != mjJNT_SLIDE) {
       throw std::invalid_argument("Joint at index " + std::to_string(i) + " (id " +
                                   std::to_string(joint.id()) +

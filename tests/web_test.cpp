@@ -22,8 +22,9 @@ std::atomic_size_t failed_allocation_size{0};
 std::atomic_int allocation_failures{0};
 
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 struct Socket {
   int descriptor = socket(AF_INET, SOCK_STREAM, 0);
@@ -67,8 +68,9 @@ std::string get(std::uint16_t port, const std::string& path, const std::string& 
   for (;;) {
     auto count = recv(socket.descriptor, buffer, sizeof(buffer), 0);
     check(count >= 0, "HTTP read timeout/error");
-    if (!count)
+    if (!count) {
       break;
+    }
     response.append(buffer, static_cast<std::size_t>(count));
   }
   return response;
@@ -141,9 +143,10 @@ int main(int argc, char** argv) {
   check(bool(simulation), error.c_str());
   Web::Config config;
   config.port = free_port();
-  if (std::string(argv[2]) != "-")
+  if (std::string(argv[2]) != "-") {
     config.assets_directory = argv[2];
-  auto reject = [&](Web::Config bad) {
+  }
+  auto reject = [&](const Web::Config& bad) {
     error = "stale";
     auto web = Web::start(*simulation, bad, error);
     check(!web && !error.empty() && error != "stale", "invalid config accepted or no diagnostic");

@@ -37,8 +37,13 @@ jobs:
       - name: System dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-11 g++-11 libglfw3-dev libegl1-mesa-dev libgl-dev libopengl-dev libx11-dev libgl1-mesa-dri zlib1g-dev python3-websockets python3-pil xvfb xauth imagemagick
+          sudo apt-get install -y gcc-11 g++-11 libglfw3-dev libegl1-mesa-dev libgl-dev libopengl-dev libx11-dev libgl1-mesa-dri zlib1g-dev python3-venv clang-format-14 clang-tidy-14 xvfb xauth imagemagick
           google-chrome --version
+      - name: Pinned Python test environment
+        run: |
+          /usr/bin/python3 -m venv "$RUNNER_TEMP/romujoco-test-python"
+          "$RUNNER_TEMP/romujoco-test-python/bin/pip" install -r tests/requirements.txt
+          "$RUNNER_TEMP/romujoco-test-python/bin/python" -c 'import sys, websockets, PIL; from websockets.exceptions import InvalidStatus; print(sys.version, websockets.__version__, PIL.__version__)'
       - name: Verified real-model fixtures
         run: |
           for fixture in menagerie bcr ebim; do
@@ -48,12 +53,16 @@ jobs:
       - name: Configure and build
         run: |
           cmake -S . -B build/ci -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DBUILD_TESTING=ON \
-            -DPython3_EXECUTABLE=/usr/bin/python3 \
+            -DPython3_EXECUTABLE="$RUNNER_TEMP/romujoco-test-python/bin/python" \
             -DROMUJOCO_MENAGERIE_DIRECTORY="$PWD/.ci-fixtures/menagerie" \
             -DROMUJOCO_BCR_DIRECTORY="$PWD/.ci-fixtures/bcr" \
             -DROMUJOCO_EBIM_DIRECTORY="$PWD/.ci-fixtures/ebim" \
             -DROMUJOCO_MFR3DUO_MODEL="$PWD/.ci-fixtures/mfr3duo/mjcf/scene.xml"
           cmake --build build/ci --parallel 2
+      - name: Strict owned-code quality
+        if: matrix.config == 'Release'
+        run: |
+          cmake --build build/ci --target format-check tidy-check
       - name: Required test inventory and regression
         run: |
           ctest --test-dir build/ci --show-only=json-v1 > build/ci/test-inventory.json
@@ -61,10 +70,11 @@ jobs:
           import json
           tests = {t["name"] for t in json.load(open("build/ci/test-inventory.json"))["tests"]}
           required = {"group_robot_fr3", "group_robot_g1", "group_robot_duo",
-                      "abi_contract", "abi_exports", "span_contract", "header_negative",
+                      "abi_contract", "abi_exports", "span_contract", "header_negative", "mixed_consumer",
                       "native_web", "native_ui", "model_run_headless", "model_run_browser",
                       "lidar_bcr", "web_browsers_g1", "web_browsers_fr3", "web_browsers_bcr"}
-          assert required <= tests, required - tests
+          if not required <= tests or len(tests) < 88:
+              raise RuntimeError(f"Missing tests: {required - tests}, inventory={len(tests)}")
           print(len(tests), "registered tests")
           PY
           ctest --test-dir build/ci --output-on-failure -j1

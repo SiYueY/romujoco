@@ -12,8 +12,9 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 std::unique_ptr<romujoco::Simulation> make(const std::string& xml) {
   char diagnostic[2048]{};
@@ -39,9 +40,8 @@ void rejects_name(Function bind) {
     check(rejected, "Name convenience must reject invalid name");
   }
 }
-#ifndef NDEBUG
 template <class Function>
-void asserts_in_child(Function access) {
+void rejects_in_child(Function access) {
   const pid_t pid = fork();
   check(pid >= 0, "fork");
   if (pid == 0) {
@@ -52,9 +52,9 @@ void asserts_in_child(Function access) {
   }
   int status = 0;
   check(waitpid(pid, &status, 0) == pid, "waitpid");
-  check(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, "Expected Debug identity/id assertion");
+  check(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT,
+        "Expected fail-fast identity/id contract");
 }
-#endif
 }  // namespace
 
 int main() {
@@ -109,14 +109,12 @@ int main() {
   check(independent.joint("joint").qpos(*other)[0] == .75 &&
             info.joint("joint").qpos(simulation->data())[0] == 0,
         "Independent data rebind");
-#ifndef NDEBUG
-  asserts_in_child([&] { info.joint("joint").qpos(*other); });
-  asserts_in_child([&] { info.actuator("actuator").ctrl(*other); });
-  asserts_in_child([&] { info.body("body").xpos(*other); });
-  asserts_in_child([&] { info.site("site").xpos(*other); });
-  asserts_in_child([&] { info.camera("camera").xpos(*other); });
-  asserts_in_child([&] { info.joint(-1); });
-#endif
+  rejects_in_child([&] { info.joint("joint").qpos(*other); });
+  rejects_in_child([&] { info.actuator("actuator").ctrl(*other); });
+  rejects_in_child([&] { info.body("body").xpos(*other); });
+  rejects_in_child([&] { info.site("site").xpos(*other); });
+  rejects_in_child([&] { info.camera("camera").xpos(*other); });
+  rejects_in_child([&] { info.joint(-1); });
   const auto sensors = [](int dimension) {
     return std::string("<mujoco><sensor><user name='first' dim='") + std::to_string(dimension) +
            "'/><user name='second' dim='1'/></sensor></mujoco>";
@@ -130,8 +128,6 @@ int main() {
   check(narrow->model_info().sensor("first").sensordata(narrow->data()).size() == 1 &&
             wide->model_info().sensor("first").sensordata(wide->data()).size() == 3,
         "Actual bound layout");
-#ifndef NDEBUG
-  asserts_in_child([&] { narrow->model_info().sensor("second").sensordata(wide->data()); });
-#endif
+  rejects_in_child([&] { narrow->model_info().sensor("second").sensordata(wide->data()); });
   std::cout << "ModelInfo lookup, typed binding, independent data and exact identity PASS\n";
 }

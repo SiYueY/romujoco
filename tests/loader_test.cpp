@@ -13,12 +13,14 @@ namespace {
 namespace fs = std::filesystem;
 std::vector<std::string> warnings;
 void capture_log(const mjLogMessage* message) {
-  if (message->level == mjLOG_WARNING)
+  if (message->level == mjLOG_WARNING) {
     warnings.emplace_back(message->subject);
+  }
 }
 void check(bool value, const std::string& message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 void write(const fs::path& path, const std::string& text) {
   std::ofstream stream(path, std::ios::binary);
@@ -34,8 +36,9 @@ struct LogScope {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   LogScope logging;
   const fs::path directory = fs::absolute(argv[1]);
   fs::create_directories(directory);

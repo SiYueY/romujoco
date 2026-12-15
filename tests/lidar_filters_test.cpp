@@ -12,18 +12,21 @@ namespace {
 bool track_allocations = false;
 std::size_t allocations = 0;
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 void near(mjtNum a, mjtNum b) {
   check(std::abs(a - b) < 1e-10, "wrong distance");
 }
 }  // namespace
 void* operator new(std::size_t size) {
-  if (track_allocations)
+  if (track_allocations) {
     ++allocations;
-  if (auto* value = std::malloc(size ? size : 1))
+  }
+  if (auto* value = std::malloc(size ? size : 1)) {
     return value;
+  }
   throw std::bad_alloc();
 }
 void operator delete(void* value) noexcept {
@@ -113,8 +116,9 @@ int main() {
     allocations = 0;
     track_allocations = true;
     bool success = true;
-    for (int i = 0; i < 100; ++i)
+    for (int i = 0; i < 100; ++i) {
       success = lidar->scan(sim->data(), many_ranges, info, many_ids) && success;
+    }
     track_allocations = false;
     check(success && allocations == 0, "SDK scan heap allocation");
     check(sim->data().pstack == 0, "native scratch not released");

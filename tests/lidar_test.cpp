@@ -10,8 +10,9 @@
 
 namespace {
 void check(bool condition, const char* message) {
-  if (!condition)
+  if (!condition) {
     throw std::runtime_error(message);
+  }
 }
 void near(mjtNum actual, mjtNum expected) {
   check(std::abs(actual - expected) < 1e-10, "unexpected numeric value");

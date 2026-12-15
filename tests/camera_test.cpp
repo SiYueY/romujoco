@@ -14,16 +14,18 @@
 
 namespace {
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 using Config = romujoco::viewer::CameraConfig;
 using Frame = romujoco::viewer::CameraFrame;
 using Info = romujoco::viewer::CameraFrameInfo;
 }  // namespace
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   try {
     std::string error;
     auto sim = romujoco::Simulation::load(argv[1], error);

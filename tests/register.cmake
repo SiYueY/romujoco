@@ -20,14 +20,12 @@ set_tests_properties(web_plugin native_plugin PROPERTIES TIMEOUT 40)
 add_executable(web_model_host tests/web_model_host.cpp)
 target_link_libraries(web_model_host PRIVATE romujoco::viewer)
 target_compile_options(web_model_host PRIVATE -Wall -Wextra -Werror)
-find_package(Python3 COMPONENTS Interpreter QUIET)
-if(NOT Python3_Interpreter_FOUND)
-  set(Python3_EXECUTABLE "python3-NOTFOUND")
-  message(STATUS "Python integration tests unavailable until Python3 is installed")
-endif()
-execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import websockets" RESULT_VARIABLE web_python_status)
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+execute_process(COMMAND "${Python3_EXECUTABLE}" -c
+  "import websockets, PIL; from websockets.exceptions import InvalidStatus; import sys; sys.exit(1) if not (__debug__ and websockets.__version__ == '16.0' and PIL.__version__ == '9.0.1') else None; print(websockets.__version__, PIL.__version__)"
+  RESULT_VARIABLE web_python_status)
 if(NOT web_python_status EQUAL 0)
-  message(STATUS "Web protocol qualification requires Python websockets; tests will fail until installed")
+  message(FATAL_ERROR "Install tests/requirements.txt in a private environment and set Python3_EXECUTABLE")
 endif()
 add_test(NAME web_model_reference COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_model_test.py"
   --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml"
@@ -65,11 +63,7 @@ add_test(NAME web_visual COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE
   --host $<TARGET_FILE:web_model_host> --model "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/web_command.xml"
   --assets "${ROMUJOCO_WEB_DIRECTORY}" --output "${CMAKE_CURRENT_BINARY_DIR}/web-visual")
 set_tests_properties(web_visual PROPERTIES TIMEOUT 90)
-find_program(WEB_CHROME google-chrome)
-execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from PIL import Image" RESULT_VARIABLE web_image_status)
-if(NOT web_image_status EQUAL 0)
-  message(STATUS "Browser qualification requires Python Pillow; tests will fail until installed")
-endif()
+find_program(WEB_CHROME google-chrome REQUIRED)
 if(ROMUJOCO_MENAGERIE_DIRECTORY OR ROMUJOCO_BCR_DIRECTORY)
   if(ROMUJOCO_MENAGERIE_DIRECTORY)
     add_test(NAME web_browsers_g1 COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/web_browser_test.py"
@@ -381,16 +375,7 @@ add_test(NAME realtime COMMAND realtime "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtu
 
 add_test(NAME model_plugin COMMAND romujoco-model inspect
   "${CMAKE_CURRENT_SOURCE_DIR}/third_party/mujoco/model/plugin/elasticity/cable.xml")
-get_property(registered DIRECTORY PROPERTY TESTS)
-foreach(test IN LISTS registered)
-  if(test MATCHES "^(web_ui|web_visual|web_browsers|g1_web|g1_multi)")
-    set_tests_properties(${test} PROPERTIES LABELS browser)
-  elseif(test MATCHES "^(web_|native_|camera_|combined_|robot_|g1_|model_|lidar_|resource_provider)")
-    set_tests_properties(${test} PROPERTIES LABELS integration)
-  else()
-    set_tests_properties(${test} PROPERTIES LABELS unit)
-  endif()
-endforeach()
+
 
 add_executable(group_robot_test tests/group_robot_test.cpp example/unitree_g1/controller.cpp)
 target_link_libraries(group_robot_test PRIVATE romujoco::viewer)
@@ -440,3 +425,22 @@ target_compile_options(abi_contract PRIVATE -Wall -Wextra -Werror)
 add_test(NAME abi_contract COMMAND abi_contract)
 add_test(NAME abi_exports COMMAND "${Python3_EXECUTABLE}"
   "${CMAKE_CURRENT_SOURCE_DIR}/tests/abi/check_exports.py" $<TARGET_FILE_DIR:romujoco>)
+
+get_property(registered DIRECTORY PROPERTY TESTS)
+foreach(test IN LISTS registered)
+  if(test MATCHES "^(web_ui|web_visual|web_browsers|g1_web|g1_multi)")
+    set_tests_properties(${test} PROPERTIES LABELS browser)
+  elseif(test MATCHES "^(web_|native_|camera_|combined_|robot_|g1_|model_|lidar_|resource_provider)")
+    set_tests_properties(${test} PROPERTIES LABELS integration)
+  else()
+    set_tests_properties(${test} PROPERTIES LABELS unit)
+  endif()
+endforeach()
+
+add_executable(mixed_consumer tests/mixed/main.cpp tests/mixed/debug.cpp tests/mixed/release.cpp)
+target_link_libraries(mixed_consumer PRIVATE romujoco::romujoco)
+target_compile_options(mixed_consumer PRIVATE -Wall -Wextra -Werror)
+set_source_files_properties(tests/mixed/debug.cpp PROPERTIES COMPILE_OPTIONS "-UNDEBUG")
+set_source_files_properties(tests/mixed/release.cpp PROPERTIES COMPILE_OPTIONS "-DNDEBUG")
+add_test(NAME mixed_consumer COMMAND mixed_consumer "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/slide.xml")
+set_tests_properties(mixed_consumer PROPERTIES LABELS unit)

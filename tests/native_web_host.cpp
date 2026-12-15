@@ -24,8 +24,9 @@
 
 namespace {
 void check(bool value, const std::string& message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 mjtNum timer() {
   return 123;
@@ -43,12 +44,14 @@ void key(Display* display, Window window, KeySym symbol, unsigned int modifiers 
     event.type = press ? KeyPress : KeyRelease;
     XSendEvent(display, window, True, press ? KeyPressMask : KeyReleaseMask, &event);
   };
-  if (modifiers & Mod1Mask)
+  if (modifiers & Mod1Mask) {
     emit(XK_Alt_L, true, 0);
+  }
   emit(symbol, true, modifiers);
   emit(symbol, false, modifiers);
-  if (modifiers & Mod1Mask)
+  if (modifiers & Mod1Mask) {
     emit(XK_Alt_L, false, modifiers);
+  }
   XFlush(display);
 }
 void click(Display* display, Window window, int x, int y) {
@@ -118,8 +121,9 @@ int main(int argc, char** argv) {
   };
   const auto sync = [&] {
     model_changed = reset_changed = false;
-    if (!native)
+    if (!native) {
       return;
+    }
     const auto previous_force = simulation->data().xfrc_applied[6];
     const auto previous_time = simulation->time();
     const auto previous_timestep = simulation->model().opt.timestep;
@@ -127,8 +131,9 @@ int main(int argc, char** argv) {
     const auto changed = romujoco_test::sync(*native, false);
     ++syncs;
     force_cleared = previous_force != 0 && simulation->data().xfrc_applied[6] == 0;
-    if (changed.ok)
+    if (changed.ok) {
       simulation->forward();
+    }
     reset_changed = changed.state_reset || simulation->time() != previous_time ||
                     simulation->model().opt.timestep != previous_timestep;
     model_changed = changed.model_properties_changed;
@@ -159,18 +164,21 @@ int main(int argc, char** argv) {
     }
     if (line == "native_reset" || line == "native_timestep") {
       check(native && display, "Native UI must be active");
-      if (line == "native_reset")
+      if (line == "native_reset") {
         key(display, xid, XK_BackSpace);
-      else {
-        for (KeySym symbol : {XK_f, XK_o, XK_s, XK_p})
+      } else {
+        for (KeySym symbol : {XK_f, XK_o, XK_s, XK_p}) {
           key(display, xid, symbol, Mod1Mask);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
         click(display, xid, 180, 341);
         key(display, xid, XK_End);
-        for (int i = 0; i < 8; ++i)
+        for (int i = 0; i < 8; ++i) {
           key(display, xid, XK_BackSpace);
-        for (KeySym symbol : {XK_0, XK_period, XK_0, XK_0, XK_4})
+        }
+        for (KeySym symbol : {XK_0, XK_period, XK_0, XK_0, XK_4}) {
           key(display, xid, symbol);
+        }
         key(display, xid, XK_Return);
       }
       const auto deadline = Clock::now() + std::chrono::seconds(3);
@@ -185,9 +193,9 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
       }
       check(seen, "Actual Native UI edit must be consumed by Sync");
-    } else if (line == "web_stop")
+    } else if (line == "web_stop") {
       web->stop();
-    else if (line == "boundary" || line == "step") {
+    } else if (line == "boundary" || line == "step") {
       sync();
       if (line == "step") {
         stepper.pause();
@@ -195,10 +203,12 @@ int main(int argc, char** argv) {
         advance();
       } else {
         const auto request = web->poll_control();
-        if (request.run == Web::RunIntent::kRun)
+        if (request.run == Web::RunIntent::kRun) {
           stepper.resume();
-        if (request.run == Web::RunIntent::kPause)
+        }
+        if (request.run == Web::RunIntent::kPause) {
           stepper.pause();
+        }
         if (request.event == Web::Event::kReset) {
           simulation->reset();
           stepper.resync(*simulation);
@@ -208,15 +218,18 @@ int main(int argc, char** argv) {
             stepper.pause();
             stepper.request_single_step();
           }
-          if (stepper.step_due(*simulation))
+          if (stepper.step_due(*simulation)) {
             advance();
+          }
         }
       }
-    } else
+    } else {
       check(line == "status" || line == "publish", "Known test command");
+    }
     simulation->forward();
-    if (web->state() == Web::State::kRunning)
+    if (web->state() == Web::State::kRunning) {
       check(web->publish(), "Web publication");
+    }
     status();
     return true;
   };
@@ -224,8 +237,9 @@ int main(int argc, char** argv) {
     Display* display = nullptr;
     try {
       const auto deadline = Clock::now() + std::chrono::seconds(15);
-      while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline)
+      while (!native->is_ready() && !ui_done.load() && Clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
       check(native->is_ready(), "Native readiness");
       display = XOpenDisplay(nullptr);
       check(display, "Actual X11 event connection");
@@ -234,18 +248,21 @@ int main(int argc, char** argv) {
         pollfd input{STDIN_FILENO, POLLIN, 0};
         const auto result = poll(&input, 1, 50);
         check(result >= 0, "stdin poll");
-        if (!result)
+        if (!result) {
           continue;
+        }
         std::string line;
-        if (!std::getline(std::cin, line) || !command(line, display))
+        if (!std::getline(std::cin, line) || !command(line, display)) {
           break;
+        }
       }
     } catch (const std::exception& exception) {
       std::cerr << exception.what() << '\n';
       failure.store(1);
     }
-    if (display)
+    if (display) {
       XCloseDisplay(display);
+    }
     native->request_close();
   });
   try {
@@ -260,13 +277,17 @@ int main(int argc, char** argv) {
   writer.join();
   native.reset();  // No concurrent MuJoCo calls while restoring global timer.
   if (!failure.load()) {
-    if (finish)
+    if (finish) {
       web->stop();
+    }
     status();  // Response to native_close/stop after completed ownership transfer.
-    if (!finish)
-      for (std::string line; std::getline(std::cin, line);)
-        if (!command(line, nullptr))
+    if (!finish) {
+      for (std::string line; std::getline(std::cin, line);) {
+        if (!command(line, nullptr)) {
           break;
+        }
+      }
+    }
   }
   web->stop();
   check(mjcb_time == timer, "Native restored the original timer while Web survived");

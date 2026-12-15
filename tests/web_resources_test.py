@@ -85,6 +85,8 @@ async def exercise(args):
                     next_read = time.monotonic() if time.monotonic() - started >= 31 else next_read + 1
                 await asyncio.sleep(.03)
             assert eof_at is not None and 29 <= eof_at <= 35 and received < model_bytes, (eof_at, received)
+            if task.done():
+                task.result()  # Surface the actual transport/dependency failure.
             assert frames > 300 and not task.done(), ("Healthy viewer stalled", frames)
             # All aborted/expired transfers have released their slots.
             after = host.page()

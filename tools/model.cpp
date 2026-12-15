@@ -2,6 +2,7 @@
 
 #include "initial_state.hpp"
 #include "model_load.hpp"
+#include "plugin_directory.hpp"
 
 #include <unistd.h>
 #include <cerrno>
@@ -262,14 +263,7 @@ int main(int argc, char** argv) {
       error("MuJoCo header/runtime 3.17.0 required");
       return 1;
     }
-    // Resolve from our executable, never from the working directory.
-    const auto directory = std::filesystem::canonical("/proc/self/exe").parent_path() /
-                           ROMUJOCO_PLUGIN_INSTALL_RELATIVE;
-    if (!std::filesystem::is_directory(directory)) {
-      error("Bundled MuJoCo plugin directory missing: " + directory.string());
-      return 1;
-    }
-    mj_loadAllPluginLibraries(directory.c_str(), nullptr);
+    romujoco::tool::load_bundled_plugins();
     Input input;
     if (!load(argv[2], input)) {
       return 1;

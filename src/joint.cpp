@@ -8,6 +8,18 @@
 
 namespace romujoco {
 
+Joint::Joint(const mjModel& model, const mjData& data, int id) noexcept
+    : bound_data_(&data), id_(id) {
+  if (!(id >= 0 && id < model.njnt)) {
+    std::abort();
+  }
+  type_ = model.jnt_type[id];
+  qpos_adr_ = model.jnt_qposadr[id];
+  dof_adr_ = model.jnt_dofadr[id];
+  qpos_count_ = type_ == mjJNT_FREE ? 7 : type_ == mjJNT_BALL ? 4 : 1;
+  dof_count_ = type_ == mjJNT_FREE ? 6 : type_ == mjJNT_BALL ? 3 : 1;
+}
+
 JointGroup::JointGroup(const mjModel& model, const mjData& data, std::vector<Joint>&& joints)
     : data_(&data), joints_(std::move(joints)) {
   for (std::size_t i = 0; i < joints_.size(); ++i) {

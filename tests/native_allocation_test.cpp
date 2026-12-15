@@ -10,8 +10,9 @@ namespace {
 int allocations_until_failure = -1;
 bool glfw_initialized_at_failure = false;
 void check(bool value, const char* message) {
-  if (!value)
+  if (!value) {
     throw std::runtime_error(message);
+  }
 }
 mjtNum sentinel_timer() {
   return 123;
@@ -26,8 +27,9 @@ void* operator new(std::size_t size) {
     glfw_initialized_at_failure = glfwGetError(nullptr) == GLFW_NO_ERROR;
     throw std::bad_alloc();
   }
-  if (auto* pointer = std::malloc(size ? size : 1))
+  if (auto* pointer = std::malloc(size ? size : 1)) {
     return pointer;
+  }
   throw std::bad_alloc();
 }
 void operator delete(void* pointer) noexcept {
@@ -63,8 +65,9 @@ void operator delete[](void* pointer, const std::nothrow_t&) noexcept {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 2)
+  if (argc != 2) {
     return 1;
+  }
   try {
     std::string error;
     auto simulation = romujoco::Simulation::load(argv[1], error);

@@ -34,6 +34,9 @@ struct CameraFrame {
 
 // Borrows a compiled model; create/capture/destroy on the same thread.
 // Fresh, correctly paired data and output buffers are exclusively caller-owned.
+// Model and data must remain live and topology unchanged. Frames, all output
+// spans, native arrays and internal workspace must not overlap; view storage
+// must remain valid throughout capture.
 // Recreate after model rendering-resource/projection/visual-parameter changes.
 // SDK EGL displays must not be shared with uncoordinated external owners.
 // EGL context/surfaces/API are restored; same-thread GLX interop is unsupported.

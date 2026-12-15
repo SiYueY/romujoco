@@ -6,8 +6,9 @@
 // Raw system-GLFW baseline for attributing external driver diagnostics.
 // No RoMuJoCo or MuJoCo objects participate.
 int main(int argc, char** argv) {
-  if (argc != 2 || !glfwInit())
+  if (argc != 2 || !glfwInit()) {
     return 1;
+  }
   GLFWwindow* window = glfwCreateWindow(320, 240, "Raw GLFW baseline", nullptr, nullptr);
   if (!window) {
     glfwTerminate();
