@@ -37,8 +37,9 @@ jobs:
       - name: System dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-11 g++-11 libglfw3-dev libegl1-mesa-dev libgl-dev libopengl-dev libx11-dev libgl1-mesa-dri zlib1g-dev python3-venv clang-format-14 clang-tidy-14 xvfb xauth imagemagick
+          sudo apt-get install -y gcc-11 g++-11 libglfw3-dev libegl1-mesa-dev libgl-dev libopengl-dev libx11-dev libgl1-mesa-dri zlib1g-dev python3-venv clang-format-14 clang-tidy-14 xvfb xauth imagemagick x11-utils
           google-chrome --version
+          command -v xwininfo
       - name: Pinned Python test environment
         run: |
           /usr/bin/python3 -m venv "$RUNNER_TEMP/romujoco-test-python"
