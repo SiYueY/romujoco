@@ -1,0 +1,17 @@
+<mujoco>
+  <option gravity="0 0 0" timestep=".01"/>
+  <worldbody>
+    <body name="moving"><joint name="slide" type="slide" axis="1 0 0"/>
+      <geom size=".1"/><site name="site" pos="0 .2 0"/>
+      <camera name="camera" pos="0 0 .3"/>
+    </body>
+    <body name="mocap" mocap="true" pos="1 2 3"><geom size=".01"/></body>
+  </worldbody>
+  <sensor>
+    <jointpos name="current" joint="slide"/>
+    <framepos name="position" objtype="site" objname="site"/>
+    <jointpos name="delayed" joint="slide" delay=".02" nsample="5"/>
+    <jointpos name="history" joint="slide" nsample="5" interp="linear"/>
+    <jointpos name="interval" joint="slide" interval=".02 0" nsample="5"/>
+  </sensor>
+</mujoco>

@@ -1,0 +1,10 @@
+<mujoco>
+  <visual><global offwidth="128" offheight="80"/><map znear=".01" zfar="50"/></visual>
+  <statistic extent="1"/>
+  <worldbody>
+    <camera name="perspective" pos="0 0 3" fovy="45"/>
+    <camera name="orthographic" pos="0 0 3" projection="orthographic" fovy="4"/>
+    <light pos="0 0 4"/>
+    <geom name="sphere" size=".5" rgba="1 .1 .1 1"/>
+  </worldbody>
+</mujoco>

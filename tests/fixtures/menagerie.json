@@ -1,0 +1,665 @@
+{
+  "repository": "https://github.com/google-deepmind/mujoco_menagerie",
+  "commit": "79a68d43c43bf2a2b281495be4c0fe7759506db2",
+  "entries": [
+    "unitree_g1/scene.xml",
+    "franka_fr3_v2/scene.xml"
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "git_blob": "f920be0c1eb8b8378961a750b9594b2476f3deac",
+      "sha256": "bd2cacba14b5cb637068dad45cd0bc88bddb0c94c6ed094665befcb791686ba3"
+    },
+    {
+      "path": "franka_fr3_v2/CHANGELOG.md",
+      "git_blob": "9f3edf9ad9d04271ca613a1e457c51c3888b0432",
+      "sha256": "2a39de94f0b6ef27ea60fdf4218ba9c7072f418bfda0b6385c57043e6d149621"
+    },
+    {
+      "path": "franka_fr3_v2/LICENSE",
+      "git_blob": "70085758329f636fdc051e926e388f3a1bc86ff2",
+      "sha256": "dfd859612d5c4456a69764007139b84e314bb86322aa0d3c430631f48c00a06a"
+    },
+    {
+      "path": "franka_fr3_v2/README.md",
+      "git_blob": "d8aaf5189ad2bf757f55edd56cc3325477d0c2bf",
+      "sha256": "3254d28c5a4952691e4b3b19bc14e956a3b312c5ef7bdf740ee90d1b93f3930f"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0.obj",
+      "git_blob": "6afb35df56218ca028cef432e86f2433574de8f5",
+      "sha256": "d5e7b5b9f934398365cae2ec23210b95699ea2551b254d06430cc3bad715ca75"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0.stl",
+      "git_blob": "fccf0eb963a169c1ceba7e95f1fe32b31ef8246b",
+      "sha256": "b15c1ad04c251323e010641599d539d2569f91299195a90a7be1fd3ef501d093"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_0.obj",
+      "git_blob": "70566b4203bf5800223b47de798bf6b5c2d2f0d8",
+      "sha256": "d89ef63c0532a07abf59a272b5fa8910964c8f7d43ae84ce129cdb79aeb89b32"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_1.obj",
+      "git_blob": "f7b0a5007b29d9e949a461700bba2de84688b50c",
+      "sha256": "271b053e1d64dd4b013ff682cbdd5aed0516f3f295a897c2a0877b3bea7f0a7c"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_2.obj",
+      "git_blob": "45b1a12247245845638c2bc291833a661c3277f8",
+      "sha256": "7d382f1784d0fde53cc263ac11cbbcf83a22226a1c2d8553b29e71cf0247c7a8"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_3.obj",
+      "git_blob": "3241a954ad1e51f2665dc4f50e4ae2189329ffb7",
+      "sha256": "a217ed1b8f579c2574b4893de8e083a77c5c44fcd47666114cbadb0ea9b4dad1"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_4.obj",
+      "git_blob": "1095388adcea9e1edd2448740fa6be0a9d7ea4d1",
+      "sha256": "40e062aac7fcce658f5b1d8b1713adf061488440853d258c5d0988bbbd781781"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link0_5.obj",
+      "git_blob": "1e40718f6d00a07670ee4f49e080f53fbb4d8eea",
+      "sha256": "aee56f08667dee320314d7a0d2c724b398d7b58b1e49de4687a7967a397cf62e"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1.obj",
+      "git_blob": "36ecc1ff64287edc1ae0c1c8f1ef911ffd6c0aab",
+      "sha256": "7116fd06d22f0a8e1f5a0e2a16d95f190396dc5ce388da5fee6987bde4a178be"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1.stl",
+      "git_blob": "a2dd0a241a3855a10eacae5264e4f0775f4601bc",
+      "sha256": "7205ad2ebf6d2ad1755e13d0e9d56eaa66c5e534266ab6c0e54decde43d0cd89"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1_0.obj",
+      "git_blob": "cbb2916530f0fecc2623f7ce73c703c44dbd11c7",
+      "sha256": "063f38e2d118196a409d2dbe759db45573770f3f38252744c73c4fb4f295324d"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1_1.obj",
+      "git_blob": "f3ac27301b83f68723fa93fa7a488a4ef5ac4daf",
+      "sha256": "c3be81a6d2d2f7d095872baaa7f94824b00f828be0da088d2cb6d58bf0d8ae32"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1_2.obj",
+      "git_blob": "5b4a25d81310436e62acae895525d819caa49ff0",
+      "sha256": "f238bb5866e1fb65c39fa936c1eb9ac078995f2a379f722c3de72d234b463cb0"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link1_3.obj",
+      "git_blob": "617fdcfffd499cb8dad5d8468edc934d442e2633",
+      "sha256": "748764d63fcabac82621dc13749a899f3a3dcfa2a14cdb220206f3b8f50c471d"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2.obj",
+      "git_blob": "2e2a844b05c4a1b515b7c46ddba3d4878769ca52",
+      "sha256": "09cfffe7fb79b694461a1e4285d4e237a700cf3b5cb9ace59d2651ce9d9637bf"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2.stl",
+      "git_blob": "cd9350a822674a850f207e113f82900c306e2aed",
+      "sha256": "633d6ecf3aaffc78cb2e1682885ef2a1b3fd53e54dfa5df08da1cda9d719e52b"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2_0.obj",
+      "git_blob": "580665b8890d8d1ef157ad13215f3436ac08abbe",
+      "sha256": "afc24ad4e7489a90703229306aacf4fe3b9927a6fffa61430f4b8402790d8f2a"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2_1.obj",
+      "git_blob": "3749b1561fb3e9f5097f102bb55bacb995ced38d",
+      "sha256": "a519ba8901d03ab9c6ad63a3c6ee8f7621fd35277a3f4b343cb64b7b9495a6eb"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2_2.obj",
+      "git_blob": "002d28c12bdc20c24169d5596675d9bc968ab61c",
+      "sha256": "359651a0b8f46a5857bc06fdd0dc0e519adc07ec32b63c535630c71630fda853"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link2_3.obj",
+      "git_blob": "06ad89985a07922a8085288345a045d783835f4f",
+      "sha256": "ce762421d2f3cf7f0296eaf98f4046f63810bec55261abcd345fd9bc8373744e"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3.obj",
+      "git_blob": "1d559d81f760c96823ac919d94a021df7a4d2476",
+      "sha256": "8266e318c0a6c6b09b5b90f872056227ee987c22be511becb803f616622a6ade"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3.stl",
+      "git_blob": "297ce2c75f92faceea8558905db2712e2962a7be",
+      "sha256": "f3d7b5c02d088fbd9b6be771c678132d957ca509c306058f1c14b6fbb6dfc119"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3_0.obj",
+      "git_blob": "64a2de3161e033d4a82454e3b069dd50b91a9bee",
+      "sha256": "aa4654f32b12104116ada9e2154a3735a32c69c88c5a61e9ac9a0238423e6177"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3_1.obj",
+      "git_blob": "0bd2cde255305dbc22db50e891611fa7069f17d9",
+      "sha256": "a1053c6a04d7825148e50542f7faa92a811c7b5332e6061f1f57a3dd8e403126"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3_2.obj",
+      "git_blob": "31ad84ed45eb29aeb196481feee5e1c8b45f4f19",
+      "sha256": "f7d27332afc5c165bfa1d6e2c019ef7f1ef25cef82db2ae79041f34afc96965c"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link3_3.obj",
+      "git_blob": "70f5ebba30a44104f2e8adfea95b0fc44b8ab2c0",
+      "sha256": "a2528c7a4cac4aa7f30634f79657b213b0341d433e8d7902d492c73d662799b6"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4.obj",
+      "git_blob": "d1e3d79edb3121f98916bbcacc2d922e27e7e7b0",
+      "sha256": "7aea02bb062357e935394a341cf562d1019a2faf4557d2922a039e64ca8e214b"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4.stl",
+      "git_blob": "90881d366068e06d1f7fd3d8035b2aab239e6158",
+      "sha256": "501b122a84a96217c7d4246d2bfb72b3a65907ca8d908fbe3c11887f06beaa8b"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4_0.obj",
+      "git_blob": "77451a83c740357c0b631879864a99b67b74ba12",
+      "sha256": "1ca6b0711ddf7e51780aa217edccc849c843a8a8a42f273032b9c953d2661dde"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4_1.obj",
+      "git_blob": "9fcee71b290cc74bcae16ba92c0fe0ceb5f3e468",
+      "sha256": "005d4b16d8997876c2c6bb559f8df93cffcaead561545cebd0283b23484b8018"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4_2.obj",
+      "git_blob": "381fa5157a82fce2f7a0c78914439c8d64f01b63",
+      "sha256": "cbe880164d721618ed8cd2de4075dacd65ded3859c9b3a024b5466e43b631698"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link4_3.obj",
+      "git_blob": "b438f70a2459536b2291eb2728c5f42ec6a5fd88",
+      "sha256": "8d1ca17ac65d4db1e7a219c2085154d55b90698d75a6c90d2b4159fc6e7561d2"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5.obj",
+      "git_blob": "ef35b612f63e0f4951e7c2c1c58dd0dc09424a93",
+      "sha256": "a326984407e64713e81d956b44a32d65e4ffd2ec670757c59f5730a3087e7ba8"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5.stl",
+      "git_blob": "dab22fbfd816d64c4a4313849d0a6cabf821b2ef",
+      "sha256": "293d21d6cfabd24f4855bf18313877d7b10cb957a8874952c2270f654dfd4867"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5_0.obj",
+      "git_blob": "f303f6233ee30c6cec9570b3b984c99d8dfb42ee",
+      "sha256": "46fd1a88471f565f93ab9042a33e8d538372fe551de3b462512186ec76d331af"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5_1.obj",
+      "git_blob": "c6ebbdc261ca4429d754bc41b5cb6c62faa41298",
+      "sha256": "c3db2115831dd3bc02cc1fe6644b4d687d59f265d41e8503a0660db0146cce34"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5_2.obj",
+      "git_blob": "c07c923af9a0b6624581a22dbe0a5fcb6ba766ec",
+      "sha256": "a7303164b76a578d45fa7a9c01d03f3670e7bdd3178e6d0e77b078d596f1c043"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5_3.obj",
+      "git_blob": "7387fe66e24c5d646df864376163053307ab4f10",
+      "sha256": "72753d5d6bd537745a86c900c9202049998cf8f6d445221150fe1e99e99fc080"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link5_4.obj",
+      "git_blob": "37aebfe050bedc094ddbb3507081da7c9f09ec46",
+      "sha256": "1d03be6367790d261136786461df3a58f8682929bf066f8beaf743324112440a"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6.obj",
+      "git_blob": "7eb0ea4000af66ba55613c88f0a2787c42b928ed",
+      "sha256": "25a73ce25fff3dd61105897a0b958128e24e71de8a8309cc0152da9f823abfb8"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6.stl",
+      "git_blob": "e6561bf73c3653dbbdb1f128e8191e32a4593cd9",
+      "sha256": "26e9536ba35f18534dbf9d9d0a345182b8bf4b42db66aa0c5e6c776747baadee"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_0.obj",
+      "git_blob": "8844a11de8dd7100b0b37b2963cb93e7c925ad02",
+      "sha256": "e2cecb1710f06fdd1a5294f679c093aeab001db39705e539a4b04a559692c1a7"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_1.obj",
+      "git_blob": "05b3f4b9055c2772ed808061c5f0f7ab8d9ebc4d",
+      "sha256": "a8ef758e2c621ca89d50389753ce4a0e3ea8576fade54eb7c697d5b7588c9b8f"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_2.obj",
+      "git_blob": "254ebc932056c57b478c343ea30cc0ab63dde3d8",
+      "sha256": "2eb1382dd8355d5853aed12e649160381af5edd188bedf0fd1104ba177cde118"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_3.obj",
+      "git_blob": "7e8a5d354f61cebf188fc88e33ba33b0870710d8",
+      "sha256": "e9549fe5b2fedf2d20e4d3ea3b142a734c31df9c92ecb416cf9f56d7faf156d5"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_4.obj",
+      "git_blob": "dccd6aeb99273968bedd05fec3d1ff4da0c8820f",
+      "sha256": "548f506c12610a96ff580938d5926b1e74e681207281a85d1b892e81a2be8a4f"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_5.obj",
+      "git_blob": "5ff77d5f3747ac5ba9dc05020d3d1f9cf406d1d6",
+      "sha256": "831c5e1c04a719bc1bafcd25dc2b491b991009d8209d620cc61188e96ea818c8"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_6.obj",
+      "git_blob": "a88c9f311530084c5d172488d040004f204d2245",
+      "sha256": "5243248ce3cc3e437649c1361a5109b65b9d006c53fcca805cc9af61ca45fa49"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_7.obj",
+      "git_blob": "edb574b97cb4694fe4803e1d648daa0e99f440a9",
+      "sha256": "3a750e36c55ab4f39bbc1b042ba9da137dba84442e018d0009d4f488ef2a0c33"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_8.obj",
+      "git_blob": "d0b10efdffea1329c826a1921ff53085d25cd3a6",
+      "sha256": "669ad36adb5abdcb0a2b3f817183440310110bf8160d5e6966e9f3329a6c5f74"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link6_9.obj",
+      "git_blob": "38cb42834972e71171afe46bab1d478f94921ddc",
+      "sha256": "49de3b058941bcf8c8f9ce6b513b8f059c3e545a6fcbc4712ef2b99e17334c9f"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7.obj",
+      "git_blob": "9d5a61526047463b065563e574aeedf0b6321500",
+      "sha256": "8a67dd4d9da50253ed28f8a3e55091a47d32915c148e59eaf4fd18bdfcec58d1"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7.stl",
+      "git_blob": "0461ed5c2fcb96dad900329223ea3a37bd45d59b",
+      "sha256": "f0001986a733293afb0a8142eadf5adc582397cfc05e538e60963fc3bb2b6e41"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_0.obj",
+      "git_blob": "3ad69302f5b454e3b860642fd70baf10daf282db",
+      "sha256": "f5b1b65945e72c046d14cd066b9e499f4a5d814bcbcfddc014ee77c3b79dd68c"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_1.obj",
+      "git_blob": "e329a513ee9ca9806224cbf595d5bc4beb05349e",
+      "sha256": "35e9ac91c2086fb55271f31138a71e567ed61315b87afaac16f952d7cc0d605e"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_2.obj",
+      "git_blob": "2809d09caaa7aa7d41d8323501f302ed29a91e62",
+      "sha256": "e8804c51b6264063c016c52f8e57b025cf37c95e463a04733d3d89ddfeaa97c5"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_3.obj",
+      "git_blob": "b7cf6836e134906dbc1d3b6b949c4cac6d277982",
+      "sha256": "2355452e342970687dc9f05d9904c9dde1a86cd0722467376c9cb1ccd9cdc4b7"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_4.obj",
+      "git_blob": "9a1d2b0cdc70ecfb74ec754ee3a1325c3841add0",
+      "sha256": "87b22b3836e209d3620219f4206aa182e3bfd3a58988727d3370e768a128aec5"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_5.obj",
+      "git_blob": "859c0831e99ba8a7826b9ee5a66ec985ca6003a5",
+      "sha256": "96ef07cf71ac38d2c23b04ddc32842f4e5c65c4698bb07d1654fb851d3f94d2a"
+    },
+    {
+      "path": "franka_fr3_v2/assets/link7_6.obj",
+      "git_blob": "d0627db7d4c53d57c88561b9470d77f551615fae",
+      "sha256": "0bda54b4780138f99cad8a4b4cebcc69c1b260042ce96f178fd8356fc3979dce"
+    },
+    {
+      "path": "franka_fr3_v2/fr3v2.png",
+      "git_blob": "a2949d32f3d62d6f554c3b9e273e84c67b2a0ec1",
+      "sha256": "0f8f516546143df5706649d74f81160fab3246102ecd7203092147d60fc44e40"
+    },
+    {
+      "path": "franka_fr3_v2/fr3v2.xml",
+      "git_blob": "a7bb7a4c8dbfbc69a51ea630e47881999331c07b",
+      "sha256": "46f5b86f46d340ec7ba3a1354c659c1828385a465115cb88559850d483e86bd7"
+    },
+    {
+      "path": "franka_fr3_v2/scene.xml",
+      "git_blob": "b24ff1484f5627a74fddce7446031915689c77f9",
+      "sha256": "55dbf0364c1b8887c455ac10103b3d4f498971358d65b0b5c4113b055c4c6530"
+    },
+    {
+      "path": "unitree_g1/CHANGELOG.md",
+      "git_blob": "9948221a399b015c3ece4d7ee0061792a60161d2",
+      "sha256": "6988f6caccbc0152af5136a8a2aaf5bb5bd84fea3293661202162f2f8aa92408"
+    },
+    {
+      "path": "unitree_g1/LICENSE",
+      "git_blob": "62637c8d1416c57ef1aafdf0d4867502e96b9164",
+      "sha256": "98335465f43a20b5850e4651db6e74c4aa1e9fc8e8813d38f345178045c0da50"
+    },
+    {
+      "path": "unitree_g1/README.md",
+      "git_blob": "a169cb588dc9dd7eedbbba1db47188e1ccb334b7",
+      "sha256": "e0ca5e85f68ff9554631c3ea6ac624b469d6018a37e273daa1234e43e3ad4395"
+    },
+    {
+      "path": "unitree_g1/assets/head_link.STL",
+      "git_blob": "2ee5fba15de3ccd4c31774bc7a66de7aeefab770",
+      "sha256": "005fb67fbd3eff94aa8bf4a6e83238174e9f91b6721f7111594322f223724411"
+    },
+    {
+      "path": "unitree_g1/assets/left_ankle_pitch_link.STL",
+      "git_blob": "69de8490184afc698f633e34bb74e65351bd4689",
+      "sha256": "d49e3abc6f5b12e532062cd575b87b5ef40cd2a3fc18f54a1ca5bba4f773d51d"
+    },
+    {
+      "path": "unitree_g1/assets/left_ankle_roll_link.STL",
+      "git_blob": "8864e9f98103190883d1ba027aba5469925f2bca",
+      "sha256": "c4092af943141d4d9f74232f3cfa345afc6565f46a077793b8ae0e68b39dc33f"
+    },
+    {
+      "path": "unitree_g1/assets/left_elbow_link.STL",
+      "git_blob": "1a96d99ba469960173129084ab6dd3bf8a732a71",
+      "sha256": "fa752198accd104d5c4c3a01382e45165b944fbbc5acce085059223324e5bed3"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_index_0_link.STL",
+      "git_blob": "8069369afd690192ef592cbe502082ebb889fd38",
+      "sha256": "6b35f2f77211d5a366f0b9a4e47c4ee35e536731266f1a34e9efa12db579b892"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_index_1_link.STL",
+      "git_blob": "89d231d7e896a8ca5955a692980aa7d4a83d8905",
+      "sha256": "9e315ebc8a7a0cb98e033985b586b20d81cf8aa761181ae61ce56fcb14077a06"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_middle_0_link.STL",
+      "git_blob": "8069369afd690192ef592cbe502082ebb889fd38",
+      "sha256": "6b35f2f77211d5a366f0b9a4e47c4ee35e536731266f1a34e9efa12db579b892"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_middle_1_link.STL",
+      "git_blob": "89d231d7e896a8ca5955a692980aa7d4a83d8905",
+      "sha256": "9e315ebc8a7a0cb98e033985b586b20d81cf8aa761181ae61ce56fcb14077a06"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_palm_link.STL",
+      "git_blob": "7d595ed8fb2f20363c4b20eeb9e5b8f564c52191",
+      "sha256": "23a486b75bd78a9bf03cec25d84d87f97f3dae038cf21a743b6d469b337e4004"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_thumb_0_link.STL",
+      "git_blob": "3028bb4d6e1ae3d30d2504259c08e4106bbacf63",
+      "sha256": "a90c721661c0622685488a3c74d1e122c7da89242d3a1daef75edb83422d05e0"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_thumb_1_link.STL",
+      "git_blob": "d1c080c86e1d11fb0c8e7e58afc57863acc78280",
+      "sha256": "445c54a45bc13ce36001556f66bc0f49c83cb40321205ae4d676bb2874325684"
+    },
+    {
+      "path": "unitree_g1/assets/left_hand_thumb_2_link.STL",
+      "git_blob": "8b32e966348f646fe4e39fe929a10c6d2c766579",
+      "sha256": "3d8dbe5085acfc213d21aa8b0782e89cd79084e9678f3a85fc7b04a86b029db5"
+    },
+    {
+      "path": "unitree_g1/assets/left_hip_pitch_link.STL",
+      "git_blob": "5b751c767ecf03b29c707b19f1faf5367e8d33d2",
+      "sha256": "4725168105ee768ee31638ef22b53f6be2d7641bfd7cfefe803488d884776fa4"
+    },
+    {
+      "path": "unitree_g1/assets/left_hip_roll_link.STL",
+      "git_blob": "778437ffe61731915fa4cb7cf2390e9cbe738c43",
+      "sha256": "91f25922ee8a7c3152790051bebad17b4d9cd243569c38fe340285ff93a97acf"
+    },
+    {
+      "path": "unitree_g1/assets/left_hip_yaw_link.STL",
+      "git_blob": "383093ab96ed3a099ab79f5d6ed144fc0b7067a9",
+      "sha256": "a16d88aa6ddac8083aa7ad55ed317bea44b1fa003d314fba88965b7ed0f3b55b"
+    },
+    {
+      "path": "unitree_g1/assets/left_knee_link.STL",
+      "git_blob": "f2e98e54e8f1980eb62ad25c7a838044c23bbadf",
+      "sha256": "8d92b9e3d3a636761150bb8025e32514c4602b91c7028d523ee42b3e632de477"
+    },
+    {
+      "path": "unitree_g1/assets/left_rubber_hand.STL",
+      "git_blob": "c44830f1fd519ee28750cad04d7d0adb209c265f",
+      "sha256": "cff2221a690fa69303f61fce68f2d155c1517b52efb6ca9262dd56e0bc6e70fe"
+    },
+    {
+      "path": "unitree_g1/assets/left_shoulder_pitch_link.STL",
+      "git_blob": "e698311fb12d3f22f018b668c40dab667c39b8d3",
+      "sha256": "f0d1cfd02fcf0d42f95e678eeca33da3afbcc366ffba5c052847773ec4f31d52"
+    },
+    {
+      "path": "unitree_g1/assets/left_shoulder_roll_link.STL",
+      "git_blob": "80bca84aca41137f8270fb35e263dcc5d9658e43",
+      "sha256": "fb9df21687773522598dc384f1a2945c7519f11cbc8bd372a49170316d6eee88"
+    },
+    {
+      "path": "unitree_g1/assets/left_shoulder_yaw_link.STL",
+      "git_blob": "281e699055ffafe094f52a440547eb4b64f83bfa",
+      "sha256": "1aa97e9748e924336567992181f78c7cd0652fd52a4afcca3df6b2ef6f9e712e"
+    },
+    {
+      "path": "unitree_g1/assets/left_wrist_pitch_link.STL",
+      "git_blob": "82cc224a8e41251d879502f9809e31d0988ec7f9",
+      "sha256": "b251d8e05047f695d0f536cd78c11973cfa4e78d08cfe82759336cc3471de3a9"
+    },
+    {
+      "path": "unitree_g1/assets/left_wrist_roll_link.STL",
+      "git_blob": "f3c263a7ab3fc1e902bf2513064d4bc666c6b59f",
+      "sha256": "edc387c9a0ba8c2237e9b296d32531426fabeb6f53e58df45c76106bca74148c"
+    },
+    {
+      "path": "unitree_g1/assets/left_wrist_yaw_link.STL",
+      "git_blob": "31be4fd45fa18987b35b3386fdce2ce98c798774",
+      "sha256": "83f8fb3a726bf9613d65dd14f0f447cb918c3c95b3938042a0c9c09749267d3b"
+    },
+    {
+      "path": "unitree_g1/assets/logo_link.STL",
+      "git_blob": "e9792098504b64b359fbffa983373e5e6fa1b50a",
+      "sha256": "8571a0a19bc4916fa55f91449f51d5fdefd751000054865a842449429d5f155b"
+    },
+    {
+      "path": "unitree_g1/assets/pelvis.STL",
+      "git_blob": "691a779b9c9f4c97f48eaa9edf9eb336ca3b4411",
+      "sha256": "5ba6bbc888e630550140d3c26763f10206da8c8bd30ed886b8ede41c61f57a31"
+    },
+    {
+      "path": "unitree_g1/assets/pelvis_contour_link.STL",
+      "git_blob": "42434339abf5a0a3816f890389e3e61af3b1e03c",
+      "sha256": "5cc5c2c7a312329e3feeb2b03d3fc09fc29705bd01864f6767e51be959662420"
+    },
+    {
+      "path": "unitree_g1/assets/right_ankle_pitch_link.STL",
+      "git_blob": "e77d8a2fe1e5d56fac049833d254d6ffa4f6b350",
+      "sha256": "15be426539ec1be70246d4d82a168806db64a41301af8b35c197a33348c787a9"
+    },
+    {
+      "path": "unitree_g1/assets/right_ankle_roll_link.STL",
+      "git_blob": "d4261dd7ccf39dd9c54cad37c1982f1d50e6fccc",
+      "sha256": "4b66222ea56653e627711b56d0a8949b4920da5df091da0ceb343f54e884e3a5"
+    },
+    {
+      "path": "unitree_g1/assets/right_elbow_link.STL",
+      "git_blob": "f259e3812efb9985d6463c04d3e8a4b53793a699",
+      "sha256": "1be925d7aa268bb8fddf5362b9173066890c7d32092c05638608126e59d1e2ab"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_index_0_link.STL",
+      "git_blob": "f87ad3212b5d52b40d8017e5cf7fc3caf78e51e4",
+      "sha256": "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_index_1_link.STL",
+      "git_blob": "6dea51ad93c8a64ec9951f4914fa16f749ea176c",
+      "sha256": "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_middle_0_link.STL",
+      "git_blob": "f87ad3212b5d52b40d8017e5cf7fc3caf78e51e4",
+      "sha256": "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_middle_1_link.STL",
+      "git_blob": "6dea51ad93c8a64ec9951f4914fa16f749ea176c",
+      "sha256": "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_palm_link.STL",
+      "git_blob": "5ae00a783df3e5744ebce98ab13f9f3591848e7a",
+      "sha256": "86c0b231cc44477d64a6493e5a427ba16617a00738112dd187c652675b086fb9"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_thumb_0_link.STL",
+      "git_blob": "1cae7f18e16605cb9d6b1d1a0cf6e5c5c360a344",
+      "sha256": "544298d0ea1088f5b276a10cc6a6a9e533efdd91594955fdc956c46211d07f83"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_thumb_1_link.STL",
+      "git_blob": "c141fbf5a61744444b4a6b70d5b8fe947ff167ae",
+      "sha256": "0a9a820da8dd10f298778b714f1364216e8a5976f4fd3a05689ea26327d44bf6"
+    },
+    {
+      "path": "unitree_g1/assets/right_hand_thumb_2_link.STL",
+      "git_blob": "e942923c50993a56cfeb29040066b1da1f9d5770",
+      "sha256": "3f1bfb37668e8f61801c8d25f171fa1949e08666be86c67acad7e0079937cc45"
+    },
+    {
+      "path": "unitree_g1/assets/right_hip_pitch_link.STL",
+      "git_blob": "998a0a0f5c248b217cf82c5088d6d365d9654ecd",
+      "sha256": "e4f3c99d7f4a7d34eadbef9461fc66e3486cb5442db1ec50c86317d459f1a9c6"
+    },
+    {
+      "path": "unitree_g1/assets/right_hip_roll_link.STL",
+      "git_blob": "47b2eebdd36c7289679eebb9583c65a15514e194",
+      "sha256": "4c254ef66a356f492947f360dd931965477b631e3fcc841f91ccc46d945d54f6"
+    },
+    {
+      "path": "unitree_g1/assets/right_hip_yaw_link.STL",
+      "git_blob": "371856427c7cc31ae7463c83f00ef6652c72d672",
+      "sha256": "e479c2936ca2057e9eb2f7dff6c189b7419d7b8484dea0b298cbb36a2a6aa668"
+    },
+    {
+      "path": "unitree_g1/assets/right_knee_link.STL",
+      "git_blob": "76d21a3d81e4e34520c5d6b3f28d7e43c1874364",
+      "sha256": "63c4008449c9bbe701a6e2b557b7a252e90cf3a5abcf54cee46862b9a69f8ec8"
+    },
+    {
+      "path": "unitree_g1/assets/right_rubber_hand.STL",
+      "git_blob": "0aacffbb8168f0bb588f8cba3f37f9e2c6e0421a",
+      "sha256": "99533b778bca6246144fa511bb9d4e555e075c641f2a0251e04372869cd99d67"
+    },
+    {
+      "path": "unitree_g1/assets/right_shoulder_pitch_link.STL",
+      "git_blob": "3f5b4ed47ade68e83f617ef3fd65cb810e9b0e07",
+      "sha256": "24cdb387e0128dfe602770a81c56cdce3a0181d34d039a11d1aaf8819b7b8c02"
+    },
+    {
+      "path": "unitree_g1/assets/right_shoulder_roll_link.STL",
+      "git_blob": "179d61753d48b3a55165b81ded2c14e84deb81c2",
+      "sha256": "962b97c48f9ce9e8399f45dd9522e0865d19aa9fd299406b2d475a8fc4a53e81"
+    },
+    {
+      "path": "unitree_g1/assets/right_shoulder_yaw_link.STL",
+      "git_blob": "2ba6076a8853edac5e3e17cffd2c256318e88d92",
+      "sha256": "a0b76489271da0c72461a344c9ffb0f0c6e64f019ea5014c1624886c442a2fe5"
+    },
+    {
+      "path": "unitree_g1/assets/right_wrist_pitch_link.STL",
+      "git_blob": "da194543c40df9d492abb0553c06cc614a78caae",
+      "sha256": "d22f8f3b3127f15a63e5be1ee273cd5075786c3142f1c3d9f76cbf43d2a26477"
+    },
+    {
+      "path": "unitree_g1/assets/right_wrist_roll_link.STL",
+      "git_blob": "26868d2282b7e38c2ba40e00968d2c92c421fbd2",
+      "sha256": "a7ee9212ff5b94d6cb7f52bb1bbf3f352194d5b598acff74f4c77d340c5b344f"
+    },
+    {
+      "path": "unitree_g1/assets/right_wrist_yaw_link.STL",
+      "git_blob": "d788902867014c5984e6029fce822508579f73dc",
+      "sha256": "bc9dece2d12509707e0057ba2e48df8f3d56db0c79410212963a25e8a50f61a6"
+    },
+    {
+      "path": "unitree_g1/assets/torso_link_rev_1_0.STL",
+      "git_blob": "8a759a709750ad97e1f372db0ebbff246daedcc1",
+      "sha256": "11ddb46f2098efbbd8816b1d65893632d8e78be936376c7cdcd6771899ccc723"
+    },
+    {
+      "path": "unitree_g1/assets/waist_roll_link_rev_1_0.STL",
+      "git_blob": "a64f330c592582dc31cdf38f4d08cfff06681c5f",
+      "sha256": "b67c347a05abc3e8ddae600d98a082bee273bb39f8e651647708b0a7140a8a97"
+    },
+    {
+      "path": "unitree_g1/assets/waist_yaw_link_rev_1_0.STL",
+      "git_blob": "0fabb63d37627cb77f64c5d2a46cf25d4acc66fc",
+      "sha256": "ec6db442b11f25eed898b5add07940c85d804f300de24dcbd264ccd8be7d554c"
+    },
+    {
+      "path": "unitree_g1/g1.png",
+      "git_blob": "8c4dde8b44175ab0e62e35c9cd82a5879a4f9330",
+      "sha256": "72bb2dd0bf7fab732229554d1bd80b561aa161a9dabe45778ffa70193e05e1e7"
+    },
+    {
+      "path": "unitree_g1/g1.xml",
+      "git_blob": "904684c4ffbed8008e9d00bec2831de9bc8a01b4",
+      "sha256": "106adfe8ad759da081d4eaef3a34fc28d6c4c99f3c7f4a385decbac402a51489"
+    },
+    {
+      "path": "unitree_g1/g1_mjlab.xml",
+      "git_blob": "cdc0a56c976e5ec9d2c46a47c796e092dea0f9c2",
+      "sha256": "aa5cf933abefb329235da4c2e3d3334c00535660b89075a8dfef4addf34a0b19"
+    },
+    {
+      "path": "unitree_g1/g1_mjx.xml",
+      "git_blob": "167e66a1f0220e5ad2be89a42be701e9253c613c",
+      "sha256": "34de7721f57df7e93e5f43251451018ba661fbfe34a62fb7bd79c69162fffebe"
+    },
+    {
+      "path": "unitree_g1/g1_mjx_colliders.png",
+      "git_blob": "90040b840e53cd4881b84ff6e92b19a711330227",
+      "sha256": "3dd0142a0fcd8f0a1f961c2f95e46b8f07b56a30b89fc78b8969d6c3aea2cc7e"
+    },
+    {
+      "path": "unitree_g1/g1_with_hands.png",
+      "git_blob": "27bdf3ba72607924d414df9210f4e50d08c14794",
+      "sha256": "4fd1714729f70cacd6859960b80affff75cc6e50c0f7e92eeabb8f8d2fee14e8"
+    },
+    {
+      "path": "unitree_g1/g1_with_hands.xml",
+      "git_blob": "fddc797985ccca1ab50d40ca70d7a2222c930595",
+      "sha256": "a6d88c9efde50e9715c71e590ce1a8d3515a0099df7f36e62add8204dae758ad"
+    },
+    {
+      "path": "unitree_g1/scene.xml",
+      "git_blob": "dc0f7de0f4401a9d1d028b3ec9d7068edbe59a10",
+      "sha256": "eee015f65b1049bb1ff55eb971cda22c260b9da7fd57c0bd7f63d85141c9db17"
+    },
+    {
+      "path": "unitree_g1/scene_mjx.xml",
+      "git_blob": "f598e1cf9cb910f092e951b47817e1f9c58212d3",
+      "sha256": "3dc43a7ef6f232b60e4fb65a456c3b6aeb54afb141f2a45170cb522f81d0636c"
+    },
+    {
+      "path": "unitree_g1/scene_with_hands.xml",
+      "git_blob": "67468b7fcb4fdc2645b9acd9ae513572ed46a4ea",
+      "sha256": "8c42984b0c53a71792758be8f4623c14283bb01473b48f2f5176b990617eee4c"
+    }
+  ]
+}

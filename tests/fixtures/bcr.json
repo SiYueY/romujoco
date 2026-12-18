@@ -1,0 +1,54 @@
+{
+  "repository": "https://github.com/blackcoffeerobotics/bcr_bot",
+  "commit": "58b9220f35870bf8543db12f8b457942fa07cac3",
+  "entries": [
+    "mjcf/small_warehouse.xml"
+  ],
+  "files": [
+    {
+      "path": "mjcf/bcr_bot.xml",
+      "git_blob": "0b516a78ec40f48364e7e2443bf3b4ec4c1d33a7",
+      "sha256": "8763f30e7a7280a3e15ca315a0094abdf5ed87c09ee3f439ab76576841c225d5"
+    },
+    {
+      "path": "mjcf/small_warehouse.xml",
+      "git_blob": "ddb3c944c52fcccd09c3fb8841a6efe0a403d8a5",
+      "sha256": "87e4e3a1fea3b666e5bdadd355e481a0f80b8825f917f782bc2ccf35c7ca67ea"
+    },
+    {
+      "path": "mjcf/empty_world.xml",
+      "git_blob": "42196f4d8cd9a90c79e2318bd52556c670016aa9",
+      "sha256": "a2af700007c4a7db1b1bc7a977a913402fa3ce7cd698f96f619dbe4bc927d785"
+    },
+    {
+      "path": "meshes/bcr_bot_mesh.obj",
+      "git_blob": "b9927316bed7fe086983363cd01c2a620eeb9094",
+      "sha256": "9444f31a6f0da79cfc96c59c0d341af1b5d3c27e8e73dbc6dbab8fd2e21e852b"
+    },
+    {
+      "path": "meshes/kinect/d415.obj",
+      "git_blob": "d4cdb81ef4173061d15215aff6087b5f74414672",
+      "sha256": "605363d953ed7f4fc3b287660655ec5d36a1c4c1f021ec95ce5e0e42b8142561"
+    },
+    {
+      "path": "meshes/bcr_bot_texture.png",
+      "git_blob": "0a06185f4989bb3648a8e76203005836bc7b1ec1",
+      "sha256": "e6f5405c15e666277bd95398760d53e2c4be489415100b80c582bb1ad8eb06b4"
+    },
+    {
+      "path": "meshes/realsense_texture.png",
+      "git_blob": "68d5fff46f42d1c3130c80de124d2437ca50c36f",
+      "sha256": "f59c0c91df8b1bf0ff89821cca3f4ed87addd9b6948f7eb20562c73ed59327db"
+    },
+    {
+      "path": "meshes/mujoco_floor_texture.png",
+      "git_blob": "47855d68b728482fed7edc3ef76b78dfb6016866",
+      "sha256": "6b86c307aa97a713d236e98fc451e7f540164a4a74c9acbfedc0d5203c8bd8b0"
+    },
+    {
+      "path": "LICENSE",
+      "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}

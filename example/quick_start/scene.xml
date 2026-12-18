@@ -1,0 +1,13 @@
+<mujoco model="quick_start">
+  <option timestep=".002" gravity="0 0 -9.81"/>
+  <worldbody>
+    <geom type="plane" size="2 2 .1"/>
+    <body pos="0 0 .2">
+      <joint name="slide" type="slide" axis="1 0 0" limited="true" range="-.5 .5"/>
+      <geom type="box" size=".05 .05 .05" mass="1" rgba=".2 .6 .9 1"/>
+    </body>
+  </worldbody>
+  <actuator><position name="drive" joint="slide" kp="100" kv="20"/></actuator>
+  <sensor><jointpos name="position" joint="slide"/></sensor>
+  <keyframe><key name="home" qpos="0" ctrl="0"/></keyframe>
+</mujoco>
