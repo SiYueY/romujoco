@@ -1,0 +1,10 @@
+{
+  global:
+    mj*;
+    _mj*;
+    _ZN6mujoco*;
+    _ZNK6mujoco*;
+    _ZZN6mujoco*;
+  local:
+    *;
+};
